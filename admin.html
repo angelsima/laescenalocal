@@ -132,6 +132,11 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 .actions .r{display:flex;gap:8px;margin-left:auto}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:50;max-width:calc(100vw - 32px)}
 .bandeja .item{grid-template-columns:1fr auto}
+.cand .item{grid-template-columns:1fr auto}.cand .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.cand .visto{margin-top:4px;font-size:13.5px;line-height:1.4}.cand .nota{font-family:var(--mono);font-size:11px;background:var(--amarillo);color:var(--amarillo-ink);border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+.cand .item.luego{opacity:.75}.cand h3{font-size:13px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:18px 0 6px;font-weight:500}
+.cand a.ghost{text-decoration:none;display:inline-flex;align-items:center}
+@media (max-width:640px){.cand .item{grid-template-columns:1fr}.cand .acts{justify-content:flex-start}}
 .dz{display:grid;gap:12px;padding-bottom:60px}
 .dz>p{margin:0}
 .fam{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -191,6 +196,7 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
     <button class="tab" data-tab="pend" type="button">Por aprobar<span class="n" id="nPend"></span></button>
     <button class="tab" data-tab="all" type="button">Todas<span class="n" id="nAll"></span></button>
     <button class="tab" data-tab="inbox" type="button">Bandeja<span class="n" id="nInbox"></span></button>
+    <button class="tab" data-tab="cand" type="button">Candidatos<span class="n" id="nCand"></span></button>
     <button class="tab" data-tab="cob" type="button">Cobertura</button>
     <button class="tab" data-tab="cities" type="button">Ciudades</button>
     <button class="tab" data-tab="disc" type="button">Disciplinas</button>
@@ -282,7 +288,7 @@ const CFG={url:'https://edywflfxiwcujhkjgowu.supabase.co',key:'sb_publishable_lV
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const DOORS={clases:'Clases y talleres',comunidad:'Participar',eventos:'Shows',venta:'Creación local',espacio:'Espacios'};
 const FICHA_COLS='id,ciudad_id,nombre,formato,puertas,tipo_espacio,ofrece,municipio,barrio,descripcion,instagram,verificado,destacado_hasta,imagen,aprobada,creado_en,ficha_disciplina(disciplina_id,orden),ficha_actividad(actividad_id)';
-let HAS_EXTRA=true, HAS_FAM=true, HAS_LOCAL=true, HAS_OTRAS=true, HAS_ESTADO=true, HAS_MUNIS=true, HAS_PUB=true, SES=null, DB={cities:[],disc:[],acts:[],fichas:[],priv:{},props:[],avisos:[],cambios:[]}, TAB='pend', ED=null, toastT;
+let HAS_EXTRA=true, HAS_FAM=true, HAS_LOCAL=true, HAS_OTRAS=true, HAS_ESTADO=true, HAS_MUNIS=true, HAS_PUB=true, SES=null, DB={cities:[],disc:[],acts:[],fichas:[],priv:{},props:[],avisos:[],cambios:[],cands:null}, TAB='pend', ED=null, toastT;
 
 /* ---------- sesión ---------- */
 try{ SES=JSON.parse(localStorage.getItem('esc_admin')||'null'); }catch(e){}
@@ -338,13 +344,14 @@ async function loadFichas(){
 async function loadAll(){
   $('#list').innerHTML='<div class="empty">Cargando…</div>';
   try{
-    const [cities,disc,acts,fichas,priv,props,avisos,cambios]=await Promise.all([
+    const [cities,disc,acts,fichas,priv,props,avisos,cambios,cands]=await Promise.all([
       rest('ciudades?select=id,nombre,provincia,estado,municipios&order=nombre').then(r=>{ HAS_MUNIS=true; return r; }).catch(()=>{ HAS_MUNIS=false; return rest('ciudades?select=id,nombre,provincia,estado&order=nombre'); }).catch(()=>{ HAS_ESTADO=false; return rest('ciudades?select=id,nombre,provincia&order=nombre'); }), getDisc(), rest('actividades?select=id,nombre,puerta,orden&order=orden'),
       loadFichas(), rest('rpc/admin_privado',{method:'POST',body:'{}'}),
       rest('propuestas?select=id,tipo,ciudad,nombre,instagram,formato,disciplinas,puertas,actividades,tipo_espacio,ofrece,barrio,descripcion,contacto,imagen,creado_en&aprobada=eq.false&order=creado_en.desc'),
       rest('avisos_ficha?select=id,ficha_id,motivo,creado_en&revisado=eq.false&order=creado_en.desc'),
-      rest('cambios_ficha?select=id,ficha_id,creado_en,campos,antes,despues,imagen_pendiente&revisado=eq.false&order=creado_en.desc').catch(()=>[])]);
-    DB={cities,disc,acts,fichas,priv:Object.fromEntries((priv||[]).map(x=>[x.id,x])),props:props||[],avisos:avisos||[],cambios:cambios||[]};
+      rest('cambios_ficha?select=id,ficha_id,creado_en,campos,antes,despues,imagen_pendiente&revisado=eq.false&order=creado_en.desc').catch(()=>[]),
+      rest('candidatos?select=id,clave,nombre,ciudad_id,formato,instagram,web,facebook,visto,descripcion,disciplinas,actividades,fuente,nota,tanda,estado,creado_en&estado=in.(pendiente,luego)&order=nota.desc.nullslast,creado_en.desc&limit=2000').catch(()=>null)]);
+    DB={cities,disc,acts,fichas,priv:Object.fromEntries((priv||[]).map(x=>[x.id,x])),props:props||[],avisos:avisos||[],cambios:cambios||[],cands};
   }catch(e){ $('#list').innerHTML='<div class="empty">No se pudo cargar: '+esc(e.message)+'</div>'; return; }
   const cur=$('#fcity').value;
   $('#fcity').innerHTML='<option value="">Todas las ciudades</option>'+DB.cities.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
@@ -365,11 +372,12 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{ TA
 ['#fq','#fcity'].forEach(s=>$(s).addEventListener('input',render));
 function render(){
   const pend=DB.fichas.filter(f=>!f.aprobada);
-  $('#nPend').textContent=pend.length||''; $('#nAll').textContent=DB.fichas.length||''; $('#nInbox').textContent=(DB.props.length+DB.avisos.length+(DB.cambios||[]).length)||'';
+  $('#nPend').textContent=pend.length||''; $('#nAll').textContent=DB.fichas.length||''; $('#nInbox').textContent=(DB.props.length+DB.avisos.length+(DB.cambios||[]).length)||''; $('#nCand').textContent=candsVivos().filter(c=>c.estado==='pendiente').length||'';
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===TAB)));
-  $('#tools').hidden=TAB==='inbox'||TAB==='disc'; $('#fq').hidden=TAB==='cob'; $('#list').classList.toggle('bandeja',TAB==='inbox');
-  $('#fcity').hidden=$('#newBtn').hidden=TAB==='cities'; $('#fq').placeholder=TAB==='cities'?'Buscar ciudad o provincia':'Buscar por nombre, @instagram o disciplina';
+  $('#tools').hidden=TAB==='inbox'||TAB==='disc'; $('#fq').hidden=TAB==='cob'; $('#list').classList.toggle('bandeja',TAB==='inbox'); $('#list').classList.toggle('cand',TAB==='cand');
+  $('#fcity').hidden=TAB==='cities'; $('#newBtn').hidden=TAB==='cities'||TAB==='cand'; $('#fq').placeholder=TAB==='cities'?'Buscar ciudad o provincia':TAB==='cand'?'Buscar en candidatos: nombre, @instagram, disciplina o tanda':'Buscar por nombre, @instagram o disciplina';
   if(TAB==='inbox') return renderInbox();
+  if(TAB==='cand') return renderCands();
   if(TAB==='cities') return renderCities();
   if(TAB==='disc') return renderDiscAdmin();
   if(TAB==='cob') return renderCob();
@@ -447,6 +455,10 @@ $('#list').addEventListener('click',async e=>{
   const dm=e.target.closest('[data-dm]'); if(dm){ const f=DB.fichas.find(x=>x.id===id); if(f) await dmStep(dm,f); return; }
   const el=e.target.closest('[data-elink]'); if(el){ const f=DB.fichas.find(x=>x.id===id); if(f) await editLink(el,f); return; }
   const cu=e.target.closest('[data-cundo],[data-cfoto],[data-cdone]'); if(cu) return cambioStep(cu,+it.dataset.cid);
+  const kb=e.target.closest('[data-kedit],[data-kluego],[data-kback],[data-kdesc]'); if(kb&&it.dataset.kid){ const kid=+it.dataset.kid;
+    if(kb.hasAttribute('data-kedit')) return openFromCand(DB.cands.find(c=>c.id===kid));
+    try{ kb.disabled=true; if(kb.hasAttribute('data-kdesc')){ await candEstado(kid,'descartado'); toast('Descartado: no volverá a salir.'); } else { await candEstado(kid,kb.hasAttribute('data-kluego')?'luego':'pendiente'); } }
+    catch(err){ kb.disabled=false; toast('No se pudo guardar: '+err.message); } return; }
   if(e.target.closest('[data-edit]')) return openEd(DB.fichas.find(f=>f.id===id));
   if(e.target.closest('[data-pedit]')) return openFromProp(DB.props.find(p=>p.id===it.dataset.pid));
   if(e.target.closest('[data-pmsg]')){ const p=DB.props.find(x=>x.id===it.dataset.pid); try{ await navigator.clipboard.writeText(msgSugerencia(p)); toast('Mensaje copiado. Pégalo en un DM al proyecto.'); }catch(err){ prompt('Copia el mensaje:',msgSugerencia(p)); } return; }
@@ -509,6 +521,39 @@ function renderInbox(){
     <div style="display:flex;gap:6px;flex-wrap:wrap">${c.imagen_pendiente?'<button class="cta" data-cfoto type="button">Publicar la foto</button>':''}${f?'<button class="ghost" data-aedit type="button">Abrir ficha</button>':''}<button class="ghost" data-cundo type="button">Deshacer</button><button class="ghost" data-cdone type="button">Visto</button></div></article>`); });
   $('#list').innerHTML=out.length?out.join(''):'<div class="empty">Bandeja vacía.</div>';
 }
+
+/* ---------- candidatos: lo que trae la investigación, para que tú filtres ---------- */
+const igKey=v=>String(v||'').trim().replace(/^@/,'').toLowerCase();
+const webKey=v=>{ try{ return new URL(/^https?:/i.test(v)?v:'https://'+v).hostname.replace(/^www\./,'').toLowerCase(); }catch(e){ return ''; } };
+// Fuera los que ya tienen ficha (por Instagram o por web), aunque la hayas creado a mano
+function candsVivos(){ if(!DB.cands) return [];
+  const igs=new Set(DB.fichas.map(f=>igKey(f.instagram)).filter(Boolean)), webs=new Set(DB.fichas.map(f=>f.web&&webKey(f.web)).filter(Boolean));
+  return DB.cands.filter(c=>!(c.instagram&&igs.has(igKey(c.instagram)))&&!(c.web&&webs.has(webKey(c.web)))); }
+function candItem(c){
+  const ds=c.disciplinas||[], acts=(c.actividades||[]).map(a=>(DB.acts.find(x=>x.id===a)||{}).nombre).filter(Boolean);
+  const link=(h,t)=>`<a class="ghost" href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`;
+  return `<article class="item${c.estado==='luego'?' luego':''}" data-kid="${c.id}"><div class="main"><span class="k">${esc(c.formato||'¿?')} · ${esc(cityName(c.ciudad_id)||'sin ciudad')}${c.tanda?' · '+esc(c.tanda):''}</span><b>${esc(c.nombre)}${c.nota?`<span class="nota" title="Lo claro que parece escena (5 = clarísimo)">${'●'.repeat(c.nota)}</span>`:''}</b><small>${c.instagram?'@'+esc(c.instagram):''}${c.instagram&&c.web?' · ':''}${c.web?esc(webKey(c.web)):''}</small>
+    ${c.visto?`<div class="visto">${esc(c.visto)}</div>`:''}
+    ${ds.length||acts.length?`<div class="tg">${ds.map(d=>`<span>${esc(d)}</span>`).join('')}${acts.map(a=>`<span class="tf">${esc(a)}</span>`).join('')}</div>`:''}
+    ${c.fuente?`<small style="margin-top:4px">Fuente: ${/^https?:/.test(c.fuente)?`<a href="${esc(c.fuente)}" target="_blank" rel="noopener">${esc(webKey(c.fuente)||c.fuente)}</a>`:esc(c.fuente)}</small>`:''}</div>
+    <div class="acts">${c.instagram?link('https://instagram.com/'+encodeURIComponent(c.instagram),'Ver Instagram'):''}${c.web?link(c.web,'Ver web'):''}${c.facebook?link(c.facebook,'Ver Facebook'):''}
+      <button class="cta" data-kedit type="button">Crear ficha</button>${c.estado==='luego'?'<button class="ghost" data-kback type="button">A pendientes</button>':'<button class="ghost" data-kluego type="button">Más tarde</button>'}<button class="ghost danger" data-kdesc type="button">Descartar</button></div></article>`;
+}
+function renderCands(){
+  if(!DB.cands){ $('#list').innerHTML='<div class="empty">Falta ejecutar sql/candidatos.sql en Supabase (SQL Editor) para tener la bandeja de candidatos.</div>'; return; }
+  const q=norm($('#fq').value), city=$('#fcity').value;
+  let rows=candsVivos(); if(city) rows=rows.filter(c=>String(c.ciudad_id)===city);
+  if(q) rows=rows.filter(c=>norm([c.nombre,c.instagram,c.web,c.tanda,c.visto,...(c.disciplinas||[])].join(' ')).includes(q));
+  const pend=rows.filter(c=>c.estado==='pendiente'), luego=rows.filter(c=>c.estado==='luego');
+  if(!rows.length){ $('#list').innerHTML=`<div class="empty">${DB.cands.length?'No hay candidatos con ese filtro.':'No hay candidatos todavía. Cuando ejecutes una tanda de investigación en Supabase, salen aquí.'}</div>`; return; }
+  $('#list').innerHTML=`<div class="empty" style="text-align:left;padding:4px 2px 10px">Primer filtro hecho por la investigación: compruébalo tú antes de nada. <b>Crear ficha</b> abre el formulario relleno y la deja sin aprobar. <b>Descartar</b> la quita para siempre (tampoco vuelve en tandas futuras).</div>`+
+    (pend.length?pend.map(candItem).join(''):'<div class="empty">Ningún pendiente.</div>')+(luego.length?`<h3>Más tarde · ${luego.length}</h3>`+luego.map(candItem).join(''):'');
+}
+async function candEstado(id,estado){ const body={estado};
+  if(estado==='descartado') Object.assign(body,{visto:null,descripcion:null,web:null,facebook:null,fuente:null,disciplinas:[],actividades:[]}); // de los descartados solo queda la clave, para no volver a proponerlos
+  await rest('candidatos?id=eq.'+id,{method:'PATCH',headers:MIN,body:JSON.stringify(body)});
+  const c=DB.cands.find(x=>x.id===id); if(c){ if(estado==='pendiente'||estado==='luego') c.estado=estado; else DB.cands=DB.cands.filter(x=>x.id!==id); }
+  render(); }
 
 /* ---------- disciplinas: Disciplina (familia) › Categoría › Subcategoría ---------- */
 let HAS_TREE=true;
@@ -600,7 +645,7 @@ $('#list').addEventListener('keydown',e=>{ if(TAB==='disc'&&e.key==='Enter'&&e.t
 const FIELDS=['eName','eIg','eCity','eFormat','eAprob','eVer','eDest','eBarrio','eMuni','eKind','eOffers','eDesc','eResp','eNotas'];
 function openEd(f,prefill){
   const isNew=!f; f=f||{};
-  ED={id:f.id||crypto.randomUUID(),isNew,otras:(f.otras_ciudades||[]).slice(),oldImg:f.imagen||null,photo:null,removePhoto:false,discs:[],acts:new Set(),fams:new Set(f.familias||[]),sede:f.sede_id||null,fromProp:prefill&&prefill.pid||null,delArmed:false};
+  ED={id:f.id||crypto.randomUUID(),isNew,otras:(f.otras_ciudades||[]).slice(),oldImg:f.imagen||null,photo:null,removePhoto:false,discs:[],acts:new Set(),fams:new Set(f.familias||[]),sede:f.sede_id||null,fromProp:prefill&&prefill.pid||null,fromCand:prefill&&prefill.cid||null,delArmed:false};
   const p=DB.priv[f.id]||{};
   $('#dTitle').textContent=isNew?'Nueva ficha':f.nombre;
   $('#eLocal').checked=!!f.local;
@@ -626,6 +671,16 @@ function openFromProp(p){
   $('#eBarrio').value=p.barrio||''; $('#eDesc').value=p.descripcion||''; $('#eKind').value=p.tipo_espacio||''; $('#eOffers').value=p.ofrece||''; $('#eResp').value=p.contacto||'';
   $('#eNotas').value=names.length>ids.length?'Disciplinas sin reconocer: '+names.filter(n=>!DB.disc.some(d=>norm(d.nombre)===norm(n))).join(', '):'';
   ED.discs=ids; ED.acts=new Set(acts); if(p.imagen) ED.oldImg=p.imagen; setPhoto(); syncFmt(); count(); renderActs(); renderDiscs();
+}
+function openFromCand(c){ if(!c) return;
+  const names=c.disciplinas||[], ids=names.map(n=>(DB.disc.find(d=>norm(d.nombre)===norm(n))||{}).id).filter(Boolean);
+  const unk=names.filter(n=>!DB.disc.some(d=>norm(d.nombre)===norm(n)));
+  openEd(null,{cid:c.id});
+  $('#eName').value=c.nombre||''; $('#eIg').value=c.instagram||''; if(c.ciudad_id) $('#eCity').value=String(c.ciudad_id); $('#eFormat').value=c.formato||'persona';
+  $('#eDesc').value=c.descripcion||''; if(HAS_EXTRA){ $('#eWeb').value=c.web||''; $('#eFb').value=c.facebook||''; }
+  $('#eNotas').value=(('Candidato'+(c.tanda?' ('+c.tanda+')':'')+(unk.length?'. Disciplinas sin reconocer: '+unk.join(', '):''))).slice(0,300);
+  ED.discs=ids.slice(0,8); ED.acts=new Set((c.actividades||[]).filter(a=>DB.acts.some(x=>x.id===a))); $('#eAprob').checked=false;
+  syncFmt(); count(); renderActs(); renderDiscs(); renderOtras(); fillMunis();
 }
 function fillSede(){ const city=+$('#eCity').value, cur=ED&&ED.sede||'';
   const opts=DB.fichas.filter(x=>x.formato==='espacio'&&x.id!==(ED&&ED.id)&&x.ciudad_id===city).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
@@ -757,6 +812,7 @@ $('#form').addEventListener('submit',async ev=>{
     if(acts.length) await rest('ficha_actividad',{method:'POST',headers:MIN,body:JSON.stringify(acts.map(a=>({ficha_id:ED.id,actividad_id:a})))});
     if(ED.oldImg&&ED.oldImg!==imagen&&ownPath(ED.oldImg)) storage('DELETE',ED.oldImg).catch(()=>{});
     if(ED.fromProp) await rest('propuestas?id=eq.'+ED.fromProp,{method:'PATCH',headers:MIN,body:JSON.stringify({aprobada:true})});
+    if(ED.fromCand) await rest('candidatos?id=eq.'+ED.fromCand,{method:'PATCH',headers:MIN,body:JSON.stringify({estado:'convertido',ficha_id:ED.id})}).catch(()=>{});
     $('#dlg').close(); toast(aprob?'Guardada y publicada.':'Guardada (sin aprobar: no se ve en la web).'); await loadAll();
   }catch(e){ err('No se pudo guardar: '+e.message); }
   finally{ $('#eSave').disabled=false; }
