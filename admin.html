@@ -789,7 +789,7 @@ $('#form').addEventListener('submit',async ev=>{
   if(aprob&&!ig&&!fb&&!web) return err('Para aprobarla hace falta Instagram, Facebook o web.');
   const espF=HAS_FAM?[...ED.fams]:[];
   if(aprob&&!ED.discs.length&&!espF.length) return err('Marca al menos una categoría o una disciplina entera antes de aprobarla.');
-  const acts=[...ED.acts], puertas=[...new Set([...acts.map(a=>(DB.acts.find(x=>x.id===a)||{}).puerta),...($('#eFormat').value==='espacio'?['espacio']:[])].filter(Boolean))];
+  const acts=[...ED.acts], puertas=[...new Set([...acts.filter(a=>a!=='online').map(a=>(DB.acts.find(x=>x.id===a)||{}).puerta),...($('#eFormat').value==='espacio'?['espacio']:[])].filter(Boolean))];
   const sp=$('#eFormat').value==='espacio';
   $('#eSave').disabled=true; err('');
   try{
