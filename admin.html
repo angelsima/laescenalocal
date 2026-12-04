@@ -350,7 +350,7 @@ async function loadAll(){
       rest('propuestas?select=id,tipo,ciudad,nombre,instagram,formato,disciplinas,puertas,actividades,tipo_espacio,ofrece,barrio,descripcion,contacto,imagen,creado_en&aprobada=eq.false&order=creado_en.desc'),
       rest('avisos_ficha?select=id,ficha_id,motivo,creado_en&revisado=eq.false&order=creado_en.desc'),
       rest('cambios_ficha?select=id,ficha_id,creado_en,campos,antes,despues,imagen_pendiente&revisado=eq.false&order=creado_en.desc').catch(()=>[]),
-      rest('candidatos?select=id,clave,nombre,ciudad_id,formato,instagram,web,facebook,visto,descripcion,disciplinas,actividades,fuente,nota,tanda,estado,creado_en&estado=in.(pendiente,luego)&order=nota.desc.nullslast,creado_en.desc&limit=2000').catch(()=>null)]);
+      (()=>{ const q=c=>'candidatos?select=id,clave,nombre,ciudad_id,formato,instagram,web,facebook,visto,descripcion,disciplinas,actividades,fuente,nota,tanda,estado,creado_en'+c+'&estado=in.(pendiente,luego)&order=nota.desc.nullslast,creado_en.desc&limit=2000'; return rest(q(',imagen')).catch(()=>rest(q(''))).catch(()=>null); })()]);
     DB={cities,disc,acts,fichas,priv:Object.fromEntries((priv||[]).map(x=>[x.id,x])),props:props||[],avisos:avisos||[],cambios:cambios||[],cands};
   }catch(e){ $('#list').innerHTML='<div class="empty">No se pudo cargar: '+esc(e.message)+'</div>'; return; }
   const cur=$('#fcity').value;
@@ -532,7 +532,7 @@ function candsVivos(){ if(!DB.cands) return [];
 function candItem(c){
   const ds=c.disciplinas||[], acts=(c.actividades||[]).map(a=>(DB.acts.find(x=>x.id===a)||{}).nombre).filter(Boolean);
   const link=(h,t)=>`<a class="ghost" href="${esc(h)}" target="_blank" rel="noopener">${t}</a>`;
-  return `<article class="item${c.estado==='luego'?' luego':''}" data-kid="${c.id}"><div class="main"><span class="k">${esc(c.formato||'¿?')} · ${esc(cityName(c.ciudad_id)||'sin ciudad')}${c.tanda?' · '+esc(c.tanda):''}</span><b>${esc(c.nombre)}${c.nota?`<span class="nota" title="Lo claro que parece escena (5 = clarísimo)">${'●'.repeat(c.nota)}</span>`:''}</b><small>${c.instagram?'@'+esc(c.instagram):''}${c.instagram&&c.web?' · ':''}${c.web?esc(webKey(c.web)):''}</small>
+  return `<article class="item${c.estado==='luego'?' luego':''}" data-kid="${c.id}"><div class="main"><span class="k">${esc(c.formato||'¿?')} · ${esc(cityName(c.ciudad_id)||'sin ciudad')}${c.tanda?' · '+esc(c.tanda):''}</span><b>${c.imagen?`<span class="av" style="width:36px;height:36px;vertical-align:middle;margin-right:8px"><img src="${esc(imgUrl(c.imagen))}" alt="" loading="lazy" onerror="this.parentNode.remove()"></span>`:''}${esc(c.nombre)}${c.nota?`<span class="nota" title="Lo claro que parece escena (5 = clarísimo)">${'●'.repeat(c.nota)}</span>`:''}</b><small>${c.instagram?'@'+esc(c.instagram):''}${c.instagram&&c.web?' · ':''}${c.web?esc(webKey(c.web)):''}</small>
     ${c.visto?`<div class="visto">${esc(c.visto)}</div>`:''}
     ${ds.length||acts.length?`<div class="tg">${ds.map(d=>`<span>${esc(d)}</span>`).join('')}${acts.map(a=>`<span class="tf">${esc(a)}</span>`).join('')}</div>`:''}
     ${c.fuente?`<small style="margin-top:4px">Fuente: ${/^https?:/.test(c.fuente)?`<a href="${esc(c.fuente)}" target="_blank" rel="noopener">${esc(webKey(c.fuente)||c.fuente)}</a>`:esc(c.fuente)}</small>`:''}</div>
@@ -680,6 +680,7 @@ function openFromCand(c){ if(!c) return;
   $('#eDesc').value=c.descripcion||''; if(HAS_EXTRA){ $('#eWeb').value=c.web||''; $('#eFb').value=c.facebook||''; }
   $('#eNotas').value=(('Candidato'+(c.tanda?' ('+c.tanda+')':'')+(unk.length?'. Disciplinas sin reconocer: '+unk.join(', '):''))).slice(0,300);
   ED.discs=ids.slice(0,8); ED.acts=new Set((c.actividades||[]).filter(a=>DB.acts.some(x=>x.id===a))); $('#eAprob').checked=false;
+  if(c.imagen){ ED.oldImg=c.imagen; setPhoto(); }
   syncFmt(); count(); renderActs(); renderDiscs(); renderOtras(); fillMunis();
 }
 function fillSede(){ const city=+$('#eCity').value, cur=ED&&ED.sede||'';
