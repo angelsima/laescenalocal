@@ -834,10 +834,10 @@ let FAMS=[];
 function setFams(){ FAMS=[]; Object.values(S.disc).forEach(d=>{ if(d.familia&&!FAMS.includes(d.familia)) FAMS.push(d.familia); }); }
 const FAMLINES={'Cuerpo y mente':['Cuerpo','y mente'],'Artes escénicas':['Artes','escénicas'],'Oficios y artesanía':['Oficios y','artesanía'],'Deporte y aire libre':['Deporte y','aire libre'],'Tierra y social':['Tierra','y social']};
 function famLines(f){ if(FAMLINES[f]) return FAMLINES[f]; const w=f.split(' '); if(f.length<=11||w.length<2) return [f]; const k=Math.ceil(w.length/2); return [w.slice(0,k).join(' '),w.slice(k).join(' ')]; }
-const DOORS=[['clases','Clases y talleres','Clases, talleres y cursos'],['comunidad','Participar','Quedadas, jams y prácticas abiertas'],['eventos','Shows','Funciones, conciertos y eventos'],['venta','Creación local','Compra o encarga a quien lo hace'],['espacio','Espacios','Local propio o sala para otros']];
+const DOORS=[['clases','Clases y talleres','Clases, talleres y cursos'],['comunidad','Participar','Quedadas, jams y prácticas abiertas'],['eventos','Shows','Funciones, conciertos y eventos'],['venta','Creación local','Taller propio, mercadillo o tienda'],['espacio','Espacios','Local propio o sala para otros']];
 const DOORTXT=Object.fromEntries(DOORS.map(d=>[d[0],d[2]]));
 // En el filtro, con verbos: lo que quieres hacer
-const DOORVERB={clases:['Aprender','Clases, talleres y cursos'],comunidad:['Participar','Quedadas, jams y prácticas abiertas'],eventos:['Ver','Funciones, conciertos y eventos'],venta:['Comprar','Directamente a quien lo hace']};
+const DOORVERB={clases:['Aprender','Clases, talleres y cursos'],comunidad:['Participar','Quedadas, jams y prácticas abiertas'],eventos:['Ver','Funciones, conciertos y eventos'],venta:['Creación local','Talleres, mercadillos y tiendas de quien lo hace']};
 const FORMATS={persona:'Proyecto personal',colectivo:'Grupo o colectivo',escuela:'Escuela',espacio:'Espacio'};
 
 // ---------- Estado ----------
@@ -862,7 +862,9 @@ const catOf=d=>parOf(d)||d;
 const isCat=d=>!!S.disc[d]&&!S.disc[d].padre;
 const kidsOf=d=>Object.keys(S.disc).filter(x=>S.disc[x].padre===d);
 const pathOf=d=>parOf(d)?parOf(d)+' › '+d:d;
-const doorsOf=acts=>[...new Set(acts.map(a=>S.acts[a]&&S.acts[a].p).filter(Boolean))];
+// «Venta online» se marca en la ficha pero no abre ninguna puerta (las puertas son para ir en persona)
+const NO_DOOR=new Set(['online']);
+const doorsOf=acts=>[...new Set(acts.filter(a=>!NO_DOOR.has(a)).map(a=>S.acts[a]&&S.acts[a].p).filter(Boolean))];
 const STOPI=['la','el','los','las','de','del','y','en','the','a'];
 function initials(n){ const w=String(n).split(/\s+/).filter(x=>x&&!STOPI.includes(x.toLowerCase())); const a=w.length?w:[String(n)]; return ((a[0][0]||'')+((a[1]||'')[0]||'')).toUpperCase(); }
 function imgUrl(v){ return !v?'':/^(https?:|blob:|data:)/.test(v)?v:CFG.url+'/storage/v1/object/public/logos/'+encodeURI(v); }
@@ -1111,7 +1113,7 @@ function renderKinds(all){
   $('#kinds').innerHTML=ks.map(([k,l])=>{ const n=countIf({kind:k,cede:k==='e'?S.cede:false}); const on=S.kind===k; return `<button type="button" data-kind="${k}" aria-pressed="${on}"${!n&&!on?' disabled':''}>${l}<small>${n}</small></button>`; }).join('');
 }
 // Cuadrante: «¿Qué te apetece?» y «¿En qué formato?» se despliegan al pulsarlos; debajo, tipo y «Con peques»
-const HOWS=[['clases','Aprender','Clases, talleres y cursos'],['comunidad','Participar','Quedadas, jams y prácticas abiertas'],['eventos','Ver y escuchar','Funciones, conciertos y más'],['venta','Comprar','Directamente a quien lo hace'],['espacio','Para tu proyecto','Salas que se alquilan o ceden']];
+const HOWS=[['clases','Aprender','Clases, talleres y cursos'],['comunidad','Participar','Quedadas, jams y prácticas abiertas'],['eventos','Ver y escuchar','Funciones, conciertos y más'],['venta','Creación local','Talleres, mercadillos y tiendas'],['espacio','Para tu proyecto','Salas que se alquilan o ceden']];
 function renderFQ(all,n){
   const t=resolve(S.q), what=S.q?(t||S.q):(S.open||'Todo'), how=S.fa?actName(S.fa):S.door?((HOWS.find(h=>h[0]===S.door)||[,''])[1]+' · todo'):'Cualquiera';
   $('#fqWhatV').textContent=what; $('#fqHowV').textContent=how;
@@ -1121,7 +1123,7 @@ function renderFQ(all,n){
   $('#pnWhat').hidden=S.pn!=='what'; $('#pnHow').hidden=S.pn!=='how';
   document.querySelectorAll('[data-fqgo]').forEach(b=>b.textContent=n===1?'Ver 1 ficha':'Ver '+n+' fichas');
   if(S.pn==='how') $('#hows').innerHTML=HOWS.map(([k,l,d])=>{
-    const acts=Object.entries(S.acts).filter(([id,a])=>a.p===k), hn=countIf({door:k,fa:''}), on=S.door===k&&!S.fa, open=S.door===k||(S.fa&&S.acts[S.fa]&&S.acts[S.fa].p===k);
+    const acts=Object.entries(S.acts).filter(([id,a])=>a.p===k&&!NO_DOOR.has(id)), hn=countIf({door:k,fa:''}), on=S.door===k&&!S.fa, open=S.door===k||(S.fa&&S.acts[S.fa]&&S.acts[S.fa].p===k);
     if(!acts.length) return '';
     const chips=acts.map(([id,a])=>{ const c=countIf({fa:id,door:''}), o=S.fa===id; return (c||o)?`<button type="button" data-fa="${id}" aria-pressed="${o}">${esc(a.n)}<small>${c}</small></button>`:''; }).join('');
     return `<div class="hgrp${open?' open':''}"><button type="button" class="hgrp-h" data-door="${k}" aria-pressed="${on}" aria-expanded="${!!open}"${!hn&&!open?' disabled':''}><span class="hh"><b>${l}</b><span>${d}</span></span><small>${hn}</small><i aria-hidden="true">${chev}</i></button>${open&&chips?`<div class="hchips">${chips}</div>`:''}</div>`;
