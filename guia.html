@@ -246,7 +246,7 @@ const pad=n=>String(n).padStart(2,'0'), isoD=d=>d.getFullYear()+'-'+pad(d.getMon
 const addD=(s,n)=>{ const d=new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return isoD(d); }, dow=s=>new Date(s+'T12:00:00').getDay();
 const hoyTxt=()=>{ const d=new Date(); return d.getDate()+' de '+MESES[d.getMonth()]+' de '+d.getFullYear(); };
 const KIND={persona:'Proyecto',colectivo:'Colectivo',escuela:'Escuela',espacio:'Espacio'};
-const VERB={clases:'Clases',comunidad:'Quedadas y jams',eventos:'Shows',venta:'Venta',espacio:'Sala'};
+const VERB={clases:'Clases',comunidad:'Quedadas y jams',eventos:'Shows',venta:'Creación local',espacio:'Sala'};
 const G={cities:[],disc:{},discById:{},fams:[],items:[],city:'Murcia',d:'',fmt:''};
 
 // ---------- Datos ----------
