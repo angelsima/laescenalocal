@@ -398,6 +398,8 @@ html:not(.adm) #teaserBand,html:not(.adm) #fabMap{display:none!important}
 .famchips button.off,.famchips button:disabled{opacity:.4;cursor:default}
 .famchips button:disabled small{color:var(--faint)}
 .rows{display:grid;gap:8px;padding-bottom:28px}
+.pager{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:-12px 0 28px;color:var(--muted);font-size:14px}
+.pager .ghost{font-weight:600}
 .frow{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 14px 9px 12px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .frow:hover{border-color:var(--muted)}
 .frow.feat{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--amarillo)}
@@ -1062,12 +1064,15 @@ function invite(){
     <p>Todavía no hay fichas aquí. Si conoces un proyecto, un colectivo o un espacio donde pasan cosas, recomiéndanoslo y le escribimos nosotros. Y si es tuyo, únete: es gratis.</p>
     <div class="acts"><button type="button" class="cta" data-open="sugerencia">Recomendar un proyecto</button><button type="button" class="ghost" data-open="ficha">¡Únete a la escena local!</button></div></div>`;
 }
+// Listas largas: a partir de PAGE_FROM resultados se enseñan de PAGE en PAGE («Ver más»)
+const PAGE=30, PAGE_FROM=40;
 function render(){
   renderTop();
   document.querySelectorAll('.controls,.resbar').forEach(x=>x.hidden=!!S.off);
   if(S.off){ $('#count').textContent=''; $('#out').innerHTML='<div class="offline"><h3>No se ha podido cargar la escena</h3><p>Puede que no haya conexión a internet o que el servidor no responda ahora mismo.</p><button type="button" class="cta" onclick="location.reload()">Volver a intentarlo</button></div>'; return; }
   if(S.loading||!S.cur){ $('#count').textContent=''; $('#out').innerHTML='<div class="loading">Cargando la escena…</div>'; return; }
   const all=S.cur.items;
+  const fk=[S.city,S.kind,S.door,S.fa,S.cede,S.mun,S.kids,S.open,S.q,S.t].join('|'); if(fk!==S.fk){ S.fk=fk; S.lim=PAGE; } // al cambiar de filtro, vuelve a la primera tanda
   if(S.thumbFor!==S.city){ makeThumb(); S.thumbFor=S.city; }
   if(dlgMap.open) renderMap(all.filter(e=>doorOk(e)&&textOk(e)));
   renderFamChips(all); renderCatChips(all); ['#famchips','#catchips','#subchips'].forEach(x=>syncFade($(x)));
@@ -1078,7 +1083,7 @@ function render(){
 
   const act=[]; if(S.kind!=='ambos') act.push(['kind',S.kind==='e'?'Solo espacios':'Solo proyectos']); if(door) act.push(['door',(DOORVERB[door[0]]||[door[1]])[0]]); if(S.fa) act.push(['fa',actName(S.fa)]); if(S.cede) act.push(['cede','Se alquilan o ceden']); if(S.mun) act.push(['mun','En '+S.mun]); if(S.kids) act.push(['kids','Con peques']); if(S.open) act.push(['fam',S.open]);
   if(S.q) act.push(['cat',target?pathOf(target):S.q]); if(S.t) act.push(['t','«'+S.t+'»']);
-  $('#count').innerHTML=act.length?`<strong>${nn}</strong> ${noun}en ${esc(S.mun||S.city)}`:''; $('.rsum').hidden=!act.length;
+  $('#count').innerHTML=act.length?`<strong>${nn}</strong> ${noun}en ${esc(S.mun||S.city)}`:(nn?`<strong>${nn}</strong> ${nn===1?'proyecto o espacio':'proyectos y espacios'} en ${esc(S.city)}`:''); $('.rsum').hidden=!nn&&!act.length;
   $('#active').innerHTML=act.map(([k,l])=>`<button type="button" data-unset="${k}" aria-label="Quitar el filtro ${esc(l)}">${esc(l)}</button>`).join('')+(act.length>1?'<button type="button" class="all" data-unset="all">Borrar todo</button>':'');
   // En el mapa también se ve qué está filtrando, y se puede quitar desde ahí
   const ma=$('#mapActive'); ma.hidden=!act.length;
@@ -1092,7 +1097,8 @@ function render(){
     S.dym=null; if(S.t){ const o=sugs(S.t).find(x=>(x.k==='q'||x.k==='fam'||x.k==='t')&&x.n&&norm(x.label)!==norm(S.t)); if(o) S.dym=o; }
     const alt=(S.dym?`<button type="button" class="ghost" data-dym="1">¿Buscabas «${esc(S.dym.label)}»? Hay ${S.dym.n}</button>`:'')+act.map(([k,l])=>{ const n=countIf(UNSET[k]||{}); return n?`<button type="button" class="ghost" data-unset="${k}">Sin «${esc(l.replace(/[«»]/g,''))}» hay ${n}</button>`:''; }).filter(Boolean).join('');
     $('#out').innerHTML=`<div class="invite"><h3>Aún no hay nada así en ${esc(S.city)}</h3><p>${alt?(S.dym?'Prueba esto:':'Prueba a quitar un filtro:'):'Si conoces a alguien que lo haga, o un sitio donde pase, propónlo.'}</p>${alt?`<div class="nores-alt">${alt}</div><p>Y si conoces a alguien que lo haga, o un sitio donde pase, propónlo.</p>`:''}<div class="acts"><button type="button" class="cta" data-open="ficha">¡Únete a la escena local!</button><button type="button" class="ghost" data-reset="1">Ver todo ${esc(S.city)}</button></div></div>`; return; }
-  $('#out').innerHTML=buildNote()+`<div class="rows">${res.map(frow).join('')}</div>`+joinEnd(); // filas compactas; al pulsar, la ficha completa
+  const lim=nn>PAGE_FROM?Math.min(S.lim||PAGE,nn):nn, rest=nn-lim;
+  $('#out').innerHTML=buildNote()+`<div class="rows">${res.slice(0,lim).map(frow).join('')}</div>`+(rest>0?`<div class="pager"><span>Mostrando ${lim} de ${nn}</span><button type="button" class="ghost" data-vermas="${lim}">Ver ${Math.min(PAGE,rest)} más</button></div>`:'')+joinEnd(); // filas compactas; al pulsar, la ficha completa
 }
 // Orden sin ranking: cada visita baraja las fichas con una semilla propia, estable mientras dura la visita
 // (no cambia al filtrar ni al volver atrás). Nadie sale siempre arriba por su nombre ni por su antigüedad.
@@ -1543,6 +1549,9 @@ $('#munSel').addEventListener('change',e=>{ S.mun=e.target.value; render(); });
 document.addEventListener('click',e=>{ if(S.pn&&!e.target.closest('#fqGrid')&&e.target.isConnected){ S.pn=''; render(); } });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&S.pn){ S.pn=''; render(); } });
 $('#moreApply').addEventListener('click',()=>{ dlgMore.close(); toList(); });
+// «Ver más»: añade otra tanda y lleva el foco a la primera ficha nueva
+$('#out').addEventListener('click',e=>{ const b=e.target.closest('[data-vermas]'); if(!b) return; const from=+b.dataset.vermas; S.lim=from+PAGE; render();
+  const r=document.querySelectorAll('#out .frow')[from], f=r&&r.querySelector('button'); if(f) f.focus({preventScroll:true}); });
 [dlgMap,dlgMore].forEach(d=>d.addEventListener('click',e=>{ if(e.target===d) d.close(); }));
 // Botón flotante del mapa: aparece cuando la tarjeta del mapa sale de la vista
 const syncFab=()=>{ const t=$('#teaser').getBoundingClientRect(); $('#fabMap').hidden=$('#teaserBand').hidden||t.bottom>0; };
