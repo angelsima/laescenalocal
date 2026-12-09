@@ -742,6 +742,10 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .evli{display:grid;grid-template-columns:36px 1fr;gap:12px;align-items:center;padding:10px 10px 10px 10px;cursor:pointer;border-top:1px dashed var(--line)}
 .evli:first-child{border-top:0}
 .evli:hover{background:var(--surface)}
+.evli .mk.sv{display:inline-flex;align-items:center;gap:3px;background:var(--amarillo);color:var(--ink)}.evli .mk.sv svg{width:11px;height:11px;fill:currentColor}
+.evsave{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.evsave svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.evsave[aria-pressed="true"]{background:var(--amarillo);border-color:var(--amarillo-ink,var(--ink))}.evsave[aria-pressed="true"] svg{fill:currentColor}
 .evli.fav{box-shadow:inset 4px 0 0 var(--amarillo);background:linear-gradient(90deg,color-mix(in srgb,var(--amarillo) 14%,transparent),transparent 40%)}
 .evli .avatar{width:36px;height:36px;font-size:12px;border-width:1px}
 .evli-m{min-width:0}
@@ -1050,6 +1054,9 @@ const S={mode:'live',city:'Murcia',q:'',door:'',fa:'',pn:'',mun:'',kids:false,fa
 // Favoritos («Tu escena»): en esta prueba se guardan solo en este navegador (sin cuentas ni Supabase)
 const FAVK='les-favs'; let FAV=new Set(); try{ FAV=new Set(JSON.parse(localStorage.getItem(FAVK)||'[]')); }catch(e){}
 function saveFav(){ try{ localStorage.setItem(FAVK,JSON.stringify([...FAV])); }catch(e){} }
+// Eventos guardados en «Tu escena» (en vez de descargar un .ics): se guarda la serie entera si se repite
+const EVSVK='les-evs-guardados'; let EVSV=new Set(); try{ EVSV=new Set(JSON.parse(localStorage.getItem(EVSVK)||'[]')); }catch(e){}
+function saveEvsv(){ try{ localStorage.setItem(EVSVK,JSON.stringify([...EVSV])); }catch(e){} }
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.4-9.3C1.3 7.6 3.4 4.2 7 4.2c2.1 0 3.7 1.1 5 2.9 1.3-1.8 2.9-2.9 5-2.9 3.6 0 5.7 3.4 4.4 6.8-1.8 4.7-9.4 9.3-9.4 9.3z"/></svg>';
 function favAttrs(id,n){ const on=FAV.has(id); return {on, label:(on?'Quitar de Tu escena: ':'Guardar en Tu escena: ')+n, title:on?'Quitar de Tu escena':'Guardar en Tu escena'}; }
 function favBtn(e,cls){ const a=favAttrs(e.id,e.n); return `<button type="button" class="favbtn${cls?' '+cls:''}" data-fav="${esc(e.id)}" aria-pressed="${a.on}" aria-label="${esc(a.label)}" title="${a.title}">${HEART}</button>`; }
@@ -1337,7 +1344,7 @@ const RNK={}; const rnk=id=>{ if(RNK[id]!==undefined) return RNK[id]; let h=2166
 // Resultados con el estado actual (se reutiliza para los contadores)
 function computeRes(all){
   const exact=S.q?all.filter(e=>norm(e.n)===norm(S.q)):[];
-  const famOk=e=>!S.open||famsOf(e).includes(S.open), munOk=e=>!S.mun||munOf(e)===S.mun, kidOk=e=>!S.kids||(e.kids||[]).length>0, favOk=e=>!S.favs||FAV.has(e.fid||e.id)||(!!e.pid&&FAV.has(e.pid)), tg=resolve(S.q);
+  const famOk=e=>!S.open||famsOf(e).includes(S.open), munOk=e=>!S.mun||munOf(e)===S.mun, kidOk=e=>!S.kids||(e.kids||[]).length>0, favOk=e=>!S.favs||FAV.has(e.fid||e.id)||(!!e.pid&&FAV.has(e.pid))||(!!e.ev&&EVSV.has(e.ev.id)), tg=resolve(S.q);
   return (exact.length?exact:all.filter(e=>doorOk(e)&&famOk(e)&&munOk(e)&&kidOk(e)&&favOk(e)&&matches(e,S.q)&&textOk(e))).sort((a,b)=>(genHit(a,tg)-genHit(b,tg))||(!!b.isNew-!!a.isNew)||(b.feat-a.feat)||(rnk(a.id)-rnk(b.id)));
 }
 // Cuántas fichas saldrían cambiando solo una parte del estado
@@ -1843,14 +1850,14 @@ function weekDay(d,x){ if(!x.length) return ''; const cl=x.filter(e=>isClase(e.e
   const res=[]; if(top.length&&S.door!=='clases'&&cl.length) res.push(`${cl.length} ${cl.length===1?'clase':'clases'}`);
   return `<section class="ag-dsec"><h3><button type="button" class="linkbtn" data-day="${d}">${esc(diaTxt(d))}</button><span>${x.length} ${x.length===1?'cosa':'cosas'}${res.length?' · '+res.join(''):''}</span></h3>${evList(show)}${more>0?`<button type="button" class="ag-more" data-day="${d}">Ver el día completo · ${more} más</button>`:''}</section>`; }
 // Sin resultados: el día más cercano que sí tiene, y qué filtro quitar
-function noEv(){ if(S.favs&&!S.cur.items.some(e=>FAV.has(e.id))) return `<div class="invite"><h3>Aún no tienes nada en Tu escena</h3><p>Guarda con el corazón los proyectos y espacios que te gusten y aquí verás solo sus eventos.</p><div class="acts"><button type="button" class="cta" data-unset="favs">Ver todos los eventos</button></div></div>`;
+function noEv(){ if(S.favs&&!S.cur.items.some(e=>FAV.has(e.id))&&!EVSV.size) return `<div class="invite"><h3>Aún no tienes nada en Tu escena</h3><p>Guarda con el corazón los proyectos y espacios que te gusten, o un evento o una clase concretos, y aquí verás solo eso.</p><div class="acts"><button type="button" class="cta" data-unset="favs">Ver todos los eventos</button></div></div>`;
   const alt=[]; { const d0=S.day&&S.day>=HOY?S.day:HOY; for(let i=1;i<=21&&alt.length<2;i++){ const d=addD(d0,i), k=computeRes(evPool([d])).length; if(k) alt.push(`<button type="button" class="ghost" data-day="${d}">${esc(cap(rel(d)||fechaLarga(d)))}: hay ${k}</button>`); } }
   const names={door:'el formato',fa:'el formato',kids:'«Con peques»',cat:'esa disciplina',fam:'esa disciplina',t:'la búsqueda',mun:'el municipio'};
   const on={door:!!S.door,fa:!!S.fa,kids:S.kids,cat:!!S.q,fam:!S.q&&!!S.open,t:!!S.t,mun:!!S.mun};
   Object.keys(names).forEach(k=>{ if(!on[k]||alt.length>=5) return; const n=countIf(UNSET[k]); if(n) alt.push(`<button type="button" class="ghost" data-unset="${k}">Sin ${names[k]}: hay ${n}</button>`); });
   return `<div class="invite"><h3>Nada con estos filtros este día</h3><p>${alt.length?'Prueba esto:':'Prueba otro día o quita algún filtro.'}</p>${alt.length?`<div class="nores-alt">${alt.join('')}</div>`:''}</div>`; }
 function evRow(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fmt==='espacio';
-  const lugar=P?(P.id===F.id?'':P.n):(v.lugar||''), fav=FAV.has(F.id)||(P&&FAV.has(P.id));
+  const lugar=P?(P.id===F.id?'':P.n):(v.lugar||''), fav=EVSV.has(v.id)||FAV.has(F.id)||(P&&FAV.has(P.id));
   return `<article class="evrow${v.cancelado?' canc':''}${fav?' fav':''}" data-ev="${esc(v.oid)}">
     <div class="ev-h"><b>${esc(v.hora)}</b>${v.fin?`<small>${esc(v.fin)}</small>`:''}</div>
     <span class="avatar${sp?' sp':''}" aria-hidden="true">${esc(initials(F.n))}${F.img?`<img src="${esc(imgUrl(F.img))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>
@@ -1868,11 +1875,11 @@ function evList(l,key){
     const more=fold?`<button type="button" class="tg-more" data-agh="${esc(hk)}" aria-expanded="${open}">${open?'Ver menos':'+ '+(x.l.length-FOLD)+' más a las '+hh}</button>`:'';
     return `<div class="tg"><div>${head}</div><div class="tg-l">${vis.map(evLi).join('')}${more}</div></div>`; }).join('')}</div>`; }
 function evLi(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fmt==='espacio';
-  const lugar=P?(P.id===F.id?'':P.n):(v.lugar||''), fav=FAV.has(F.id)||!!(P&&FAV.has(P.id));
+  const lugar=P?(P.id===F.id?'':P.n):(v.lugar||''), sv=EVSV.has(v.id), fav=sv||FAV.has(F.id)||!!(P&&FAV.has(P.id));
   const bits=[`<button type="button" class="linkbtn org" data-open-ficha="${esc(F.id)}">${esc(F.n)}</button>`, lugar?'en '+esc(lugar):'', esc(actName(v.act)), v.nivel?esc(NIVEL[v.nivel]||''):'', v.precio?esc(v.precio):'<b class="free">Gratis</b>', v.rep?esc(repTxt(v.rep)):'', v.fin?'hasta las '+esc(v.fin):''].filter(Boolean);
   return `<article class="evli${v.cancelado?' canc':''}${fav?' fav':''}${v.completo?' full':''}${isDest(v)?' dest':''}" data-ev="${esc(v.oid)}"${fav?' title="De Tu escena"':''}>
     <span class="avatar${sp?' sp':''}" aria-hidden="true">${esc(initials(F.n))}${F.img?`<img src="${esc(imgUrl(F.img))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>
-    <div class="evli-m"><h4><span class="evt">${esc(v.hora)}</span><span class="tt">${hl(v.titulo,S.t)}</span>${v.cancelado?'<span class="mk cx">Cancelado</span>':''}${isDest(v)?'<span class="mk ds">Destacado</span>':''}${v.completo?'<span class="mk fl">Grupo completo</span>':''}${v.prueba&&!v.completo?'<span class="mk pr">Clase de prueba</span>':''}${v.peques?'<span class="mk pk">Con peques</span>':''}${v.demo?'':'<span class="mk mine">Tuyo</span>'}</h4>
+    <div class="evli-m"><h4><span class="evt">${esc(v.hora)}</span><span class="tt">${hl(v.titulo,S.t)}</span>${v.cancelado?'<span class="mk cx">Cancelado</span>':''}${isDest(v)?'<span class="mk ds">Destacado</span>':''}${v.completo?'<span class="mk fl">Grupo completo</span>':''}${v.prueba&&!v.completo?'<span class="mk pr">Clase de prueba</span>':''}${v.peques?'<span class="mk pk">Con peques</span>':''}${sv?`<span class="mk sv">${HEART}Guardado</span>`:''}${v.demo?'':'<span class="mk mine">Tuyo</span>'}</h4>
       <p class="evli-s">${bits.join('<i aria-hidden="true"> · </i>')}</p></div></article>`; }
 // Ficha del evento
 const dlgEv=$('#dlgEv');
@@ -1888,16 +1895,18 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
     <p class="ev-when"><b>${esc(diaTxt(v.fecha))}</b> · ${esc(v.hora)}${v.fin?'–'+esc(v.fin):''}</p>
     ${isClase(v)&&(v.nivel||v.prueba||v.completo)?`<p class="ev-cls">${[v.nivel?NIVEL[v.nivel]:'',v.completo?'<b>Grupo completo</b>':v.prueba?'Se puede probar una clase':''].filter(Boolean).join(' · ')}</p>`:''}
     ${v.rep?`<p class="ev-rep">${esc(repTxt(v.rep,true))}</p>`:''}
-    <div class="fs-links">${main}${dir?`<a class="ghost" href="${esc(mapsUrl(dir,S.city))}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>`:''}</div>
+    <div class="fs-links"><button type="button" class="evsave" data-evsave="${esc(oid)}" aria-pressed="${EVSV.has(id)}">${HEART}${EVSV.has(id)?'Guardado en Tu escena':v.rep?'Guardar '+(isClase(v)?'esta clase':'esta cita')+' en Tu escena':'Guardar en Tu escena'}</button>${main}${dir?`<a class="ghost" href="${esc(mapsUrl(dir,S.city))}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>`:''}</div>
     <p class="ev-aviso">Cada evento lo publica quien lo organiza. Antes de ir, confirma en su Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>
     <dl class="fs-info"><dt>Organiza</dt><dd><button type="button" class="linkbtn" data-evficha="${esc(F.id)}">${esc(F.n)}</button></dd>${donde?`<dt>Dónde</dt><dd>${donde}</dd>`:''}<dt>Precio</dt><dd>${v.precio?esc(v.precio):'Gratis'}</dd></dl>
     ${v.desc?`<p class="fs-text">${esc(v.desc)}</p>`:''}
-    <div class="fs-foot"><button type="button" class="ghost" data-evics="${esc(oid)}">Añadir a mi calendario</button>${v.demo?'<span class="hint">Evento de ejemplo</span>':''}</div>
+    <div class="fs-foot">${v.demo?'<span class="hint">Evento de ejemplo</span>':''}</div>
     <div class="ag-test"><span>Prueba · lo que hará quien organiza</span>${isClase(v)?`<button type="button" class="ghost" data-evfull="${esc(oid)}">${v.completo?'Vuelve a haber plazas':'Marcar grupo completo'}</button>`:''}<button type="button" class="ghost" data-evcanc="${esc(oid)}">${canc?'Recuperar esta fecha':v.rep?'Cancelar solo esta fecha':'Marcar como cancelado'}</button>${v.demo?'':`<button type="button" class="linkbtn" data-evdel="${esc(id)}">Borrar ${v.rep?'toda la serie':'este evento'}</button>`}</div></div>`;
   if(!dlgEv.open){ if(dlgEv.showModal) dlgEv.showModal(); else dlgEv.setAttribute('open',''); } dlgEv.scrollTop=0; }
 $('#evClose').addEventListener('click',()=>dlgEv.close());
 dlgEv.addEventListener('click',e=>{ if(e.target===dlgEv){ dlgEv.close(); return; }
   const f=e.target.closest('[data-evficha]'); if(f){ dlgEv.close(); openFicha(f.dataset.evficha); return; }
+  const sb=e.target.closest('[data-evsave]'); if(sb){ const i=sb.dataset.evsave.split('@')[0], b=EVS.find(x=>x.id===i); if(!b) return; const on=!EVSV.has(i); if(on) EVSV.add(i); else EVSV.delete(i); saveEvsv(); render(); openEv(sb.dataset.evsave);
+    toast(on?(b.rep?'Guardada en Tu escena: te saldrá '+repTxt(b.rep).toLowerCase()+'.':'Guardado en Tu escena.'):'Quitado de Tu escena.'); return; }
   const c=e.target.closest('[data-evics]'); if(c){ const [i,d]=c.dataset.evics.split('@'), b=EVS.find(x=>x.id===i); if(b) icsDown(Object.assign({},b,{fecha:d||b.fecha})); return; }
   const k=e.target.closest('[data-evcanc]'); if(k){ const [i,d]=k.dataset.evcanc.split('@'), b=EVS.find(x=>x.id===i); if(!b) return; const cs=new Set(b.canc||[]), was=cs.has(d);
     if(was) cs.delete(d); else cs.add(d); b.canc=[...cs]; saveEvs(); render(); openEv(k.dataset.evcanc); toast(was?'Fecha recuperada.':'Marcado como cancelado. Sigue saliendo en la agenda, tachado, para que se entere quien lo tenía apuntado.'); return; }
