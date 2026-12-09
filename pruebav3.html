@@ -650,6 +650,9 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .ag-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:2px 2px 6px}
 .agd:disabled{opacity:.3;cursor:default}
 .agd.hoy small{font-weight:700;color:var(--ink)}
+.ag-week{display:grid;gap:10px;width:100%;max-width:760px;margin-inline:auto;scroll-margin-top:12px}
+.totop{position:fixed;right:16px;bottom:18px;z-index:40;width:46px;height:46px;border-radius:50%;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.totop:hover{background:var(--acento);border-color:var(--acento)}
 .ag-wk{display:flex;align-items:center;justify-content:center;gap:12px;font-family:var(--display);font-weight:700;font-size:15px}
 .ag-arr{border:1px solid var(--line);background:var(--surface);border-radius:50%;width:34px;height:34px;font-size:20px;line-height:1;cursor:pointer;color:var(--ink)}
 .ag-arr:disabled{opacity:.3;cursor:default}
@@ -772,6 +775,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 <!-- Versión de prueba: sin estadísticas de visitas -->
 </head>
 <body>
+<button type="button" class="totop" id="toTop" hidden aria-label="Volver a la semana y los filtros" title="Volver a la semana y los filtros">↑</button>
 <div class="testbar">Prueba de la agenda · Lo que añadas se guarda solo en este navegador: usa «Exportar» para no perderlo</div>
 
 <header class="wrap">
@@ -794,6 +798,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 
 <section class="wrap controls" aria-label="Buscar">
   <div class="vistas"><div class="vsw" role="group" aria-label="Qué ver"><button type="button" data-vista="dir" aria-pressed="true">Proyectos y espacios</button><button type="button" data-vista="agenda" aria-pressed="false">Agenda</button></div></div>
+  <div class="ag-week" id="agWeek" hidden></div>
   <div class="search" id="searchBox">
     <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
     <button type="button" class="qpill" id="qpill" hidden></button>
@@ -1277,14 +1282,15 @@ function render(){
 
   const act=[]; if(S.kind!=='ambos') act.push(['kind',S.kind==='e'?'Solo espacios':'Solo proyectos']); if(door) act.push(['door',(DOORVERB[door[0]]||[door[1]])[0]]); if(S.fa) act.push(['fa',actName(S.fa)]); if(S.cede) act.push(['cede','Se alquilan o ceden']); if(S.mun) act.push(['mun','En '+S.mun]); if(S.kids) act.push(['kids','Con peques']); if(S.favs) act.push(['favs','Tu escena']); if(S.open) act.push(['fam',S.open]);
   if(S.q) act.push(['cat',target?pathOf(target):S.q]); if(S.t) act.push(['t','«'+S.t+'»']);
-  $('#count').innerHTML=act.length?`<strong>${nn}</strong> ${noun}en ${esc(S.mun||S.city)}`:(nn?`<strong>${nn}</strong> ${nn===1?'proyecto o espacio':'proyectos y espacios'} en ${esc(S.city)}`:''); $('.rsum').hidden=!nn&&!act.length;
+  $('#count').innerHTML=act.length?`<strong>${nn}</strong> ${noun}en ${esc(S.mun||S.city)}`:(nn&&S.vista!=='agenda'?`<strong>${nn}</strong> ${nn===1?'proyecto o espacio':'proyectos y espacios'} en ${esc(S.city)}`:''); $('.rsum').hidden=!nn&&!act.length;
   $('#active').innerHTML=act.map(([k,l])=>`<button type="button" data-unset="${k}" aria-label="Quitar el filtro ${esc(l)}">${esc(l)}</button>`).join('')+(act.length>1?'<button type="button" class="all" data-unset="all">Borrar todo</button>':'');
   // En el mapa también se ve qué está filtrando, y se puede quitar desde ahí
   const ma=$('#mapActive'); ma.hidden=!act.length;
   ma.innerHTML=act.length?`<span class="ma-l">${nn} ${nn===1?'ficha':'fichas'} con:</span>`+act.map(([k,l])=>`<button type="button" data-unset="${k}" aria-label="Quitar el filtro ${esc(l)}">${esc(l)}</button>`).join('')+(act.length>1?'<button type="button" class="all" data-unset="all">Ver todo</button>':''):'';
   $('#mapSub').textContent=act.length?'Resaltado, lo que coincide. Toca un punto para ver su ficha.':'Toca una disciplina para filtrar la lista o un punto para ver su ficha.';
   if(SG.open) renderSug();
-  if(S.vista==='agenda'){ syncUrl(); $('#out').innerHTML=agendaHTML(res); return; }
+  if(S.vista==='agenda'){ syncUrl(); $('#agWeek').innerHTML=weekHTML(); $('#agWeek').hidden=false; $('#out').innerHTML=agendaHTML(res); toTopSync(); return; }
+  $('#agWeek').hidden=true; toTopSync();
   if(!all.length){ $('#out').innerHTML=invite(); return; }
   syncUrl();
   if(!res.length&&S.favs){ const tot=all.filter(e=>FAV.has(e.id)).length;
@@ -1752,17 +1758,10 @@ const isClase=v=>!!v&&!!S.acts[v.act]&&S.acts[v.act].p==='clases';
 const isDest=v=>!!v&&!!v.dest&&!v.rep&&!v.cancelado;
 const byT=(a,b)=>(a.ev.fecha+a.ev.hora).localeCompare(b.ev.fecha+b.ev.hora);
 function agendaHTML(res){
-  const d0=S.day&&S.day>=HOY?S.day:HOY, lun=addD(d0,-((dow(d0)+6)%7)), days=[...Array(7)].map((_,i)=>addD(lun,i)), cnt=d=>d<HOY?0:computeRes(evPool([d])).length, esta=lun<=HOY;
-  const strip=days.map(d=>{ const past=d<HOY, n=cnt(d), dd=new Date(d+'T12:00:00'), on=d0===d;
-    return `<button type="button" class="agd${[0,6].includes(dd.getDay())?' we':''}${d===HOY?' hoy':''}" data-day="${d}" aria-pressed="${on}"${past?' disabled':''}${n||past?'':' data-empty="1"'} aria-label="${esc(diaTxt(d))}: ${n} eventos"><small>${d===HOY?'hoy':DIA3[dd.getDay()]}</small><b>${dd.getDate()}</b><i>${past?'':n||'–'}</i></button>`; }).join('');
-  const m1=MESES[+lun.slice(5,7)-1], m2=MESES[+addD(lun,6).slice(5,7)-1], wk=dnum(lun)+(m1!==m2?' de '+m1:'')+' al '+dnum(addD(lun,6))+' de '+m2;
+  const d0=S.day&&S.day>=HOY?S.day:HOY;
   const nPil=EVS.filter(v=>!v.demo).length;
   const tools=`<div class="ag-test"><span>Prueba</span><button type="button" class="ghost" data-evadd="1">+ Añadir</button><button type="button" class="ghost" data-evdemo="1">${EVS.some(v=>v.demo)?'Volver a generar':'Rellenar con'} ejemplos</button>${EVS.length?`<button type="button" class="linkbtn" data-evclear="1">Borrar los ${EVS.length} de prueba</button>`:''}<button type="button" class="linkbtn" data-evexp="1"${nPil?'':' disabled'}>Exportar${nPil?' ('+nPil+')':''}</button><button type="button" class="linkbtn" data-evimp="1">Importar</button></div>`;
-  // Formato, a la vista: es la decisión principal en la agenda
-  const fm=[['','Todo'],['clases','Aprender'],['comunidad','Participar'],['eventos','Ver y escuchar']].map(([k,l])=>{ const n=countIf({door:k,fa:''}), on=(S.door||'')===k&&!S.fa;
-    return `<button type="button" data-door="${k}" aria-pressed="${on}"${!n&&!on?' disabled':''}>${l}<small>${n}</small></button>`; }).join('');
-  const fmt=`<div class="ag-fmt"><div class="ag-seg" role="group" aria-label="Qué buscas">${fm}</div></div>`;
-  const nav=`<div class="ag-nav"><div class="ag-wk"><button type="button" class="ag-arr" data-agwk="-1" aria-label="Semana anterior"${esta?' disabled':''}>‹</button><span>Semana del ${esc(wk)}</span><button type="button" class="ag-arr" data-agwk="1" aria-label="Semana siguiente">›</button></div><div class="ag-days" role="group" aria-label="Días">${strip}</div>${fmt}${shortcuts()}</div>`;
+  const nav=shortcuts();
   const l=res.slice().sort(byT), n=l.length, nn=`${n} ${n===1?'cosa':'cosas'}`;
   let body;
   if(!EVS.length) body=`<div class="invite"><h3>La agenda aún está vacía</h3><p>Aquí saldrán los eventos y las clases que publiquen los propios proyectos y espacios. Para ver cómo queda, añade uno o rellénala con ejemplos.</p><div class="acts"><button type="button" class="cta" data-evdemo="1">Rellenar con ejemplos</button><button type="button" class="ghost" data-evadd="1">+ Añadir</button></div></div>`;
@@ -1770,6 +1769,16 @@ function agendaHTML(res){
   const aviso=EVS.length?'<p class="ag-aviso">Cada evento lo publica quien lo organiza. Antes de ir, confirma en su Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>':'';
   return `<div class="ag">${tools}${nav}${aviso}${body}</div>`;
 }
+function toTopSync(){ const b=$('#toTop'); if(!b) return; const w=$('#agWeek'); b.hidden=!(S.vista==='agenda'&&w&&!w.hidden&&w.getBoundingClientRect().bottom<0); }
+window.addEventListener('scroll',()=>toTopSync(),{passive:true});
+document.addEventListener('click',e=>{ if(e.target.closest('#toTop')){ const w=$('#agWeek'); if(w) w.scrollIntoView({behavior:'smooth',block:'start'}); } });
+// La semana (lunes a domingo, con flechas): va arriba, entre «Proyectos y espacios / Agenda» y los filtros
+function weekHTML(){
+  const d0=S.day&&S.day>=HOY?S.day:HOY, lun=addD(d0,-((dow(d0)+6)%7)), days=[...Array(7)].map((_,i)=>addD(lun,i)), cnt=d=>d<HOY?0:computeRes(evPool([d])).length, esta=lun<=HOY;
+  const strip=days.map(d=>{ const past=d<HOY, n=cnt(d), dd=new Date(d+'T12:00:00'), on=d0===d;
+    return `<button type="button" class="agd${[0,6].includes(dd.getDay())?' we':''}${d===HOY?' hoy':''}" data-day="${d}" aria-pressed="${on}"${past?' disabled':''}${n||past?'':' data-empty="1"'} aria-label="${esc(diaTxt(d))}: ${n} eventos"><small>${d===HOY?'hoy':DIA3[dd.getDay()]}</small><b>${dd.getDate()}</b><i>${past?'':n||'–'}</i></button>`; }).join('');
+  const m1=MESES[+lun.slice(5,7)-1], m2=MESES[+addD(lun,6).slice(5,7)-1], wk=dnum(lun)+(m1!==m2?' de '+m1:'')+' al '+dnum(addD(lun,6))+' de '+m2;
+  return `<div class="ag-wk"><button type="button" class="ag-arr" data-agwk="-1" aria-label="Semana anterior"${esta?' disabled':''}>‹</button><span>Semana del ${esc(wk)}</span><button type="button" class="ag-arr" data-agwk="1" aria-label="Semana siguiente">›</button></div><div class="ag-days" role="group" aria-label="Días">${strip}</div>`; }
 // Atajos: las categorías con más cosas en estos días (con el resto de filtros puestos)
 function shortcuts(){ if(!POOL||!POOL.length) return ''; const bak=[S.q,S.open]; S.q=''; S.open=null; const base=computeRes(POOL); [S.q,S.open]=bak;
   const c={}; base.forEach(e=>{ const seen=new Set(); upOf(e).forEach(d=>{ const k=catOf(d); if(!seen.has(k)){ seen.add(k); c[k]=(c[k]||0)+1; } }); });
@@ -1813,7 +1822,7 @@ const EVLOOK='lista';
 function evList(l,key){
   const g=[]; l.forEach(e=>{ const h=e.ev.hora.slice(0,2), last=g[g.length-1]; if(last&&last.h===h) last.l.push(e); else g.push({h,l:[e]}); });
   return `<div class="evtl">${g.map(x=>{ const hk=key?key+'@'+x.h:'', fold=!!hk&&x.l.length>FOLD, open=fold&&AGX.has(hk), vis=fold&&!open?x.l.slice(0,FOLD):x.l, hh=esc(String(+x.h))+' h';
-    const head=fold?`<button type="button" class="tg-h tg-tog" data-agh="${esc(hk)}" aria-expanded="${open}" title="${open?'Plegar':'Ver las '+x.l.length}">${hh}<small>${x.l.length}</small></button>`:`<div class="tg-h">${hh}</div>`;
+    const head=fold?`<button type="button" class="tg-h tg-tog" data-agh="${esc(hk)}" aria-expanded="${open}" title="${open?'Plegar':'Ver las '+x.l.length}">${hh}</button>`:`<div class="tg-h">${hh}</div>`;
     const more=fold?`<button type="button" class="tg-more" data-agh="${esc(hk)}" aria-expanded="${open}">${open?'Ver menos':'+ '+(x.l.length-FOLD)+' más a las '+hh}</button>`:'';
     return `<div class="tg"><div>${head}</div><div class="tg-l">${vis.map(evLi).join('')}${more}</div></div>`; }).join('')}</div>`; }
 function evLi(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fmt==='espacio';
