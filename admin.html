@@ -1190,7 +1190,7 @@ function openAg(v){ if(!DB.evs){ toast('Primero hay que ejecutar sql/agenda-even
     else $('#agDia').value=v.fecha;
     pkInit($('#agDs'),v.d); pkInit($('#agCon'),v.con); $('#agNiv').value=v.nivel||''; $('#agPru').checked=v.prueba; $('#agFull').checked=v.completo; $('#agDest').checked=v.dest; $('#agPeq').checked=v.peques; $('#agPub').checked=v.pub;
     $('#agGratis').setAttribute('aria-pressed',String(v.gratis)); $('#agPre').value=v.precio; $('#agDes').value=v.desc; $('#agUrl').value=v.url; }
-  syncRep(); syncClase(); setModo('suelto'); dlg.showModal(); dlg.scrollTop=0; }
+  syncRep(); syncClase(); setModo('suelto'); AGDIRTY=false; dlg.showModal(); dlg.scrollTop=0; }
 function setModo(m){ AGMODO=m; AGPREV=false; document.querySelectorAll('[data-agmodo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.agmodo===m)));
   $('#agSuelto').hidden=m!=='suelto'; $('#agProg').hidden=m!=='prog'; $('#agErr').textContent=''; $('#agDup').hidden=true; AGDUP=null;
   $('#agModoH').textContent=AGEDIT?'':m==='prog'?'Para meter de una vez la programación del mes o los horarios del curso: una fila por concierto, clase o cita. Lo que surja luego, como evento suelto.':'Un evento, o una cita que se repite.';
@@ -1228,7 +1228,11 @@ function rowEv(o,base){ const hasta=$('#agPHasta').value||finCurso(HOY);
   if(rep&&!nextOcc(v,HOY)) return 'Con esos días no cae ninguna fecha antes del fin.'; return v; }
 $('#agAddRow').addEventListener('click',()=>addRow());
 $('#agBack').addEventListener('click',()=>{ AGPREV=false; syncProg(); });
-$('#agCancel').addEventListener('click',()=>dlg.close());
+let AGDIRTY=false;
+const agAsk=()=>{ if(AGDIRTY&&!confirm(AGEDIT?'¿Salir sin guardar los cambios?':'¿Descartar lo que has escrito? Si sales, se pierde.')) return; AGDIRTY=false; dlg.close(); };
+$('#agCancel').addEventListener('click',agAsk);
+dlg.addEventListener('cancel',e=>{ e.preventDefault(); agAsk(); }); // Escape: tampoco cierra sin preguntar
+dlg.addEventListener('input',()=>{ AGDIRTY=true; }); dlg.addEventListener('change',()=>{ AGDIRTY=true; });
 
 // clics y escritura dentro del formulario
 dlg.addEventListener('click',e=>{ const t=e.target;
@@ -1261,7 +1265,7 @@ function showDup(m,v){ const suyo=m.pid&&m.pid===v.fid; AGDUP={m,v};
 async function joinDup(){ const {m,v}=AGDUP; try{
   if(m.fid!==v.fid&&m.pid!==v.fid&&!m.con.includes(v.fid)) await rest('evento_con',{method:'POST',headers:MIN,body:JSON.stringify({evento_id:m.id,ficha_id:v.fid})});
   if(v.d&&v.d.length&&!m.d.length) await rest('evento_disciplina',{method:'POST',headers:MIN,body:JSON.stringify(v.d.map((n,k)=>({evento_id:m.id,disciplina_id:discId(n),orden:k})).filter(x=>x.disciplina_id))});
-  AGDUP=null; dlg.close(); toast('Hecho: '+fname(v.fid)+' sale ahora en ese evento, sin duplicarlo.'); await loadEvs(); render(); }catch(err){ $('#agErr').textContent='No se pudo: '+err.message; } }
+  AGDUP=null; AGDIRTY=false; dlg.close(); toast('Hecho: '+fname(v.fid)+' sale ahora en ese evento, sin duplicarlo.'); await loadEvs(); render(); }catch(err){ $('#agErr').textContent='No se pudo: '+err.message; } }
 
 // guardar
 $('#agForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=m=>{ $('#agErr').textContent=m; }; err('');
@@ -1270,7 +1274,7 @@ $('#agForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=
   $('#agGo').disabled=true;
   try{
   if(AGMODO==='prog'){
-    if(AGPREV){ const n=AGPREV.length; await insertMany(AGPREV); AGPREV=false; dlg.close(); toast(`Publicadas ${n} ${n===1?'cosa':'cosas'} de ${F.nombre}.`); await loadEvs(); AGV='prox'; render(); return; }
+    if(AGPREV){ const n=AGPREV.length; await insertMany(AGPREV); AGPREV=false; AGDIRTY=false; dlg.close(); toast(`Publicadas ${n} ${n===1?'cosa':'cosas'} de ${F.nombre}.`); await loadEvs(); AGV='prox'; render(); return; }
     const rows=[...document.querySelectorAll('#agRows .agrow')], out=[], bad=[];
     rows.forEach((r,i)=>{ const v=rowEv(readRow(r),base); r.classList.toggle('bad',typeof v==='string'); if(typeof v==='string') bad.push(`Fila ${i+1}: ${v}`); else out.push(v); });
     if(bad.length){ rows.forEach(r=>r.classList.toggle('open',r.classList.contains('bad'))); return err(bad.join(' · ')); }
@@ -1289,7 +1293,7 @@ $('#agForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=
   if(rep&&!nextOcc(v,dia)) return err('Con esos días no cae ninguna fecha antes del fin. Revisa los días o las fechas.');
   if(!rep&&!AGEDIT&&AGDUP!=='no'){ const m=dupOf(v); if(m){ showDup(m,v); return; } }
   if(AGEDIT){ await updateOne(AGEDIT.id,v); toast('Guardado.'); } else { await insertMany([v]); toast(rep?'Publicado: '+repTxt(rep,true).toLowerCase()+'.':'Publicado para el '+diaCorto(dia).toLowerCase()+'.'); }
-  AGDUP=null; dlg.close(); await loadEvs(); render();
+  AGDUP=null; AGDIRTY=false; dlg.close(); await loadEvs(); render();
   }catch(ex){ err('No se pudo guardar: '+ex.message); }
   finally{ $('#agGo').disabled=false; }
 });
