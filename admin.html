@@ -55,6 +55,8 @@ header{padding:16px 0 8px;display:flex;justify-content:space-between;align-items
 .tools input,.tools select{padding:9px 11px;border:1px solid var(--line);border-radius:999px;background:var(--surface);min-width:0}
 .tools input{flex:1 1 200px}
 .tools .cta{margin-left:auto}
+.tools .fdm{border-radius:999px;padding:8px 14px;white-space:nowrap}.tools .fdm[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}.tools .fdm .n{margin-left:6px;font-size:12px;opacity:.8}.tools .fdm .n:empty{display:none}
+.dmrow .noig{font-size:12px;color:var(--muted)}
 
 /* lista */
 .list{display:grid;gap:8px;padding-bottom:60px}
@@ -292,6 +294,7 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
   <div class="tools" id="tools">
     <input id="fq" type="search" placeholder="Buscar por nombre, @instagram o disciplina" aria-label="Buscar">
     <select id="fcity" aria-label="Ciudad"></select>
+    <button class="ghost fdm" id="fdm" type="button" aria-pressed="false" title="Solo las fichas a las que aún no has escrito">Sin escribir<span class="n" id="nDm"></span></button>
     <button class="cta" id="newBtn" type="button">+ Nueva ficha</button>
   </div>
   <div class="list" id="list" aria-live="polite"></div>
@@ -524,12 +527,13 @@ const imgUrl=v=>!v?'':/^https?:/.test(v)?v:CFG.url+'/storage/v1/object/public/lo
 /* ---------- lista ---------- */
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{ TAB=b.dataset.tab; render(); }));
 ['#fq','#fcity'].forEach(s=>$(s).addEventListener('input',render));
+let SINDM=false; $('#fdm').addEventListener('click',()=>{ SINDM=!SINDM; render(); });
 function render(){
   const pend=DB.fichas.filter(f=>!f.aprobada);
   $('#nPend').textContent=pend.length||''; $('#nAll').textContent=DB.fichas.length||''; $('#nInbox').textContent=(DB.props.length+DB.avisos.length+(DB.cambios||[]).length)||''; $('#nCand').textContent=candsVivos().filter(c=>c.estado==='pendiente').length||'';
   document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===TAB)));
   $('#tools').hidden=TAB==='inbox'||TAB==='disc'; $('#fq').hidden=TAB==='cob'; $('#list').classList.toggle('bandeja',TAB==='inbox'); $('#list').classList.toggle('cand',TAB==='cand');
-  $('#fcity').hidden=TAB==='cities'; $('#newBtn').hidden=TAB==='cities'||TAB==='cand'||TAB==='agenda'; $('#fq').placeholder=TAB==='cities'?'Buscar ciudad o provincia':TAB==='agenda'?'Buscar en la agenda: título, proyecto, sitio o disciplina':TAB==='cand'?'Buscar en candidatos: nombre, @instagram, disciplina o tanda':'Buscar por nombre, @instagram o disciplina';
+  $('#fcity').hidden=TAB==='cities'; $('#fdm').hidden=!(TAB==='all'||TAB==='pend'); $('#newBtn').hidden=TAB==='cities'||TAB==='cand'||TAB==='agenda'; $('#fq').placeholder=TAB==='cities'?'Buscar ciudad o provincia':TAB==='agenda'?'Buscar en la agenda: título, proyecto, sitio o disciplina':TAB==='cand'?'Buscar en candidatos: nombre, @instagram, disciplina o tanda':'Buscar por nombre, @instagram o disciplina';
   if(TAB==='inbox') return renderInbox();
   if(TAB==='cand') return renderCands();
   if(TAB==='agenda') return renderAgenda();
@@ -537,8 +541,10 @@ function render(){
   if(TAB==='disc') return renderDiscAdmin();
   if(TAB==='cob') return renderCob();
   const q=norm($('#fq').value), city=$('#fcity').value;
+  $('#fdm').setAttribute('aria-pressed',String(SINDM)); $('#nDm').textContent=DB.fichas.filter(f=>f.aprobada&&!dmDate(f.id)&&(!city||inCity(f,city))).length||'';
   let rows=(TAB==='pend'?pend:DB.fichas.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')));
   if(city) rows=rows.filter(f=>inCity(f,city));
+  if(SINDM) rows=rows.filter(f=>!dmDate(f.id));
   if(q) rows=rows.filter(f=>norm([f.nombre,f.instagram,f.barrio,...discsOf(f)].join(' ')).includes(q));
   $('#list').innerHTML=rows.length?rows.map(item).join(''):`<div class="empty">${TAB==='pend'?'No hay nada por aprobar.':'No hay fichas con ese filtro.'}</div>`;
 }
@@ -548,7 +554,7 @@ function item(f){
     <span class="av${f.formato==='espacio'?' sp':''}">${esc(initials(f.nombre))}${f.imagen?`<img src="${esc(imgUrl(f.imagen))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>
     <div class="main"><b>${esc(f.nombre)}${f.verificado?' <span class="vtick" title="Verificada: ya has hablado con ellos" aria-label="Verificada">✓</span>':''}</b><small>${esc(f.formato)}${(f.publico||[]).length?' · con peques':''} · ${esc(cityName(f.ciudad_id))}${(f.otras_ciudades||[]).length?' + '+esc(f.otras_ciudades.map(cityName).filter(Boolean).join(', ')):''}${f.barrio?' · '+esc(f.barrio):''}${f.instagram?' · @'+esc(f.instagram):f.facebook?' · Facebook':f.web?' · web':''}${f.local?' · local propio':''}${f.sede_id?' · sede: '+esc((DB.fichas.find(x=>x.id===f.sede_id)||{}).nombre||'?'):''}</small>
       ${ds.length||(f.familias||[]).length?`<div class="tg">${(f.formato==='espacio'?(f.familias||[]):[]).map(x=>`<span class="tf">Acoge ${esc(x)}</span>`).join('')}${ds.map(d=>`<span>${esc(d)}</span>`).join('')}</div>`:'<div class="tg"><span style="background:var(--danger);color:#fff">sin disciplinas</span></div>'}
-      <div class="dmrow">${f.instagram?`<button class="ghost" type="button" data-dm title="Copia un mensaje con el enlace para que el proyecto revise y edite su ficha, y abre su Instagram">✉ Escribir</button>`:''}${f.aprobada?'<button class="ghost" type="button" data-elink title="Copia un enlace para que el proyecto cambie su ficha (7 días, un solo uso)">🔗 Enlace para editar</button>':''}${f.instagram&&dmDate(f.id)?`<span class="dmst">Escrito el ${esc(dmDate(f.id))}</span>`:''}</div></div>
+      <div class="dmrow">${f.instagram?`<button class="ghost" type="button" data-dm title="Copia un mensaje con el enlace para que el proyecto revise y edite su ficha, y abre su Instagram">✉ Escribir</button>`:''}${f.aprobada?'<button class="ghost" type="button" data-elink title="Copia un enlace para que el proyecto cambie su ficha (7 días, un solo uso)">🔗 Enlace para editar</button>':''}${dmDate(f.id)?`<span class="dmst">Escrito el ${esc(dmDate(f.id))}</span>`:`${f.instagram?'':'<span class="noig">Sin Instagram</span>'}<button class="ghost" type="button" data-dmya title="Anótalo si ya le escribiste por otra vía o sin usar ✉ Escribir">Ya le escribí</button>`}</div></div>
     <label class="sw"><input type="checkbox" data-aprob ${f.aprobada?'checked':''}> ¿Aprobada?</label>
     <button class="ghost" type="button" data-edit>Editar</button></article>`;
 }
@@ -583,7 +589,7 @@ const fichaUrl=f=>'https://laescenalocal.es/index.html?c='+encodeURIComponent(ci
 // El mensaje lleva directamente el enlace para editar la ficha (el proyecto la revisa y cambia o añade lo que quiera)
 const dmMsg=(f,t)=>'¡Hola! Soy Ángel y estoy creando La Escena Local, una web para que todos los proyectos y espacios culturales de cada ciudad sean fáciles de encontrar y contactar. Os he hecho una ficha y os invito a revisarla: cambiad o añadid lo que consideréis (descripción, categorías, redes, foto) desde aquí: https://laescenalocal.es/?editar='+t+'\nLo que guardéis se publica al momento. El enlace vale para un solo guardado y caduca en 7 días. Si no queréis estar ahí, ¡decidme sin problema! Y si podéis recomendársela a gente con proyectos o espacios en '+cityName(f.ciudad_id)+', me ayudáis a que esto vaya creciendo 🙏 ¡Gracias!';
 const notasOf=id=>((DB.priv[id]||{}).notas_internas)||'';
-function dmDate(id){ const m=notasOf(id).match(/Escrito por IG el (\d{1,2}\/\d{1,2})/g); return m?m[m.length-1].replace('Escrito por IG el ',''):''; }
+function dmDate(id){ const m=notasOf(id).match(/Escrito (?:por IG )?el \d{1,2}\/\d{1,2}/g); return m?m[m.length-1].replace(/^Escrito (?:por IG )?el /,''):''; }
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(err){ prompt('Copia el mensaje:',t); return false; } }
 async function dmStep(btn,f){
   // Cada pulsación crea un enlace nuevo y anula el anterior sin usar: avisa si ya le escribiste
@@ -607,6 +613,9 @@ async function dmStep(btn,f){
 }
 $('#list').addEventListener('click',async e=>{
   const it=e.target.closest('.item'); if(!it) return; const id=it.dataset.id;
+  const ya=e.target.closest('[data-dmya]'); if(ya){ const d=new Date(), hoy=d.getDate()+'/'+(d.getMonth()+1), nota=((notasOf(id)?notasOf(id)+' · ':'')+'Escrito el '+hoy).slice(-300); ya.disabled=true;
+    try{ await rest('fichas?id=eq.'+id,{method:'PATCH',headers:MIN,body:JSON.stringify({notas_internas:nota})}); DB.priv[id]={...(DB.priv[id]||{}),notas_internas:nota}; render(); toast('Anotado: escrito el '+hoy+'.'); }
+    catch(err){ ya.disabled=false; toast('No se pudo anotar: '+err.message); } return; }
   const dm=e.target.closest('[data-dm]'); if(dm){ const f=DB.fichas.find(x=>x.id===id); if(f) await dmStep(dm,f); return; }
   const el=e.target.closest('[data-elink]'); if(el){ const f=DB.fichas.find(x=>x.id===id); if(f) await editLink(el,f); return; }
   const cu=e.target.closest('[data-cundo],[data-cfoto],[data-cdone]'); if(cu) return cambioStep(cu,+it.dataset.cid);
