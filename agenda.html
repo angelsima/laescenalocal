@@ -1227,7 +1227,8 @@ async function boot(){
   else if(VISTA_CONEXIONES&&new URLSearchParams(location.search).get('mapa')) openMap();
   else if(editErr) editGone();
   // Desde «Qué es»: ?unete=ficha o ?unete=embajador abre el formulario
-  try{ const u=new URL(location.href), j=u.searchParams.get('unete'); if(j){ u.searchParams.delete('unete'); history.replaceState(history.state,'',u); openAdd(j==='sugerencia'||j==='embajador'?'sugerencia':'ficha'); } }catch(e){}
+  // ?unete=ficha&nombre=…&ig=… (invitación desde un evento): el formulario ya trae su nombre y su Instagram, para que al aprobarla se enlace sola con ese evento
+  try{ const u=new URL(location.href), j=u.searchParams.get('unete'), pn=u.searchParams.get('nombre')||'', pi=u.searchParams.get('ig')||''; if(j){ ['unete','nombre','ig'].forEach(k=>u.searchParams.delete(k)); history.replaceState(history.state,'',u); openAdd(j==='sugerencia'||j==='embajador'?'sugerencia':'ficha'); if(j==='ficha'){ if(pn) $('#fName').value=pn.slice(0,80); if(pi) $('#fIg').value='@'+pi.replace(/^@/,'').slice(0,30); } } }catch(e){}
 }
 // Sin conexión (o si la base de datos no responde): un aviso y un botón para reintentar; nunca datos de prueba
 function showOffline(){ S.off=true; S.loading=false; S.cur=null; render(); }
@@ -2083,7 +2084,7 @@ function pkCtx(el){ const F=byId($('#eFid').value), don=$('#eDonde').value, box=
 const isN=v=>String(v).startsWith('n:'), splitCon=sel=>({ids:sel.filter(x=>!isN(x)),names:sel.filter(isN).map(x=>x.slice(2))});
 const nameHTML=n=>/^@[\w.]{2,}$/.test(n)?`<a class="linkbtn org" href="${igUrl(n.slice(1))}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`:esc(n);
 function inviteFicha(name){ const tit=$('#eTit').value.trim(), F=byId($('#eFid').value);
-  const txt=`¡Hola${name&&!name.startsWith('@')?' '+name:''}! Te he puesto en la agenda de La Escena Local${tit?' («'+tit+'»)':''}${F?', con '+F.n:''}. Si quieres tu propia ficha, para que la gente de la ciudad te encuentre y salgas con tu nombre en los eventos, es gratis: https://laescenalocal.es/?unete=ficha`;
+  const txt=`¡Hola${name&&!name.startsWith('@')?' '+name:''}! Te he puesto en la agenda de La Escena Local${tit?' («'+tit+'»)':''}${F?', con '+F.n:''}. Si quieres tu propia ficha, para que la gente de la ciudad te encuentre y salgas con tu nombre en los eventos, es gratis: https://laescenalocal.es/?unete=ficha${name.startsWith('@')?'&ig='+encodeURIComponent(name.slice(1)):'&nombre='+encodeURIComponent(name).replace(/%20/g,'+').replace(/%C3%[0-9A-F]{2}/g,m=>decodeURIComponent(m))}`;
   if(navigator.share){ navigator.share({text:txt}).catch(()=>{}); return; }
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener'); }
 function pkRender(el){ if(!el.querySelector('.pk-sel')) return; const sel=pkGet(el), k=el.dataset.pk, c=pkCtx(el), q=norm(el._q||'');
