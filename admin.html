@@ -1029,7 +1029,7 @@ window.renderAgenda=function(){
   let rows=by[AGV]||by.prox;
   if(cid) rows=rows.filter(v=>String(v.ciudad)===String(cid)||(fichaById(v.fid)&&inCity(fichaById(v.fid),cid)));
   if(q) rows=rows.filter(v=>nrm([v.titulo,fname(v.fid),fname(v.pid),v.lugar,...v.con.map(fname),...(v.conN||[]),...v.d].join(' ')).includes(q));
-  const bar=`<div class="agbar"><div class="agseg" role="group" aria-label="Qué eventos">${[['prox','Próximos'],['cad','Caducan pronto'],['pas','Pasados'],['ocu','Ocultos'],['sin','Sin ficha']].map(([k,l])=>`<button type="button" data-agv="${k}" aria-pressed="${AGV===k}">${l}<small>${by[k].length}</small></button>`).join('')}</div>
+  const bar=`<div class="agbar"><div class="agseg" role="group" aria-label="Qué eventos">${[['prox','Próximos'],['cad','Caducan pronto'],['pas','Pasados'],['ocu','Ocultos'],['sin','Sin ficha']].map(([k,l])=>`<button type="button" data-agv="${k}" aria-pressed="${AGV===k}">${l}<small>${k==='sin'?new Set(by.sin.flatMap(v=>v.conN.map(nrm))).size:by[k].length}</small></button>`).join('')}</div>
     <button type="button" class="ghost" data-agimp="1">Importar de la prueba</button><button type="button" class="cta" data-agnew="1">+ Añadir a la agenda</button></div>`;
   if(AGV==='sin') return renderSin(bar,by.sin,cid);
   const help=AGV==='cad'?'<p class="hint" style="margin:0 0 8px">Series que se acaban en los próximos 30 días (o hace menos de dos semanas). Renuévalas si siguen, o déjalas acabar.</p>':'';
@@ -1134,6 +1134,8 @@ function pkRender(el){ if(!el.querySelector('.s')) return; const sel=pkGet(el), 
     else { const cid=c.F&&c.F.ciudad_id; res=DB.fichas.filter(x=>x.id!==(c.F&&c.F.id)&&x.id!==c.pid&&!sel.includes(x.id)&&nrm(x.nombre).includes(q)).sort((a,b)=>(String(b.ciudad_id)===String(cid))-(String(a.ciudad_id)===String(cid))||(nrm(a.nombre).startsWith(q)?0:1)-(nrm(b.nombre).startsWith(q)?0:1)||a.nombre.localeCompare(b.nombre,'es')).slice(0,8).map(x=>x.id); } }
   el.querySelector('.res').innerHTML=q.length<2?'':res.length?res.map(v=>`<button type="button" class="c" data-pkadd="${esc(v)}">+ ${lab(v)}${k==='f'?` <small>· ${esc(cityName((fichaById(v)||{}).ciudad_id))}</small>`:''}</button>`).join(''):(k==='d'?'<span class="none">No hay ninguna disciplina con ese nombre.</span>':'');
   const raw=(el._q||'').trim(); if(k==='f'&&raw.length>=2&&!res.some(v=>nrm(fname(v))===q)&&!sel.includes('n:'+raw)) el.querySelector('.res').innerHTML+=`<button type="button" class="c" data-pkadd="${esc('n:'+raw)}" style="border-style:dashed;border-color:var(--acento)">+ Añadir «${esc(raw)}» <small>sin ficha</small></button>`; }
+function pkCommit(el){ const i=el.querySelector('input'); const t=(i&&i.value||'').trim(); if(t.length<2) return; const m=DB.fichas.find(x=>nrm(x.nombre)===nrm(t)), v=m?m.id:'n:'+t;
+  if(!pkGet(el).includes(v)) el._sel=pkGet(el).concat(v); el._q=''; i.value=''; pkRender(el); const r=el.closest('.agrow'); if(r) syncRow(r); }
 const pkSugAll=()=>document.querySelectorAll('#dlgAg [data-pk="d"]').forEach(pkRender);
 
 // ---- dónde: espacio de la escena o sitio escrito a mano ----
@@ -1282,7 +1284,7 @@ async function joinDup(){ const {m,v}=AGDUP; try{
   AGDUP=null; AGDIRTY=false; dlg.close(); toast('Hecho: '+fname(v.fid)+' sale ahora en ese evento, sin duplicarlo.'); await loadEvs(); render(); }catch(err){ $('#agErr').textContent='No se pudo: '+err.message; } }
 
 // guardar
-$('#agForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=m=>{ $('#agErr').textContent=m; }; err('');
+$('#agForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=m=>{ $('#agErr').textContent=m; }; err(''); document.querySelectorAll('#dlgAg [data-pk="f"]').forEach(pkCommit);
   const F=fichaById($('#agFid').value), don=$('#agDonde').value, otro=$('#agOtro').value.trim(); if(!F) return err('Elige quién organiza.'); if(!don) return err('Escribe o elige dónde es.');
   const base={F,pid:don==='otro'?null:don,lugar:don==='otro'?otro:''};
   $('#agGo').disabled=true;
