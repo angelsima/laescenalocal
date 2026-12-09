@@ -731,6 +731,12 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .evrow.canc h4{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
 .evrow.canc .ev-h b{text-decoration:line-through;color:var(--muted)}
 .ag-aviso{margin:8px 0 0;font-size:13px;color:var(--muted);text-align:center;max-width:62ch;justify-self:center}
+.ev-igs{display:grid;gap:6px}
+.ev-ig{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px 12px;text-decoration:none;color:var(--ink);background:var(--surface)}
+.ev-ig:hover{border-color:var(--ink)}
+.ev-ig b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-ig small{color:var(--muted);font-size:12.5px;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-igmore summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--muted);padding:4px 2px;list-style:none}.ev-igmore summary::-webkit-details-marker{display:none}.ev-igmore[open] summary{display:none}
 .ev-aviso{margin:0;font-size:13px;color:var(--muted);border-left:3px solid var(--amarillo);padding:4px 0 4px 10px}
 .ev-canc{margin:0;background:var(--danger);color:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}
 .ev-rep{margin:-6px 0 0;font-size:14px;color:var(--muted)}
@@ -1994,8 +2000,12 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
   const v=Object.assign({},b,{fecha:fecha||b.fecha,oid}), canc=(b.canc||[]).includes(v.fecha);
   const dir=P?(P.dir||P.n):(v.lugar||'');
   const donde=P?(P.id===F.id?esc(P.n):`<button type="button" class="linkbtn" data-evficha="${esc(P.id)}">${esc(P.n)}</button>`)+(P.b?' · '+esc(P.b):''):esc(v.lugar||'');
-  const ig=F.ig?`<a class="${v.url?'ghost':'cta'}" href="${igUrl(F.ig)}" target="_blank" rel="noopener noreferrer">Instagram · @${esc(F.ig)}</a>`:'';
-  const main=(v.url?`<a class="cta" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Entradas y más información</a>`:'')+ig;
+  const main=v.url?`<a class="cta" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Entradas y más información</a>`:'';
+  // Los Instagram de todos: quien organiza, el espacio y quienes participan (si pasan de 3, «Ver más»)
+  const quien=[[F,'Organiza'],P&&P.id!==F.id?[P,'El espacio']:null,...(b.con||[]).map(byId).filter(Boolean).filter(c=>c.id!==F.id&&(!P||c.id!==P.id)).map(c=>[c,'Participa'])].filter(Boolean);
+  const red=x=>x.ig?{u:igUrl(x.ig),t:'@'+x.ig}:x.fb?{u:x.fb,t:'Facebook'}:x.web?{u:x.web,t:'Web'}:null;
+  const igA=quien.map(([x,rol])=>{ const r=red(x); return r?`<a class="ev-ig" href="${esc(r.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(r.t)}</b><small>${rol} · ${esc(x.n)}</small></a>`:''; }).filter(Boolean);
+  const igs=igA.length?`<div class="ev-igs">${igA.slice(0,3).join('')}${igA.length>3?`<details class="ev-igmore"><summary>Ver ${igA.length-3} más</summary><div class="ev-igs">${igA.slice(3).join('')}</div></details>`:''}</div>`:'';
   $('#evBody').innerHTML=`<div class="ev-sheet"><span class="kind">${esc(actName(v.act))}${v.peques?' · con peques':''}</span>
     <h2 id="evName">${esc(v.titulo)}</h2>
     ${canc?'<p class="ev-canc">Cancelado: quien lo organiza ha avisado de que esta fecha no se hace.</p>':''}
@@ -2004,6 +2014,7 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
     ${v.rep?`<p class="ev-rep">${esc(repTxt(v.rep,true))}</p>`:''}
     <div class="fs-links"><button type="button" class="evsave" data-evsave="${esc(oid)}" aria-pressed="${EVSV.has(id)}">${HEART}${EVSV.has(id)?'Guardado en Tu escena':v.rep?'Guardar '+(isClase(v)?'esta clase':'esta cita')+' en Tu escena':'Guardar en Tu escena'}</button>${main}${dir?`<a class="ghost" href="${esc(mapsUrl(dir,S.city))}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>`:''}</div>
     <p class="ev-aviso">Cada evento lo publica quien lo organiza. Antes de ir, confirma en su Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>
+    ${igs}
     <dl class="fs-info"><dt>Organiza</dt><dd><button type="button" class="linkbtn" data-evficha="${esc(F.id)}">${esc(F.n)}</button></dd>${(b.con||[]).length?`<dt>Con</dt><dd>${b.con.map(byId).filter(Boolean).map(c=>`<button type="button" class="linkbtn" data-evficha="${esc(c.id)}">${esc(c.n)}</button>`).join(', ')}</dd>`:''}${donde?`<dt>Dónde</dt><dd>${donde}</dd>`:''}${precioTxt(v)?`<dt>Precio</dt><dd>${esc(precioTxt(v))}</dd>`:''}</dl>
     ${v.desc?`<p class="fs-text">${esc(v.desc)}</p>`:''}
     
