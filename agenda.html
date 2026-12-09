@@ -1829,7 +1829,7 @@ function fichaHTML(e){
     ${genHit(e,resolve(S.q))?genNote(e,resolve(S.q)):''}
     ${info.length?`<dl class="fs-info">${info.join('')}</dl>`:''}
     ${e.info?`<div class="fs-sec"><h3>Más información</h3><p class="fs-more">${esc(e.info)}</p></div>`:''}
-    <div class="fs-foot"><button type="button" class="ghost" id="fsShare">Compartir</button><button type="button" class="report" data-report="${esc(e.id)}" data-rname="${esc(e.n)}">Avisar de un error</button></div>`;
+    <div class="fs-foot"><button type="button" class="ghost" id="fsShare">Compartir</button>${ADM?`<button type="button" class="ghost" data-fvac="${esc(e.id)}">Vacaciones</button>`:''}<button type="button" class="report" data-report="${esc(e.id)}" data-rname="${esc(e.n)}">Avisar de un error</button></div>`;
 }
 // Ficha ↔ agenda: lo que organiza este proyecto y, si es un espacio, lo que pasa en él (próximos 30 días)
 function fichaEvs(e){ if(!EVS.length) return '';
@@ -1862,6 +1862,7 @@ dlgF.addEventListener('click',e=>{ if(e.target===dlgF) closeFicha(); }); // puls
 window.addEventListener('popstate',()=>{ let f=null; try{ f=new URL(location.href).searchParams.get('f'); }catch(err){}
   if(f&&S.cur&&byId(f)) openFicha(f,false); else if(dlgF.open){ FOPEN=null; dlgF.close(); } });
 dlgF.addEventListener('click',async e=>{
+  const fv=e.target.closest('[data-fvac]'); if(fv&&ADM){ openVac([fv.dataset.fvac]); return; }
   if(!e.target.closest('#fsShare')) return;
   const ent=byId(FOPEN), url=location.href;
   try{ if(navigator.share){ await navigator.share({title:ent.n+' · La Escena Local',url}); return; } await navigator.clipboard.writeText(url); toast('Enlace copiado.'); }catch(err){ if(err&&err.name!=='AbortError') toast('Copia el enlace de la barra del navegador.'); }
@@ -1917,6 +1918,7 @@ function vacList(){ const fid=$('#vFid').value, L=CIERRES.filter(c=>c.ficha_id==
   $('#vList').innerHTML=L.length?L.map(c=>`<div class="vit"><span><b>${esc(c.motivo||'Cerrado')}</b> · ${esc(rango(c))}</span><button type="button" data-vdel="${esc(c.id)}" aria-label="Quitar">×</button></div>`).join(''):'<p class="hint">No tiene vacaciones marcadas.</p>'; }
 $('#vFid').addEventListener('change',vacList);
 $('#vClose').addEventListener('click',()=>dlgVac.close());
+dlgVac.addEventListener('close',()=>{ if(dlgF.open&&FOPEN&&byId(FOPEN)) $('#fsBody').innerHTML=fichaHTML(byId(FOPEN)); }); // la ficha de detrás se actualiza
 dlgVac.addEventListener('click',async e=>{ const pr=e.target.closest('[data-vpre]'); if(pr){ const [a,b,m]=vacPre(pr.dataset.vpre); $('#vDesde').value=a; $('#vHasta').value=b; if(!$('#vMot').value||['Navidad','Semana Santa','Verano','Agosto'].includes($('#vMot').value)) $('#vMot').value=m; return; }
   const dl=e.target.closest('[data-vdel]'); if(dl){ try{ await wr('cierres?id=eq.'+dl.dataset.vdel,{method:'DELETE'}); await loadCierres(); vacList(); render(); toast('Vacaciones quitadas: vuelven a salir sus clases esos días.'); }catch(err){ toast('No se pudo: '+err.message); } } });
 $('#vacForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=m=>{ $('#vErr').textContent=m; $('#vErr').hidden=false; }; $('#vErr').hidden=true;
