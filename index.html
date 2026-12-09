@@ -918,7 +918,8 @@ async function boot(){
   else if(VISTA_CONEXIONES&&new URLSearchParams(location.search).get('mapa')) openMap();
   else if(editErr) editGone();
   // Desde «Qué es»: ?unete=ficha o ?unete=embajador abre el formulario
-  try{ const u=new URL(location.href), j=u.searchParams.get('unete'); if(j){ u.searchParams.delete('unete'); history.replaceState(history.state,'',u); openAdd(j==='sugerencia'||j==='embajador'?'sugerencia':'ficha'); } }catch(e){}
+  // ?unete=ficha&nombre=…&ig=… (invitación desde un evento): el formulario ya trae su nombre y su Instagram, para que al aprobarla se enlace sola con ese evento
+  try{ const u=new URL(location.href), j=u.searchParams.get('unete'), pn=u.searchParams.get('nombre')||'', pi=u.searchParams.get('ig')||''; if(j){ ['unete','nombre','ig'].forEach(k=>u.searchParams.delete(k)); history.replaceState(history.state,'',u); openAdd(j==='sugerencia'||j==='embajador'?'sugerencia':'ficha'); if(j==='ficha'){ if(pn) $('#fName').value=pn.slice(0,80); if(pi) $('#fIg').value='@'+pi.replace(/^@/,'').slice(0,30); } } }catch(e){}
 }
 // Sin conexión (o si la base de datos no responde): un aviso y un botón para reintentar; nunca datos de prueba
 function showOffline(){ S.off=true; S.loading=false; S.cur=null; render(); }
