@@ -1928,7 +1928,7 @@ function agendaHTML(res){
   let body;
   if(!EVS.length) body=`<div class="invite"><h3>Aún no hay nada en la agenda de ${esc(S.city)}</h3><p>Aquí saldrán los eventos y las clases de los proyectos y espacios de la escena. Mientras tanto, explora quién hace qué en La Escena.</p><div class="acts"><button type="button" class="cta" data-vista="dir">Ver La Escena</button>${ADM?'<button type="button" class="ghost" data-evadd="1">+ Añadir a la agenda</button>':''}</div></div>`;
   else { const d=d0; body=`<h2 class="ag-title">${esc(diaTxt(d))}<span>${nn}</span></h2>`+(n?dayBlocks(d,l):noEv()); }
-  const aviso=EVS.length?'<p class="ag-aviso">Cada evento lo publica quien lo organiza. Antes de ir, confirma en su Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>':'';
+  const aviso=EVS.length?'<p class="ag-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>':'';
   return `<div class="ag">${nav}${body}${aviso}${tools}</div>`; // el aviso, al final: arriba empujaba los eventos fuera de la pantalla
 }
 function toTopSync(){ const b=$('#toTop'); if(!b) return; const w=$('#agWeek'); b.hidden=!(S.vista==='agenda'&&w&&!w.hidden&&w.getBoundingClientRect().bottom<0); }
@@ -2002,9 +2002,10 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
   const donde=P?(P.id===F.id?esc(P.n):`<button type="button" class="linkbtn" data-evficha="${esc(P.id)}">${esc(P.n)}</button>`)+(P.b?' · '+esc(P.b):''):esc(v.lugar||'');
   const main=v.url?`<a class="cta" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Entradas y más información</a>`:'';
   // Los Instagram de todos: quien organiza, el espacio y quienes participan (si pasan de 3, «Ver más»)
-  const quien=[[F,'Organiza'],P&&P.id!==F.id?[P,'El espacio']:null,...(b.con||[]).map(byId).filter(Boolean).filter(c=>c.id!==F.id&&(!P||c.id!==P.id)).map(c=>[c,'Participa'])].filter(Boolean);
+  // mismo orden (quien lo publicó, el espacio, quienes participan) pero sin etiquetas: quien lo publica no tiene por qué ser quien lo organiza
+  const quien=[[F],P&&P.id!==F.id?[P]:null,...(b.con||[]).map(byId).filter(Boolean).filter(c=>c.id!==F.id&&(!P||c.id!==P.id)).map(c=>[c])].filter(Boolean);
   const red=x=>x.ig?{u:igUrl(x.ig),t:'@'+x.ig}:x.fb?{u:x.fb,t:'Facebook'}:x.web?{u:x.web,t:'Web'}:null;
-  const igA=quien.map(([x,rol])=>{ const r=red(x); return r?`<a class="ev-ig" href="${esc(r.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(r.t)}</b><small>${rol} · ${esc(x.n)}</small></a>`:''; }).filter(Boolean);
+  const igA=quien.map(([x])=>{ const r=red(x); return r?`<a class="ev-ig" href="${esc(r.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(r.t)}</b><small>${esc(x.n)}</small></a>`:''; }).filter(Boolean);
   const igs=igA.length?`<div class="ev-igs">${igA.slice(0,3).join('')}${igA.length>3?`<details class="ev-igmore"><summary>Ver ${igA.length-3} más</summary><div class="ev-igs">${igA.slice(3).join('')}</div></details>`:''}</div>`:'';
   $('#evBody').innerHTML=`<div class="ev-sheet"><span class="kind">${esc(actName(v.act))}${v.peques?' · con peques':''}</span>
     <h2 id="evName">${esc(v.titulo)}</h2>
@@ -2013,9 +2014,9 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
     ${isClase(v)&&(v.nivel||v.prueba||v.completo)?`<p class="ev-cls">${[v.nivel?NIVEL[v.nivel]:'',v.completo?'<b>Grupo completo</b>':v.prueba?'Se puede probar una clase':''].filter(Boolean).join(' · ')}</p>`:''}
     ${v.rep?`<p class="ev-rep">${esc(repTxt(v.rep,true))}</p>`:''}
     <div class="fs-links"><button type="button" class="evsave" data-evsave="${esc(oid)}" aria-pressed="${EVSV.has(id)}">${HEART}${EVSV.has(id)?'Guardado en Tu escena':v.rep?'Guardar '+(isClase(v)?'esta clase':'esta cita')+' en Tu escena':'Guardar en Tu escena'}</button>${main}${dir?`<a class="ghost" href="${esc(mapsUrl(dir,S.city))}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>`:''}</div>
-    <p class="ev-aviso">Cada evento lo publica quien lo organiza. Antes de ir, confirma en su Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>
+    <p class="ev-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>
     ${igs}
-    <dl class="fs-info"><dt>Organiza</dt><dd><button type="button" class="linkbtn" data-evficha="${esc(F.id)}">${esc(F.n)}</button></dd>${(b.con||[]).length?`<dt>Con</dt><dd>${b.con.map(byId).filter(Boolean).map(c=>`<button type="button" class="linkbtn" data-evficha="${esc(c.id)}">${esc(c.n)}</button>`).join(', ')}</dd>`:''}${donde?`<dt>Dónde</dt><dd>${donde}</dd>`:''}${precioTxt(v)?`<dt>Precio</dt><dd>${esc(precioTxt(v))}</dd>`:''}</dl>
+    <dl class="fs-info">${(()=>{ const qs=[F,...(b.con||[]).map(byId).filter(Boolean)].filter((x,i,a)=>a.indexOf(x)===i&&(!P||x.id!==P.id)); return qs.length?`<dt>Quién</dt><dd>${qs.map(c=>`<button type="button" class="linkbtn" data-evficha="${esc(c.id)}">${esc(c.n)}</button>`).join(', ')}</dd>`:''; })()}${donde?`<dt>Dónde</dt><dd>${donde}</dd>`:''}${precioTxt(v)?`<dt>Precio</dt><dd>${esc(precioTxt(v))}</dd>`:''}</dl>
     ${v.desc?`<p class="fs-text">${esc(v.desc)}</p>`:''}
     
     ${ADM?`<div class="ag-test"><span>Admin</span><button type="button" class="cta" data-evedit="${esc(id)}">Editar</button>${isClase(v)?`<button type="button" class="ghost" data-evfull="${esc(oid)}">${v.completo?'Vuelve a haber plazas':'Marcar grupo completo'}</button>`:''}<button type="button" class="ghost" data-evcanc="${esc(oid)}">${canc?'Recuperar esta fecha':v.rep?'Cancelar solo esta fecha':'Marcar como cancelado'}</button><button type="button" class="linkbtn" data-evdel="${esc(id)}">Borrar ${v.rep?'toda la serie':'este evento'}</button></div>
