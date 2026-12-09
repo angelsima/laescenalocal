@@ -797,7 +797,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 </header>
 
 <section class="wrap controls" aria-label="Buscar">
-  <div class="vistas"><div class="vsw" role="group" aria-label="Qué ver"><button type="button" data-vista="dir" aria-pressed="true">Proyectos y espacios</button><button type="button" data-vista="agenda" aria-pressed="false">Agenda</button></div></div>
+  <div class="vistas"><div class="vsw" role="group" aria-label="Qué ver"><button type="button" data-vista="agenda" aria-pressed="false">La Agenda</button><button type="button" data-vista="dir" aria-pressed="true">La Escena</button></div></div>
   <div class="ag-week" id="agWeek" hidden></div>
   <div class="search" id="searchBox">
     <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 11l3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -1268,6 +1268,7 @@ function render(){
   document.querySelectorAll('.controls,.resbar').forEach(x=>x.hidden=!!S.off);
   if(S.off){ $('#count').textContent=''; $('#out').innerHTML='<div class="offline"><h3>No se ha podido cargar la escena</h3><p>Puede que no haya conexión a internet o que el servidor no responda ahora mismo.</p><button type="button" class="cta" onclick="location.reload()">Volver a intentarlo</button></div>'; return; }
   if(S.loading||!S.cur){ $('#count').textContent=''; $('#out').innerHTML='<div class="loading">Cargando la escena…</div>'; return; }
+  if(!S.vUser&&S.vFor!==S.city){ S.vFor=S.city; S.vista=evPool([0,1,2,3,4,5,6].map(i=>addD(HOY,i))).length>=AG_MIN?'agenda':'dir'; }
   const all=S.vista==='agenda'?evPool(agDays()):S.cur.items; POOL=all;
   document.querySelectorAll('[data-vista]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vista===S.vista)));
   $('#kinds').hidden=S.vista==='agenda';
@@ -1378,11 +1379,11 @@ function openMap(){ if(!S.cur||!VISTA_CONEXIONES) return; if(dlgMap.showModal) d
 function closeMap(){ if(dlgMap.open) dlgMap.close(); }
 // Los filtros viajan en la dirección: se pueden compartir, recargar y volver atrás
 const UP={c:'city',d:'open',cat:'q',hacer:'door',q:'t',tipo:'kind'};
-function syncUrl(){ try{ const u=new URL(location.href); const v={c:S.city,m:S.mun||'',peques:S.kids?'1':'',d:S.open||'',cat:S.q||'',hacer:S.door||'',formato:S.fa||'',q:S.t||'',tipo:S.kind==='ambos'?'':S.kind,tu:S.favs?'1':'',vista:S.vista==='agenda'?'agenda':'',dia:S.vista==='agenda'&&S.rango==='dia'&&S.day&&S.day!==HOY?S.day:'',rango:''};
+function syncUrl(){ try{ const u=new URL(location.href); const v={c:S.city,m:S.mun||'',peques:S.kids?'1':'',d:S.open||'',cat:S.q||'',hacer:S.door||'',formato:S.fa||'',q:S.t||'',tipo:S.kind==='ambos'?'':S.kind,tu:S.favs?'1':'',vista:S.vUser?(S.vista==='agenda'?'agenda':'escena'):'',dia:S.vista==='agenda'&&S.rango==='dia'&&S.day&&S.day!==HOY?S.day:'',rango:''};
   Object.entries(v).forEach(([k,x])=>{ if(x) u.searchParams.set(k,x); else u.searchParams.delete(k); }); if(S.cede) u.searchParams.set('cede','1'); else u.searchParams.delete('cede');
   if(u.href!==location.href) history.replaceState(history.state,'',u); }catch(e){} }
 function readUrl(){ try{ const u=new URL(location.href), g=k=>u.searchParams.get(k)||'';
-  if(g('c')) S.city=g('c'); if(g('m')) S.mun=g('m'); if(g('peques')==='1') S.kids=true; if(g('d')) S.open=g('d'); if(g('cat')){ S.q=g('cat'); S.src={k:'q',v:S.q}; } if(DOORVERB[g('hacer')]||g('hacer')==='espacio') S.door=g('hacer'); if(g('formato')) S.fa=g('formato'); if(g('cede')==='1') S.fa='alquiler'; if(g('q')) S.t=g('q'); if(['p','e'].includes(g('tipo'))) S.kind=g('tipo'); S.cede=g('cede')==='1'&&S.kind==='e'; if(g('tu')==='1') S.favs=true; if(g('vista')==='agenda') S.vista='agenda'; if(/^\d{4}-\d{2}-\d{2}$/.test(g('dia'))) S.day=g('dia'); if(['finde','semana'].includes(g('rango'))) S.rango=g('rango');
+  if(g('c')) S.city=g('c'); if(g('m')) S.mun=g('m'); if(g('peques')==='1') S.kids=true; if(g('d')) S.open=g('d'); if(g('cat')){ S.q=g('cat'); S.src={k:'q',v:S.q}; } if(DOORVERB[g('hacer')]||g('hacer')==='espacio') S.door=g('hacer'); if(g('formato')) S.fa=g('formato'); if(g('cede')==='1') S.fa='alquiler'; if(g('q')) S.t=g('q'); if(['p','e'].includes(g('tipo'))) S.kind=g('tipo'); S.cede=g('cede')==='1'&&S.kind==='e'; if(g('tu')==='1') S.favs=true; if(g('vista')==='agenda'){ S.vista='agenda'; S.vUser=true; } if(g('vista')==='escena'){ S.vista='dir'; S.vUser=true; } if(/^\d{4}-\d{2}-\d{2}$/.test(g('dia'))) S.day=g('dia'); if(['finde','semana'].includes(g('rango'))) S.rango=g('rango');
   }catch(e){} }
 // Con una disciplina elegida, debajo salen sus categorías (las que tienen fichas);
 // con una categoría elegida, sus subcategorías en una fila más
@@ -1712,7 +1713,7 @@ dlgF.addEventListener('click',async e=>{
 
 
 // ---------- Agenda (prueba v3): los eventos se guardan solo en este navegador ----------
-let POOL=null; const AGX=new Set();
+let POOL=null; const AGX=new Set(); const AG_MIN=10; // con menos de 10 cosas en la semana, la web abre en «La Escena»
 const EVK='les-eventos-prueba'; let EVS=[]; try{ EVS=JSON.parse(localStorage.getItem(EVK)||'[]'); }catch(e){}
 function saveEvs(){ try{ localStorage.setItem(EVK,JSON.stringify(EVS)); }catch(e){ toast('El navegador no deja guardar más eventos de prueba.'); } }
 const pad=n=>String(n).padStart(2,'0');
@@ -1749,7 +1750,7 @@ function evPool(days){ if(!S.cur) return []; const m=new Map(S.cur.items.map(x=>
     days.forEach(d=>{ if(!occurs(v,d)) return; const oc=Object.assign({},v,{fecha:d,oid:v.id+'@'+d,cancelado:(v.canc||[]).includes(d)});
       out.push(Object.assign({},F,{id:oc.oid,fid:F.id,pid:v.pid||null,ev:oc,acts:[v.act],doors:doorsOf([v.act]),d:evDiscs(v,F),fam:(v.d&&v.d.length)||discsOf(F).length?[]:((F.fam||[]).length===1?F.fam:[]),kids:v.peques?['familia']:[],muni:(P&&P.muni)||F.muni,b:(P&&P.b)||F.b,t:v.titulo+' '+(v.desc||'')+' '+(P?P.n:(v.lugar||'')),offers:[],feat:false,isNew:false})); }); });
   return out; }
-function setVista(v){ S.vista=v==='agenda'?'agenda':'dir'; if(S.vista==='agenda'){ S.kind='ambos'; S.cede=false; } S.pn=''; render(); }
+function setVista(v){ S.vUser=true; S.vista=v==='agenda'?'agenda':'dir'; if(S.vista==='agenda'){ S.kind='ambos'; S.cede=false; } S.pn=''; render(); }
 // Clases: lo que es de «Aprender» (clases, talleres, cursos). Destacado: solo eventos de un día
 // Lo que hace un evento: lo que marcó al crearlo; si no marcó nada, lo de su ficha solo si es una única disciplina.
 // Así una clase de circo de un espacio que también hace baile no sale al filtrar «Baile».
@@ -1772,7 +1773,7 @@ function agendaHTML(res){
 function toTopSync(){ const b=$('#toTop'); if(!b) return; const w=$('#agWeek'); b.hidden=!(S.vista==='agenda'&&w&&!w.hidden&&w.getBoundingClientRect().bottom<0); }
 window.addEventListener('scroll',()=>toTopSync(),{passive:true});
 document.addEventListener('click',e=>{ if(e.target.closest('#toTop')){ const w=$('#agWeek'); if(w) w.scrollIntoView({behavior:'smooth',block:'start'}); } });
-// La semana (lunes a domingo, con flechas): va arriba, entre «Proyectos y espacios / Agenda» y los filtros
+// La semana (lunes a domingo, con flechas): va arriba, entre «La Agenda / La Escena» y los filtros
 function weekHTML(){
   const d0=S.day&&S.day>=HOY?S.day:HOY, lun=addD(d0,-((dow(d0)+6)%7)), days=[...Array(7)].map((_,i)=>addD(lun,i)), cnt=d=>d<HOY?0:computeRes(evPool([d])).length, esta=lun<=HOY;
   const strip=days.map(d=>{ const past=d<HOY, n=cnt(d), dd=new Date(d+'T12:00:00'), on=d0===d;
