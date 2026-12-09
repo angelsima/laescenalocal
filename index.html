@@ -1043,7 +1043,7 @@ function frow(e){
   const ds=discsOf(e), space=e.fmt==='espacio', fm=e.fam||[], tgt=resolve(S.q);
   const all=S.cur?S.cur.items:[], sede=e.sede&&all.find(x=>x.id===e.sede);
   const acts=(e.acts.length?e.acts.map(actName):e.doors.map(d=>DOORTXT[d])).slice(0,3);
-  const meta=[FORMATS[e.fmt]+(e.kind?' · '+e.kind:''), e.b||e.muni||'', sede?'su casa: '+sede.n:'', (e.kids||[]).length?'con peques':''].filter(Boolean).join(' · ');
+  const meta=[FORMATS[e.fmt]+(e.kind?' · '+e.kind:''), e.b||e.muni||'', sede?'su casa: '+sede.n:''].filter(Boolean).join(' · ');
   const link=e.ig?`<a class="netbtn" href="${igUrl(e.ig)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir @${esc(e.ig)} en Instagram">@${esc(e.ig)}</a>`
     :e.fb?`<a class="netbtn" href="${esc(e.fb)}" target="_blank" rel="noopener noreferrer">Facebook</a>`:e.web?`<a class="netbtn" href="${esc(e.web)}" target="_blank" rel="noopener noreferrer">Web</a>`:'';
   return `<article class="frow${e.feat?' feat':''}" data-ficha="${esc(e.id)}">
@@ -1469,8 +1469,7 @@ function fichaHTML(e){
   if(zona) info.push(`<dt>Zona</dt><dd>${esc(zona)}</dd>`);
   if(e.dir&&!isMapsLink(e.dir)) info.push(`<dt>Dirección</dt><dd>${esc(e.dir)}</dd>`);
   if(e.hor) info.push(`<dt>Horario</dt><dd>${esc(e.hor)}</dd>`);
-  const KIDTXT={infantil:'Actividades para niños y niñas',familia:'Planes para ir en familia'};
-  if((e.kids||[]).length) info.push(`<dt>Con peques</dt><dd>${e.kids.map(k=>KIDTXT[k]||k).join(' · ')}</dd>`);
+  // «Con peques» no se enseña en la ficha (parecía que el proyecto solo hace cosas para niños): sirve solo para el filtro
   const tamb=(e.cities||[]).map(id=>S.cities.find(x=>x.id===id)).filter(x=>x&&x.nombre!==S.city&&x.est!=='sin_abrir');
   if(tamb.length) info.push(`<dt>También en</dt><dd>${tamb.map(x=>`<a href="?c=${encodeURIComponent(x.nombre)}&f=${encodeURIComponent(e.id)}">${esc(x.nombre)}</a>`).join(', ')}</dd>`);
   return `<div class="fs-head"><span class="avatar${space?' sp':''}" aria-hidden="true">${esc(initials(e.n))}${e.img?`<img src="${esc(imgUrl(e.img))}" alt="" onerror="this.remove()">`:''}</span>
