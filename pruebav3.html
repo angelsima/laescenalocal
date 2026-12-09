@@ -874,7 +874,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
     <label for="eDonde">Dónde<select id="eDonde"></select></label>
     <label for="eOtro" id="eOtroL" hidden>Dirección o nombre del sitio<input id="eOtro" maxlength="120" placeholder="Jardín de Floridablanca"></label>
     <label for="eAct">Formato<select id="eAct" required></select></label>
-    <div class="field" id="eDsF">De qué va <span class="hint">sin marcar nada, todo lo de su ficha; marca solo lo que toca (lo más concreto posible)</span><div class="edsc" id="eDs"></div></div>
+    <div class="field" id="eDsF">De qué va <span class="hint">marca solo lo que toca este evento, lo más concreto posible: es por lo que se va a encontrar al filtrar</span><div class="edsc" id="eDs"></div></div>
     <div id="eClaseF" class="eclase" hidden>
       <label for="eNiv">Nivel<select id="eNiv"><option value="">Sin indicar</option><option value="inic">Iniciación</option><option value="todos">Todos los niveles</option><option value="medio">Nivel medio</option><option value="avanz">Avanzado</option></select></label>
       <label class="chk"><input type="checkbox" id="ePru"> Se puede probar una clase</label>
@@ -1731,10 +1731,13 @@ function firstOcc(v){ for(let i=0;i<400;i++){ const d=addD(v.fecha,i); if(occurs
 function evPool(days){ if(!S.cur) return []; const m=new Map(S.cur.items.map(x=>[x.id,x])), out=[];
   EVS.forEach(v=>{ const F=m.get(v.fid); if(!F) return; const P=v.pid?m.get(v.pid):null;
     days.forEach(d=>{ if(!occurs(v,d)) return; const oc=Object.assign({},v,{fecha:d,oid:v.id+'@'+d,cancelado:(v.canc||[]).includes(d)});
-      out.push(Object.assign({},F,{id:oc.oid,fid:F.id,pid:v.pid||null,ev:oc,acts:[v.act],doors:doorsOf([v.act]),d:(v.d&&v.d.length)?v.d:F.d,fam:(v.d&&v.d.length)?[]:(F.fam||[]),kids:v.peques?['familia']:[],muni:(P&&P.muni)||F.muni,b:(P&&P.b)||F.b,t:v.titulo+' '+(v.desc||'')+' '+(P?P.n:(v.lugar||'')),offers:[],feat:false,isNew:false})); }); });
+      out.push(Object.assign({},F,{id:oc.oid,fid:F.id,pid:v.pid||null,ev:oc,acts:[v.act],doors:doorsOf([v.act]),d:evDiscs(v,F),fam:(v.d&&v.d.length)||discsOf(F).length?[]:((F.fam||[]).length===1?F.fam:[]),kids:v.peques?['familia']:[],muni:(P&&P.muni)||F.muni,b:(P&&P.b)||F.b,t:v.titulo+' '+(v.desc||'')+' '+(P?P.n:(v.lugar||'')),offers:[],feat:false,isNew:false})); }); });
   return out; }
 function setVista(v){ S.vista=v==='agenda'?'agenda':'dir'; if(S.vista==='agenda'){ S.kind='ambos'; S.cede=false; } else S.ini=false; S.pn=''; render(); }
 // Clases: lo que es de «Aprender» (clases, talleres, cursos). Destacado: solo eventos de un día
+// Lo que hace un evento: lo que marcó al crearlo; si no marcó nada, lo de su ficha solo si es una única disciplina.
+// Así una clase de circo de un espacio que también hace baile no sale al filtrar «Baile».
+function evDiscs(v,F){ if(v.d&&v.d.length) return v.d; const ds=discsOf(F); return ds.length===1?ds:[]; }
 const isClase=v=>!!v&&!!S.acts[v.act]&&S.acts[v.act].p==='clases';
 const isDest=v=>!!v&&!!v.dest&&!v.rep&&!v.cancelado;
 const byT=(a,b)=>(a.ev.fecha+a.ev.hora).localeCompare(b.ev.fecha+b.ev.hora);
@@ -1849,7 +1852,7 @@ const dlgEvAdd=$('#dlgEvAdd'), EVACTS=['clases','taller','curso','quedada','jam'
 function fillDonde(){ const F=byId($('#eFid').value); if(!F) return; const sp=S.cur.items.filter(x=>x.fmt==='espacio'&&x.id!==F.id).sort((a,b)=>a.n.localeCompare(b.n,'es'));
   $('#eDonde').innerHTML=(F.fmt==='espacio'?`<option value="${esc(F.id)}">En ${esc(F.n)} (su propio espacio)</option>`:'')+`<optgroup label="En otro espacio de la escena">${sp.map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('')}</optgroup><option value="otro">Otro sitio…</option>`;
   const a=F.acts.find(x=>EVACTS.includes(x)); if(a) $('#eAct').value=a; syncOtro();
-  $('#eDs').innerHTML=discsOf(F).map(d=>`<label class="dchk"><input type="checkbox" value="${esc(d)}"><span>${esc(d)}</span></label>`).join('')||'<span class="hint">Su ficha no tiene disciplinas: sale en «Todo».</span>';
+  const fd=discsOf(F); $('#eDs').innerHTML=fd.map(d=>`<label class="dchk"><input type="checkbox" value="${esc(d)}"${fd.length===1?' checked':''}><span>${esc(d)}</span></label>`).join('')||'<span class="hint">Su ficha no tiene disciplinas concretas: sale al filtrar por '+esc((F.fam||[]).join(', ')||'Todo')+'.</span>';
   syncClase(); }
 // Si es una clase: nivel, prueba y completo; si se repite, «Hasta» propone el final del curso (30 de junio)
 function finCurso(d){ const y=+d.slice(0,4), j=y+'-06-30'; return d<j?j:(y+1)+'-06-30'; }
@@ -1887,7 +1890,7 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
     if(hasta&&hasta>addD(dia,366)) return err('Como mucho, un año seguido. Para más, se renueva.');
     rep={tipo,dias:tipo==='mensual'?[]:dias,modo:tipo==='mensual'?document.querySelector('input[name="eMes"]:checked').value:'',desde:dia,hasta:hasta||addD(dia,91),auto:!hasta}; }
   const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fid:$('#eFid').value,pid:don==='otro'?null:don,lugar:don==='otro'?otro:'',fecha:dia,hora:ini,fin:fin||'',titulo:tit,act:$('#eAct').value,precio:$('#ePre').value.trim(),peques:$('#ePeq').checked,desc:$('#eDes').value.trim(),url,demo:false,rep,canc:[]};
-  const ds=[...document.querySelectorAll('#eDs input:checked')].map(x=>x.value); if(ds.length) v.d=ds;
+  const ds=[...document.querySelectorAll('#eDs input:checked')].map(x=>x.value); if(ds.length) v.d=ds; else if(document.querySelectorAll('#eDs input').length>1) return err('Marca de qué va (al menos una): si no, no sale al filtrar por disciplina.');
   if(isClase(v)){ v.nivel=$('#eNiv').value; v.prueba=$('#ePru').checked; v.completo=$('#eFull').checked; } else if(!rep&&$('#eDest').checked) v.dest=true;
   const f1=firstOcc(v); if(rep&&f1>rep.hasta) return err('Con esos días no cae ninguna fecha antes del fin. Revisa los días o las fechas.');
   EVS.push(v); saveEvs(); dlgEvAdd.close(); S.vista='agenda'; S.rango='dia'; S.day=f1; render(); toList();
@@ -1902,15 +1905,15 @@ function demoEvents(){ if(!S.cur||!S.cur.items.length){ toast('Elige una ciudad 
   const sat=addD(HOY,(6-dow(HOY)+7)%7), out=[];
   for(let i=0;i<14;i++){ const d=addD(HOY,i), w=dow(d), n=d===sat?rnd(125,140):w===6?rnd(60,75):w===5?rnd(40,55):w===0?rnd(30,45):rnd(8,20);
     for(let k=0;k<n;k++){ const F=pick(all); let acts=F.acts.filter(a=>TIT[a]); if(!acts.length) acts=[F.fmt==='espacio'?'concierto':'taller']; const act=pick(acts);
-      const c=(discsOf(F).map(x=>x.toLowerCase())[0]||famsOf(F)[0]||'todo un poco').toLowerCase(), t=pick(TIT[act]).replace('{c}',c).replace('{C}',cap(c));
+      const fd=discsOf(F), dd=fd.length?pick(fd):null, c=(dd||famsOf(F)[0]||'todo un poco').toLowerCase(), t=pick(TIT[act]).replace('{c}',c).replace('{C}',cap(c));
       let pid=null, lugar=''; if(F.fmt==='espacio'&&Math.random()<.85) pid=F.id; else if(sps.length&&Math.random()<.85) pid=pick(sps).id; else lugar=pick(LUG);
       const [h0,h1]=HRS[act]||[11,21], H=rnd(h0,h1), M=pick([0,0,0,30,30,15,45]), hora=pad(H)+':'+pad(H>=23?pick([0,30]):M);
       const fin=Math.random()<.4&&H<22?pad(H+2)+':'+pad(M):'', p=PRE[act]||[.1,['5 €']];
-      out.push({id:'d'+i+'-'+k+'-'+Math.random().toString(36).slice(2,6),fid:F.id,pid,lugar,fecha:d,hora,fin,titulo:t,act,precio:Math.random()<p[0]?pick(p[1]):'',peques:(F.kids||[]).length?Math.random()<.7:Math.random()<.04,desc:'Evento de ejemplo, generado para ver cómo queda la agenda.',url:'',demo:true}); } }
+      out.push({id:'d'+i+'-'+k+'-'+Math.random().toString(36).slice(2,6),fid:F.id,pid,lugar,fecha:d,hora,fin,titulo:t,act,precio:Math.random()<p[0]?pick(p[1]):'',peques:(F.kids||[]).length?Math.random()<.7:Math.random()<.04,desc:'Evento de ejemplo, generado para ver cómo queda la agenda.',url:'',demo:true,d:dd?[dd]:undefined}); } }
   // Además, lo fijo: jams y clases cada semana, quedadas cada dos semanas, mercadillos y slams una vez al mes
   const ser=[], ini=addD(HOY,-28), placeOf=F=>F.fmt==='espacio'?F.id:(sps.length?pick(sps).id:null);
   const nthDate=(w,nth)=>{ for(let i=0;i<70;i++){ const d=addD(ini,i); if(dow(d)===w&&nthOf(d)===nth) return d; } return ini; };
-  const mkS=(F,act,titulo,rep,hora,fin,precio)=>ser.push({id:'s'+ser.length+'-'+Math.random().toString(36).slice(2,6),fid:F.id,pid:placeOf(F),lugar:'',fecha:rep.desde,hora,fin,titulo,act,precio,peques:(F.kids||[]).length>0&&Math.random()<.7,desc:'Evento de ejemplo que se repite, para ver cómo queda la agenda.',url:'',demo:true,rep,canc:[]});
+  const mkS=(F,act,titulo,rep,hora,fin,precio)=>ser.push({id:'s'+ser.length+'-'+Math.random().toString(36).slice(2,6),fid:F.id,pid:placeOf(F),lugar:'',fecha:rep.desde,hora,fin,titulo,act,precio,peques:(F.kids||[]).length>0&&Math.random()<.7,desc:'Evento de ejemplo que se repite, para ver cómo queda la agenda.',url:'',demo:true,rep,canc:[],d:discsOf(F).length?[discsOf(F)[0]]:undefined});
   const cOf=F=>(discsOf(F)[0]||famsOf(F)[0]||'todo un poco').toLowerCase();
   all.filter(F=>F.acts.includes('jam')).forEach(F=>mkS(F,'jam',pick(['Jam de '+cOf(F),'Jam abierta','Micro abierto']),{tipo:'semanal',dias:[pick([2,3,4])],modo:'',desde:ini,hasta:addD(HOY,90),auto:true},pick(['21:00','21:30','22:00']),'',''));
   all.filter(F=>F.acts.includes('clases')).slice(0,40).forEach(F=>{ const nG=pick([1,1,2,3]); for(let g=0;g<nG;g++){ const two=Math.random()<.45, d1=pick([1,2,3]), niv=pick(['inic','inic','todos','medio','avanz']); mkS(F,'clases','Clases de '+cOf(F),{tipo:'semanal',dias:two?[d1,d1+2]:[pick([1,2,3,4])],modo:'',desde:addD(HOY,-60),hasta:finCurso(HOY),auto:false},pick(['17:00','18:00','18:30','19:00','19:30','20:00','20:30','21:00']),'',pick(['40 € al mes','35 € al mes','10 € la clase','Primera clase gratis'])); const v=ser[ser.length-1]; v.nivel=niv; v.prueba=Math.random()<.4; v.completo=Math.random()<.12; } });
