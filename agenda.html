@@ -756,6 +756,9 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .evsave[aria-pressed="true"]{background:var(--amarillo);border-color:var(--amarillo-ink,var(--ink))}.evsave[aria-pressed="true"] svg{fill:currentColor}
 .evli.fav{box-shadow:inset 4px 0 0 var(--amarillo);background:linear-gradient(90deg,color-mix(in srgb,var(--amarillo) 14%,transparent),transparent 40%)}
 .evli .avatar{width:36px;height:36px;font-size:12px;border-width:1px}
+.evli .avs{position:relative;width:36px;height:36px}
+.evli .avs .avatar.mini{position:absolute;right:-7px;bottom:-7px;width:20px;height:20px;font-size:7.5px;border-width:1px;box-shadow:0 0 0 2px var(--bg)}
+.evli .avs .avatar.mini.sp{border-radius:6px}
 .evli-m{min-width:0}
 .evli h4{margin:0;font-family:var(--display);font-weight:700;font-size:16px;line-height:1.25}
 .evli-s{margin:2px 0 0;font-size:13px;color:var(--muted);line-height:1.4}
@@ -853,7 +856,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .edup .acts{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:560px){.ev2{grid-template-columns:repeat(2,minmax(0,1fr))}.ev2>:first-child,.prow .ev2 .p-sem{grid-column:1/-1}.ev2.ev2b{grid-template-columns:minmax(0,1fr)}}
 .evli.canc .tt{text-decoration:line-through;text-decoration-thickness:2px}
-@media (max-width:520px){.tg{grid-template-columns:48px 1fr}.tg-h{font-size:14px;padding-top:12px}.evli{grid-template-columns:30px 1fr;gap:10px;padding:9px 4px 9px 8px}.evli .avatar{width:30px;height:30px;font-size:11px}.evli h4{font-size:15px}}
+@media (max-width:520px){.tg{grid-template-columns:48px 1fr}.tg-h{font-size:14px;padding-top:12px}.evli{grid-template-columns:30px 1fr;gap:10px;padding:9px 4px 9px 8px}.evli .avatar,.evli .avs{width:30px;height:30px;font-size:11px}.evli .avs .avatar.mini{width:17px;height:17px;font-size:6.5px}.evli h4{font-size:15px}}
 @media (max-width:520px){.evrow{grid-template-columns:50px auto 1fr;gap:10px;padding:9px 12px 9px 6px}.evrow .avatar{width:34px;height:34px;font-size:12px}.ev2{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.agd{padding:6px 2px 5px;border-radius:10px}.agd b{font-size:18px}.ag-days{gap:4px}.tg-more{padding-left:48px}}
 </style>
@@ -1987,11 +1990,16 @@ function evList(l,key){
     const head=fold?`<button type="button" class="tg-h tg-tog" data-agh="${esc(hk)}" aria-expanded="${open}" title="${open?'Plegar':'Ver las '+x.l.length}">${hh}</button>`:`<div class="tg-h">${hh}</div>`;
     const more=fold?`<button type="button" class="tg-more" data-agh="${esc(hk)}" aria-expanded="${open}">${open?'Ver menos':'+ '+(x.l.length-FOLD)+' más a las '+hh}</button>`:'';
     return `<div class="tg"><div>${head}</div><div class="tg-l">${vis.map(evLi).join('')}${more}</div></div>`; }).join('')}</div>`; }
+// Fotos de la línea: el proyecto (el primero de «con quién», o quien lo publica si no es un espacio) y, pequeño, el espacio.
+// Así, en un espacio con diez actividades distintas, cada línea se distingue por quién la hace.
+function evAvs(F,P,cons){ const proj=cons[0]||(F.fmt!=='espacio'?F:null), esp=P||(F.fmt==='espacio'?F:null);
+  const av=(x,c)=>`<span class="avatar${x.fmt==='espacio'?' sp':''}${c}" aria-hidden="true">${esc(initials(x.n))}${x.img?`<img src="${esc(imgUrl(x.img))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>`;
+  return proj&&esp&&proj.id!==esp.id?`<span class="avs">${av(proj,'')}${av(esp,' mini')}</span>`:av(proj||esp||F,''); }
 function evLi(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fmt==='espacio';
   const lugar=P?(P.id===F.id?'':P.n):(v.lugar||''), sv=EVSV.has(v.id), fav=sv||FAV.has(F.id)||!!(P&&FAV.has(P.id))||(v.con||[]).some(id=>FAV.has(id));
   const cons=(v.con||[]).map(byId).filter(Boolean), bits=[`<button type="button" class="linkbtn org" data-open-ficha="${esc(F.id)}">${esc(F.n)}</button>`+(cons.length?' con '+cons.map(c=>`<button type="button" class="linkbtn org" data-open-ficha="${esc(c.id)}">${esc(c.n)}</button>`).join(', '):''), lugar?'en '+esc(lugar):'', esc(actName(v.act)), v.nivel?esc(NIVEL[v.nivel]||''):'', v.gratis?'<b class="free">Gratis</b>':v.precio?esc(v.precio):'', v.rep?esc(repTxt(v.rep)):'', v.fin?'hasta las '+esc(v.fin):''].filter(Boolean);
   return `<article class="evli${v.cancelado?' canc':''}${fav?' fav':''}${v.completo?' full':''}${isDest(v)?' dest':''}" data-ev="${esc(v.oid)}"${fav?' title="De Tu escena"':''}>
-    <span class="avatar${sp?' sp':''}" aria-hidden="true">${esc(initials(F.n))}${F.img?`<img src="${esc(imgUrl(F.img))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>
+    ${evAvs(F,P,cons)}
     <div class="evli-m"><h4><span class="evt">${esc(v.hora)}</span><span class="tt">${hl(v.titulo,S.t)}</span>${v.cancelado?'<span class="mk cx">Cancelado</span>':''}${isDest(v)?'<span class="mk ds">Destacado</span>':''}${v.completo?'<span class="mk fl">Grupo completo</span>':''}${v.prueba&&!v.completo?'<span class="mk pr">Clase de prueba</span>':''}${v.peques?'<span class="mk pk">Con peques</span>':''}${sv?`<span class="mk sv">${HEART}Guardado</span>`:''}</h4>
       <p class="evli-s">${bits.join('<i aria-hidden="true"> · </i>')}</p></div></article>`; }
 // Ficha del evento
