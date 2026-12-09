@@ -1007,10 +1007,10 @@ let AGV='prox', AGEDIT=null, AGMODO='suelto', AGPREV=false, AGDUP=null, AGF=null
 function toV(r){ return {id:r.id,fid:r.ficha_id,pid:r.espacio_id,lugar:r.lugar||'',fecha:r.fecha,hora:(r.hora||'').slice(0,5),fin:(r.hora_fin||'').slice(0,5),titulo:r.titulo,act:r.actividad_id,
   rep:r.repite?{tipo:r.repite,dias:r.dias||[],modo:r.modo_mes||'',desde:r.fecha,hasta:r.hasta,auto:!!r.renovable}:null,canc:r.canceladas||[],precio:r.precio||'',gratis:!!r.gratis,peques:!!r.peques,desc:r.descripcion||'',url:r.url||'',
   nivel:r.nivel||'',prueba:!!r.clase_prueba,completo:!!r.completo,dest:!!r.destacado,pub:r.publicado!==false,ciudad:r.ciudad_id,
-  d:(r.evento_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>discName(x.disciplina_id)).filter(Boolean),con:(r.evento_con||[]).map(x=>x.ficha_id),conN:r.con_nombres||[]}; }
+  d:(r.evento_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>discName(x.disciplina_id)).filter(Boolean),con:(r.evento_con||[]).map(x=>x.ficha_id),conN:r.con_nombres||[],fam:r.familias||[],otra:r.otra_disciplina||''}; }
 function toRow(v){ const r=v.rep; return {ficha_id:v.fid,espacio_id:v.pid||null,lugar:v.pid?null:(v.lugar||null),fecha:r?r.desde:v.fecha,hora:v.hora,hora_fin:v.fin||null,titulo:v.titulo,actividad_id:v.act,
   repite:r?r.tipo:null,dias:r&&r.tipo!=='mensual'?r.dias:null,modo_mes:r&&r.tipo==='mensual'?(r.modo||'dia'):null,hasta:r?r.hasta:null,renovable:!!(r&&r.auto),canceladas:v.canc||[],
-  precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,descripcion:v.desc||null,url:v.url||null,nivel:isClase(v.act)?(v.nivel||null):null,clase_prueba:isClase(v.act)&&!!v.prueba,completo:isClase(v.act)&&!!v.completo,destacado:!r&&!isClase(v.act)&&!!v.dest,publicado:v.pub!==false,...((v.conN||[]).length||v.hadN?{con_nombres:v.conN||[]}:{})}; }
+  precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,descripcion:v.desc||null,url:v.url||null,nivel:isClase(v.act)?(v.nivel||null):null,clase_prueba:isClase(v.act)&&!!v.prueba,completo:isClase(v.act)&&!!v.completo,destacado:!r&&!isClase(v.act)&&!!v.dest,publicado:v.pub!==false,...((v.conN||[]).length||v.hadN?{con_nombres:v.conN||[]}:{}),...((v.fam||[]).length||v.hadF?{familias:v.fam||[]}:{}),...(v.otra||v.hadO?{otra_disciplina:v.otra||null}:{})}; }
 
 // ---- carga ----
 let LP=null;
@@ -1025,13 +1025,14 @@ window.renderAgenda=function(){
   if(DB.evs===undefined){ $('#list').innerHTML='<div class="empty">Cargando la agenda…</div>'; loadEvs().then(()=>{ if(TAB==='agenda') render(); }); return; }
   if(DB.evs===null){ $('#list').innerHTML=`<div class="empty">Falta ejecutar <b>sql/agenda-eventos.sql</b> en Supabase (SQL Editor) para tener la agenda.<br><small>${esc(DB.evsErr||'')}</small></div>`; return; }
   const q=nrm($('#fq').value), cid=$('#fcity').value;
-  const all=DB.evs, by={prox:all.filter(v=>activo(v)&&v.pub),cad:all.filter(caduca),pas:all.filter(v=>!activo(v)),ocu:all.filter(v=>!v.pub),sin:all.filter(v=>(v.conN||[]).length)};
+  const all=DB.evs, by={prox:all.filter(v=>activo(v)&&v.pub),cad:all.filter(caduca),pas:all.filter(v=>!activo(v)),ocu:all.filter(v=>!v.pub),sin:all.filter(v=>(v.conN||[]).length),nue:all.filter(v=>v.otra)};
   let rows=by[AGV]||by.prox;
   if(cid) rows=rows.filter(v=>String(v.ciudad)===String(cid)||(fichaById(v.fid)&&inCity(fichaById(v.fid),cid)));
   if(q) rows=rows.filter(v=>nrm([v.titulo,fname(v.fid),fname(v.pid),v.lugar,...v.con.map(fname),...(v.conN||[]),...v.d].join(' ')).includes(q));
-  const bar=`<div class="agbar"><div class="agseg" role="group" aria-label="Qué eventos">${[['prox','Próximos'],['cad','Caducan pronto'],['pas','Pasados'],['ocu','Ocultos'],['sin','Sin ficha']].map(([k,l])=>`<button type="button" data-agv="${k}" aria-pressed="${AGV===k}">${l}<small>${k==='sin'?new Set(by.sin.flatMap(v=>v.conN.map(nrm))).size:by[k].length}</small></button>`).join('')}</div>
+  const bar=`<div class="agbar"><div class="agseg" role="group" aria-label="Qué eventos">${[['prox','Próximos'],['cad','Caducan pronto'],['pas','Pasados'],['ocu','Ocultos'],['sin','Sin ficha'],['nue','Disciplinas nuevas']].map(([k,l])=>`<button type="button" data-agv="${k}" aria-pressed="${AGV===k}">${l}<small>${k==='sin'?new Set(by.sin.flatMap(v=>v.conN.map(nrm))).size:k==='nue'?new Set(by.nue.map(v=>nrm(v.otra))).size:by[k].length}</small></button>`).join('')}</div>
     <button type="button" class="ghost" data-agimp="1">Importar de la prueba</button><button type="button" class="cta" data-agnew="1">+ Añadir a la agenda</button></div>`;
   if(AGV==='sin') return renderSin(bar,by.sin,cid);
+  if(AGV==='nue') return renderNue(bar,by.nue);
   const help=AGV==='cad'?'<p class="hint" style="margin:0 0 8px">Series que se acaban en los próximos 30 días (o hace menos de dos semanas). Renuévalas si siguen, o déjalas acabar.</p>':'';
   if(!rows.length){ $('#list').innerHTML=bar+help+`<div class="empty">${all.length?'No hay nada con ese filtro.':'La agenda está vacía. Añade el primer evento o importa lo que cargaste en la prueba.'}</div>`; return; }
   const groups={}; rows.forEach(v=>{ (groups[v.fid]=groups[v.fid]||[]).push(v); });
@@ -1040,6 +1041,11 @@ window.renderAgenda=function(){
     return `<div class="aggrp"><h3>${esc(F?F.nombre:'(ficha borrada)')}</h3><small>${esc(F?cityName(F.ciudad_id):'')}${F&&!F.aprobada?' · ficha sin aprobar: sus eventos no se ven':''} · ${L.length}</small></div>`+L.map(item).join(''); }).join('');
 };
 // Quien sale en «Con quién» sin tener ficha: candidatos a ficha que ya están haciendo cosas en la escena
+// Disciplinas propuestas desde eventos: créala en «Disciplinas» con ese nombre (o ponlo como sinónimo) y se asigna sola; o asígnala a una que ya exista
+function renderNue(bar,evs){ const m=new Map(); evs.forEach(v=>{ const k=nrm(v.otra); if(!m.has(k)) m.set(k,{n:v.otra,evs:[]}); m.get(k).evs.push(v); });
+  const L=[...m.values()].sort((a,b)=>b.evs.length-a.evs.length||a.n.localeCompare(b.n,'es'));
+  const opts=DB.disc.slice().sort((a,b)=>(a.familia||'').localeCompare(b.familia||'','es')||a.nombre.localeCompare(b.nombre,'es')).map(d=>`<option value="${d.id}">${esc(d.familia)} › ${esc(d.nombre)}</option>`).join('');
+  $('#list').innerHTML=bar+'<p class="hint" style="margin:0 0 8px">Disciplinas que alguien ha propuesto al crear un evento porque no estaban en la lista. Mientras tanto salen por la familia que eligieron. Si la creas en «Disciplinas» con ese mismo nombre (o la pones como sinónimo de otra), sus eventos se le asignan solos. Si ya existe con otro nombre, asígnala aquí.</p>'+(L.length?L.map(x=>`<article class="item agi" data-agnue="${esc(x.n)}"><div class="main"><b>${esc(x.n)}</b><small>${x.evs.length} ${x.evs.length===1?'evento':'eventos'} · en ${esc([...new Set(x.evs.flatMap(v=>v.fam||[]))].join(', ')||'—')}: ${esc(x.evs.slice(0,3).map(v=>v.titulo+' ('+fname(v.fid)+')').join(' · '))}${x.evs.length>3?'…':''}</small></div><div class="acts"><div><button type="button" class="ghost" data-agnued="1">Crear en Disciplinas</button></div><div><select class="agln" aria-label="Disciplina existente"><option value="">Ya existe: elegir…</option>${opts}</select><button type="button" class="linkbtn" data-agnuea="1">Asignar</button></div></div></article>`).join(''):'<div class="empty">No hay disciplinas propuestas.</div>'); }
 function renderSin(bar,evs,cid){ const m=new Map(); evs.filter(v=>!cid||String(v.ciudad)===String(cid)).forEach(v=>v.conN.forEach(n=>{ const k=nrm(n); if(!m.has(k)) m.set(k,{n,evs:[]}); m.get(k).evs.push(v); }));
   const L=[...m.values()].sort((a,b)=>b.evs.length-a.evs.length||a.n.localeCompare(b.n,'es'));
   $('#list').innerHTML=bar+'<p class="hint" style="margin:0 0 8px">Nombres puestos en «Con quién» que todavía no tienen ficha. En cuanto haya una ficha aprobada en esa ciudad con el mismo nombre o su @instagram (la crees tú o venga de su propuesta), sus eventos se enlazan solos. Si el nombre no coincide, enlázalo a mano.</p>'+(L.length?L.map(x=>`<article class="item agi" data-agsin="${esc(x.n)}" data-agcity="${esc(x.evs[0].ciudad||'')}"><div class="main"><b>${esc(x.n)}</b><small>${x.evs.length} ${x.evs.length===1?'evento':'eventos'}: ${esc(x.evs.slice(0,3).map(v=>v.titulo+' ('+fname(v.fid)+')').join(' · '))}${x.evs.length>3?'…':''}</small></div><div class="acts"><div><button type="button" class="ghost" data-agnf="1">Crear ficha</button></div><div><select class="agln" aria-label="Ficha con la que enlazar"><option value="">Ya tiene ficha: elegir…</option>${DB.fichas.filter(f=>f.aprobada&&(!x.evs[0].ciudad||inCity(f,x.evs[0].ciudad))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join('')}</select><button type="button" class="linkbtn" data-aglink="1">Enlazar</button></div>${/^@/.test(x.n)?`<div><a class="linkbtn" href="https://www.instagram.com/${encodeURIComponent(x.n.slice(1))}/" target="_blank" rel="noopener">Ver su Instagram</a></div>`:''}</div></article>`).join(''):'<div class="empty">Nadie sin ficha en los eventos.</div>'); }
@@ -1048,7 +1054,7 @@ function item(v){ const nx=nextOcc(v,HOY), cn=v.canc.filter(d=>d>=HOY).length;
   const donde=v.pid?fname(v.pid):v.lugar, con=v.con.map(fname).filter(Boolean).concat(v.conN||[]);
   const meta=[actName(v.act),isClase(v.act)&&v.nivel?NIVEL[v.nivel]:'',donde?'en '+donde:'',con.length?'con '+con.join(', '):'',precioTxt(v),v.peques?'con peques':''].filter(Boolean);
   const bd=[!v.pub?'<span class="bd">Oculto</span>':'',v.dest?'<span class="bd ds">Destacado</span>':'',v.completo?'<span class="bd">Grupo completo</span>':'',cn?`<span class="bd">${cn} ${cn===1?'fecha cancelada':'fechas canceladas'}</span>`:'',caduca(v)?`<span class="bd warn">${v.rep.hasta<HOY?'Se acabó':'Se acaba'} el ${fechaCorta(v.rep.hasta)}</span>`:''].join('');
-  return `<article class="item agi${v.pub?'':' off'}" data-agid="${esc(v.id)}"><div class="main"><span class="when">${esc(when)}${v.rep&&nx?' · próxima: '+esc(diaCorto(nx)):''}</span><b>${esc(v.titulo)}${bd}</b><small>${esc(meta.join(' · '))}</small>${v.d.length?`<div class="tg">${v.d.map(d=>`<span>${esc(d)}</span>`).join('')}</div>`:''}</div>
+  return `<article class="item agi${v.pub?'':' off'}" data-agid="${esc(v.id)}"><div class="main"><span class="when">${esc(when)}${v.rep&&nx?' · próxima: '+esc(diaCorto(nx)):''}</span><b>${esc(v.titulo)}${bd}</b><small>${esc(meta.join(' · '))}</small>${v.d.length||(v.fam||[]).length||v.otra?`<div class="tg">${v.d.map(d=>`<span>${esc(d)}</span>`).join('')}${(v.fam||[]).map(f=>`<span class="tf">${esc(f)}</span>`).join('')}${v.otra?`<span class="tf">${esc(v.otra)} (nueva)</span>`:''}</div>`:''}</div>
     <div class="acts"><div><button type="button" class="ghost" data-agedit="1">Editar</button></div><div><button type="button" class="linkbtn" data-agfechas="1">${v.rep?'Cancelar fechas':v.canc.length?'Recuperar fecha':'Cancelar'}</button><button type="button" class="linkbtn" data-agpub="1">${v.pub?'Ocultar':'Publicar'}</button><button type="button" class="linkbtn" data-agdel="1">Borrar</button></div>
     ${v.rep&&(caduca(v)||AGV==='cad')?`<div><button type="button" class="linkbtn" data-agren="curso">Renovar a fin de curso</button><button type="button" class="linkbtn" data-agren="3m">+3 meses</button></div>`:''}</div></article>`; }
 
@@ -1056,6 +1062,10 @@ $('#list').addEventListener('click',async e=>{ if(TAB!=='agenda') return; const 
   const sv=t.closest('[data-agv]'); if(sv){ AGV=sv.dataset.agv; render(); return; }
   if(t.closest('[data-agnew]')){ openAg(); return; }
   if(t.closest('[data-agimp]')){ $('#agFile').value=''; $('#agFile').click(); return; }
+  const nd=t.closest('[data-agnued]'); if(nd){ TAB='disc'; render(); toast('Créala con el nombre «'+nd.closest('[data-agnue]').dataset.agnue+'»: sus eventos se le asignan solos.'); return; }
+  const na=t.closest('[data-agnuea]'); if(na){ const it=na.closest('[data-agnue]'), n=it.dataset.agnue, did=+it.querySelector('.agln').value; if(!did){ toast('Elige la disciplina.'); return; }
+    try{ const evs=DB.evs.filter(v=>v.otra&&nrm(v.otra)===nrm(n)); for(const v of evs){ if(!v.d.includes(discName(did))) await rest('evento_disciplina',{method:'POST',headers:MIN,body:JSON.stringify({evento_id:v.id,disciplina_id:did,orden:v.d.length})}); await rest('eventos?id=eq.'+v.id,{method:'PATCH',headers:MIN,body:JSON.stringify({otra_disciplina:null})}); }
+      toast(`«${n}» asignada a ${discName(did)} en ${evs.length} ${evs.length===1?'evento':'eventos'}.`); await loadEvs(); render(); }catch(err){ toast('No se pudo: '+err.message); } return; }
   const lk=t.closest('[data-aglink]'); if(lk){ const it=lk.closest('[data-agsin]'), n=it.dataset.agsin, fid=it.querySelector('.agln').value; if(!fid){ toast('Elige la ficha.'); return; }
     try{ const evs=DB.evs.filter(v=>(v.conN||[]).some(x=>nrm(x)===nrm(n)));
       for(const v of evs){ if(v.fid!==fid&&!v.con.includes(fid)) await rest('evento_con',{method:'POST',headers:MIN,body:JSON.stringify({evento_id:v.id,ficha_id:fid})}); await rest('eventos?id=eq.'+v.id,{method:'PATCH',headers:MIN,body:JSON.stringify({con_nombres:v.conN.filter(x=>nrm(x)!==nrm(n))})}); }
@@ -1099,14 +1109,14 @@ $('#agFile').addEventListener('change',async()=>{ const f=$('#agFile').files[0];
   if(!confirm(`Importar ${ok.length} ${ok.length===1?'evento':'eventos'} a la agenda real?${ya.length?`\n${ya.length} ya estaban y se saltan.`:''}${sinFicha.length?`\n${sinFicha.length} se saltan porque su ficha no existe: ${sinFicha.slice(0,5).join(', ')}`:''}`)) return;
   try{ await insertMany(ok); toast(`Importados ${ok.length}.`); await loadEvs(); AGV='prox'; render(); }catch(err){ toast('No se pudo importar: '+err.message); }
 });
-const sameKeys=rows=>{ const ks=[...new Set(rows.flatMap(r=>Object.keys(r)))]; return rows.map(r=>{ const o={...r}; ks.forEach(k=>{ if(!(k in o)) o[k]=k==='con_nombres'?[]:null; }); return o; }); }; // Supabase exige las mismas columnas en todas las filas
+const sameKeys=rows=>{ const ks=[...new Set(rows.flatMap(r=>Object.keys(r)))]; return rows.map(r=>{ const o={...r}; ks.forEach(k=>{ if(!(k in o)) o[k]=k==='con_nombres'||k==='familias'?[]:null; }); return o; }); }; // Supabase exige las mismas columnas en todas las filas
 async function insertMany(vs){
   const res=await rest('eventos?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(sameKeys(vs.map(toRow)))});
   const ds=[], cs=[]; res.forEach((r,i)=>{ (vs[i].d||[]).forEach((n,k)=>{ const id=discId(n); if(id) ds.push({evento_id:r.id,disciplina_id:id,orden:k}); }); (vs[i].con||[]).forEach(fid=>cs.push({evento_id:r.id,ficha_id:fid})); });
   if(ds.length) await rest('evento_disciplina',{method:'POST',headers:MIN,body:JSON.stringify(ds)});
   if(cs.length) await rest('evento_con',{method:'POST',headers:MIN,body:JSON.stringify(cs)});
   return res; }
-async function updateOne(id,v){ v.hadN=!!((DB.evs||[]).find(x=>x.id===id)||{conN:[]}).conN.length;
+async function updateOne(id,v){ const old=(DB.evs||[]).find(x=>x.id===id)||{}; v.hadN=!!(old.conN||[]).length; v.hadF=!!(old.fam||[]).length; v.hadO=!!old.otra;
   await rest('eventos?id=eq.'+id,{method:'PATCH',headers:MIN,body:JSON.stringify(toRow(v))});
   await rest('evento_disciplina?evento_id=eq.'+id,{method:'DELETE',headers:MIN}); await rest('evento_con?evento_id=eq.'+id,{method:'DELETE',headers:MIN});
   const ds=(v.d||[]).map((n,k)=>({evento_id:id,disciplina_id:discId(n),orden:k})).filter(x=>x.disciplina_id), cs=(v.con||[]).map(fid=>({evento_id:id,ficha_id:fid}));
@@ -1121,19 +1131,22 @@ document.addEventListener('change',e=>{ const w=e.target.closest('#dlgAg .hm'); 
 
 // ---- selector con buscador: «d» disciplinas · «f» fichas ----
 const pkGet=el=>el._sel||[];
+const isF=v=>String(v).startsWith('f:'), isO=v=>String(v).startsWith('o:'), splitDs=sel=>({d:sel.filter(x=>!isF(x)&&!isO(x)),fam:sel.filter(isF).map(x=>x.slice(2)),otra:(sel.find(isO)||'').slice(2)});
 const isN=v=>String(v).startsWith('n:'), splitCon=sel=>({ids:sel.filter(x=>!isN(x)),names:sel.filter(isN).map(x=>x.slice(2))});
 function pkInit(el,sel){ el._sel=(sel||[]).slice(); el._q=''; el.innerHTML=`<div class="s"></div><div class="g"></div><input type="search" autocomplete="off" placeholder="${el.dataset.pk==='d'?'Busca: cumbia, techno, impro, cerámica…':'Busca o escribe un nombre'}"><div class="res"></div>`; pkRender(el); }
 function pkCtx(el){ const F=fichaById($('#agFid').value), don=$('#agDonde').value, box=el.closest('.agrow')||$('#agSuelto'), con=box.querySelector('[data-pk="f"]'); return {F,pid:don&&don!=='otro'?don:null,con:con?pkGet(con):[]}; }
 function pkRender(el){ if(!el.querySelector('.s')) return; const sel=pkGet(el), k=el.dataset.pk, c=pkCtx(el), q=nrm(el._q||'');
-  const lab=v=>k==='d'?(parName(v)?`<small>${esc(parName(v))} ›</small>`:'')+esc(v):isN(v)?esc(v.slice(2))+' <small>sin ficha</small>':esc(fname(v));
+  const lab=v=>k==='d'?(isF(v)?esc(v.slice(2))+' <small>en general</small>':isO(v)?esc(v.slice(2))+' <small>nueva</small>':(parName(v)?`<small>${esc(parName(v))} ›</small>`:'')+esc(v)):isN(v)?esc(v.slice(2))+' <small>sin ficha</small>':esc(fname(v));
   el.querySelector('.s').innerHTML=sel.map(v=>`<button type="button" class="c" data-pkdel="${esc(v)}">${lab(v)} ×</button>`).join('');
   let sug=[]; if(k==='d'&&c.F){ sug=[...new Set(discsOf(c.F).concat(...c.con.map(id=>fichaById(id)?discsOf(fichaById(id)):[])))].filter(d=>!sel.includes(d)).slice(0,10); }
-  el.querySelector('.g').innerHTML=sug.map(v=>`<button type="button" class="c" data-pkadd="${esc(v)}">+ ${lab(v)}</button>`).join('');
+  const dsx=k==='d'?splitDs(sel):null, pideFam=k==='d'&&dsx.otra&&!dsx.d.length&&!dsx.fam.length; if(pideFam) sug=famsOrder().map(f=>'f:'+f);
+  el.querySelector('.g').innerHTML=(pideFam?`<span class="none">¿Dentro de qué encaja «${esc(dsx.otra)}»?</span>`:'')+sug.map(v=>`<button type="button" class="c" data-pkadd="${esc(v)}">+ ${isF(v)?esc(v.slice(2)):lab(v)}</button>`).join('');
   let res=[]; if(q.length>=2){
-    if(k==='d') res=DB.disc.map(d=>d.nombre).filter(n=>!sel.includes(n)&&(nrm(n).includes(q)||((DB.disc.find(d=>d.nombre===n)||{}).sinonimos||[]).some(x=>nrm(x).includes(q)))).sort((a,b)=>(nrm(a).startsWith(q)?0:1)-(nrm(b).startsWith(q)?0:1)||a.length-b.length).slice(0,8);
+    if(k==='d') res=famsOrder().filter(f=>nrm(f).includes(q)&&!sel.includes('f:'+f)).map(f=>'f:'+f).concat(DB.disc.map(d=>d.nombre).filter(n=>!sel.includes(n)&&(nrm(n).includes(q)||((DB.disc.find(d=>d.nombre===n)||{}).sinonimos||[]).some(x=>nrm(x).includes(q)))).sort((a,b)=>(nrm(a).startsWith(q)?0:1)-(nrm(b).startsWith(q)?0:1)||a.length-b.length)).slice(0,8);
     else { const cid=c.F&&c.F.ciudad_id; res=DB.fichas.filter(x=>x.id!==(c.F&&c.F.id)&&x.id!==c.pid&&!sel.includes(x.id)&&nrm(x.nombre).includes(q)).sort((a,b)=>(String(b.ciudad_id)===String(cid))-(String(a.ciudad_id)===String(cid))||(nrm(a.nombre).startsWith(q)?0:1)-(nrm(b.nombre).startsWith(q)?0:1)||a.nombre.localeCompare(b.nombre,'es')).slice(0,8).map(x=>x.id); } }
   el.querySelector('.res').innerHTML=q.length<2?'':res.length?res.map(v=>`<button type="button" class="c" data-pkadd="${esc(v)}">+ ${lab(v)}${k==='f'?` <small>· ${esc(cityName((fichaById(v)||{}).ciudad_id))}</small>`:''}</button>`).join(''):(k==='d'?'<span class="none">No hay ninguna disciplina con ese nombre.</span>':'');
-  const raw=(el._q||'').trim(); if(k==='f'&&raw.length>=2&&!res.some(v=>nrm(fname(v))===q)&&!sel.includes('n:'+raw)) el.querySelector('.res').innerHTML+=`<button type="button" class="c" data-pkadd="${esc('n:'+raw)}" style="border-style:dashed;border-color:var(--acento)">+ Añadir «${esc(raw)}» <small>sin ficha</small></button>`; }
+  const raw=(el._q||'').trim(); if(k==='d'&&raw.length>=3&&raw.length<=60&&!res.some(v=>nrm(isF(v)?v.slice(2):v)===q)&&!sel.some(isO)) el.querySelector('.res').innerHTML=el.querySelector('.res').innerHTML.replace(/<span class="none">.*?<\/span>/,'')+`<button type="button" class="c" data-pkadd="${esc('o:'+raw.charAt(0).toUpperCase()+raw.slice(1))}" style="border-style:dashed;border-color:var(--acento)">+ No está: proponer «${esc(raw.charAt(0).toUpperCase()+raw.slice(1))}» <small>nueva</small></button>`;
+  if(k==='f'&&raw.length>=2&&!res.some(v=>nrm(fname(v))===q)&&!sel.includes('n:'+raw)) el.querySelector('.res').innerHTML+=`<button type="button" class="c" data-pkadd="${esc('n:'+raw)}" style="border-style:dashed;border-color:var(--acento)">+ Añadir «${esc(raw)}» <small>sin ficha</small></button>`; }
 function pkCommit(el){ const i=el.querySelector('input'); const t=(i&&i.value||'').trim(); if(t.length<2) return; const m=DB.fichas.find(x=>nrm(x.nombre)===nrm(t)), v=m?m.id:'n:'+t;
   if(!pkGet(el).includes(v)) el._sel=pkGet(el).concat(v); el._q=''; i.value=''; pkRender(el); const r=el.closest('.agrow'); if(r) syncRow(r); }
 const pkSugAll=()=>document.querySelectorAll('#dlgAg [data-pk="d"]').forEach(pkRender);
@@ -1204,7 +1217,7 @@ function openAg(v){ if(!DB.evs){ toast('Primero hay que ejecutar sql/agenda-even
   if(v){ if(v.pid) dndSet(v.pid); else dndSet(null,v.lugar); $('#agTit').value=v.titulo; $('#agAct').value=v.act; hmSet($('#agIni'),v.hora); hmSet($('#agFin'),v.fin);
     if(v.rep){ $('#agRep').value=v.rep.tipo; $('#agDia').value=v.rep.desde; $('#agHasta').value=v.rep.auto?'':v.rep.hasta; document.querySelectorAll('#agDias input').forEach(x=>x.checked=v.rep.dias.includes(+x.value)); if(v.rep.tipo==='mensual') document.querySelector(`input[name="agMes"][value="${v.rep.modo||'dia'}"]`).checked=true; }
     else $('#agDia').value=v.fecha;
-    pkInit($('#agDs'),v.d); pkInit($('#agCon'),[...v.con,...(v.conN||[]).map(n=>'n:'+n)]); $('#agNiv').value=v.nivel||''; $('#agPru').checked=v.prueba; $('#agFull').checked=v.completo; $('#agDest').checked=v.dest; $('#agPeq').checked=v.peques; $('#agPub').checked=v.pub;
+    pkInit($('#agDs'),[...v.d,...(v.fam||[]).map(f=>'f:'+f),...(v.otra?['o:'+v.otra]:[])]); pkInit($('#agCon'),[...v.con,...(v.conN||[]).map(n=>'n:'+n)]); $('#agNiv').value=v.nivel||''; $('#agPru').checked=v.prueba; $('#agFull').checked=v.completo; $('#agDest').checked=v.dest; $('#agPeq').checked=v.peques; $('#agPub').checked=v.pub;
     $('#agGratis').setAttribute('aria-pressed',String(v.gratis)); $('#agPre').value=v.precio; $('#agDes').value=v.desc; $('#agUrl').value=v.url; }
   syncRep(); syncClase(); setModo('suelto'); AGDIRTY=false; dlg.showModal(); dlg.scrollTop=0; }
 function setModo(m){ AGMODO=m; AGPREV=false; document.querySelectorAll('[data-agmodo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.agmodo===m)));
@@ -1238,9 +1251,9 @@ function syncProg(){ const n=document.querySelectorAll('#agRows .agrow').length,
 function rowEv(o,base){ const hasta=$('#agPHasta').value||finCurso(HOY);
   if(!o.tit) return 'Falta el título.'; if(!o.ini) return 'Falta la hora.'; if(o.fin&&o.fin===o.ini) return 'La hora de fin no puede ser la de inicio.';
   if(!o.sem&&(!o.dia||o.dia<HOY)) return 'Elige un día de hoy en adelante.'; if(o.sem&&!o.dias.length) return 'Marca qué días de la semana.'; if(o.sem&&hasta<=HOY) return '«Hasta» tiene que ser después de hoy.';
-  const cn=splitCon(o.con); if(!o.d.length&&!cn.ids.length&&discsOf(base.F).length!==1) return 'Marca de qué va (o con quién tenga ficha): si no, no sale al filtrar por disciplina.';
+  const cn=splitCon(o.con), sd=splitDs(o.d); if(sd.otra&&!sd.d.length&&!sd.fam.length) return `Elige también en qué familia encaja «${sd.otra}».`; if(!sd.d.length&&!sd.fam.length&&!cn.ids.length&&discsOf(base.F).length!==1) return 'Marca de qué va (una disciplina, o al menos la familia).';
   const rep=o.sem?{tipo:'semanal',dias:o.dias,modo:'',desde:HOY,hasta:hasta<=addD(HOY,366)?hasta:addD(HOY,366),auto:false}:null;
-  const v={fid:base.F.id,pid:base.pid,lugar:base.lugar,fecha:o.sem?HOY:o.dia,hora:o.ini,fin:o.fin||'',titulo:o.tit,act:o.act,precio:o.g?'':(o.pre||$('#agPPre').value.trim()),gratis:o.g||(!o.pre&&pressed($('#agPGratis'))),peques:false,desc:'',url:'',rep,canc:[],d:o.d,con:cn.ids,conN:cn.names,nivel:isClase(o.act)?o.niv:'',pub:true};
+  const v={fid:base.F.id,pid:base.pid,lugar:base.lugar,fecha:o.sem?HOY:o.dia,hora:o.ini,fin:o.fin||'',titulo:o.tit,act:o.act,precio:o.g?'':(o.pre||$('#agPPre').value.trim()),gratis:o.g||(!o.pre&&pressed($('#agPGratis'))),peques:false,desc:'',url:'',rep,canc:[],d:sd.d,fam:sd.fam,otra:sd.otra,con:cn.ids,conN:cn.names,nivel:isClase(o.act)?o.niv:'',pub:true};
   if(rep&&!nextOcc(v,HOY)) return 'Con esos días no cae ninguna fecha antes del fin.'; return v; }
 $('#agAddRow').addEventListener('click',()=>addRow());
 $('#agBack').addEventListener('click',()=>{ AGPREV=false; syncProg(); });
@@ -1294,18 +1307,18 @@ $('#agForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=
     const rows=[...document.querySelectorAll('#agRows .agrow')], out=[], bad=[];
     rows.forEach((r,i)=>{ const v=rowEv(readRow(r),base); r.classList.toggle('bad',typeof v==='string'); if(typeof v==='string') bad.push(`Fila ${i+1}: ${v}`); else out.push(v); });
     if(bad.length){ rows.forEach(r=>r.classList.toggle('open',r.classList.contains('bad'))); return err(bad.join(' · ')); }
-    AGPREV=out; const evD=v=>v.d.length?v.d:v.con.length?[...new Set([].concat(...v.con.map(id=>discsOf(fichaById(id)))))]:discsOf(F).length===1?discsOf(F):[];
+    AGPREV=out; const evD=v=>v.d.length||(v.fam||[]).length||v.otra?[...v.d,...(v.fam||[]),...(v.otra?[v.otra+' (nueva)']:[])]:v.con.length?[...new Set([].concat(...v.con.map(id=>discsOf(fichaById(id)))))]:discsOf(F).length===1?discsOf(F):[];
     $('#agRev').innerHTML=`<h3>Así saldrá en la agenda</h3><p class="hint">${esc(base.pid?'En '+fname(base.pid):base.lugar)} · organiza ${esc(F.nombre)}</p>`+out.slice().sort((a,b)=>(a.rep?1:0)-(b.rep?1:0)||(a.fecha+a.hora).localeCompare(b.fecha+b.hora)).map(v=>`<div class="agrev"><b>${esc(v.rep?repTxt(v.rep):diaCorto(v.fecha))} · ${esc(v.hora)} · ${esc(v.titulo)}</b><span>${[actName(v.act),v.nivel?NIVEL[v.nivel]:'',evD(v).join(', ')||'sin disciplina concreta',v.con.length||(v.conN||[]).length?'con '+[...v.con.map(fname),...(v.conN||[])].join(', '):'',precioTxt(v),v.rep?'hasta el '+fechaCorta(v.rep.hasta):''].filter(Boolean).map(esc).join(' · ')}</span></div>`).join('');
     syncProg(); dlg.scrollTop=0; return; }
   const tit=$('#agTit').value.trim(), dia=$('#agDia').value, ini=$('#agIni').value, fin=$('#agFin').value, url=$('#agUrl').value.trim(), con=pkGet($('#agCon')), ds=pkGet($('#agDs'));
   if(!tit) return err('Ponle un título.'); if(!dia||(!AGEDIT&&dia<HOY)) return err('Elige un día de hoy en adelante.'); if(!ini) return err('Pon la hora a la que empieza.');
   if(fin&&fin===ini) return err('La hora de fin no puede ser la misma que la de inicio.'); if(url&&!/^https?:\/\/\S+\.\S+/.test(url)) return err('El enlace tiene que empezar por https://');
-  const cn=splitCon(con); if(!ds.length&&!cn.ids.length&&discsOf(F).length!==1) return err('Marca de qué va (o con quién tenga ficha): si no, no sale al filtrar por disciplina.');
+  const cn=splitCon(con), sd=splitDs(ds); if(sd.otra&&!sd.d.length&&!sd.fam.length) return err(`Elige también en qué familia encaja «${sd.otra}» (Música, Cuerpo y mente…).`); if(!sd.d.length&&!sd.fam.length&&!cn.ids.length&&discsOf(F).length!==1) return err('Marca de qué va (una disciplina, o al menos la familia): si no, no sale al filtrar.');
   const tipo=$('#agRep').value, hasta=$('#agHasta').value; let rep=null;
   if(tipo){ const dias=[...document.querySelectorAll('#agDias input:checked')].map(x=>+x.value);
     if(tipo!=='mensual'&&!dias.length) return err('Marca qué días de la semana se repite.'); if(hasta&&hasta<=dia) return err('La fecha de fin tiene que ser después de la de inicio.'); if(hasta&&hasta>addD(dia,366)) return err('Como mucho, un año seguido. Para más, se renueva.');
     rep={tipo,dias:tipo==='mensual'?[]:dias,modo:tipo==='mensual'?document.querySelector('input[name="agMes"]:checked').value:'',desde:dia,hasta:hasta||addD(dia,91),auto:!hasta}; }
-  const v={fid:F.id,pid:base.pid,lugar:base.lugar,fecha:dia,hora:ini,fin,titulo:tit,act:$('#agAct').value,precio:$('#agPre').value.trim(),gratis:pressed($('#agGratis')),peques:$('#agPeq').checked,desc:$('#agDes').value.trim(),url,rep,canc:AGEDIT?AGEDIT.canc:[],d:ds.slice(),con:cn.ids,conN:cn.names,nivel:$('#agNiv').value,prueba:$('#agPru').checked,completo:$('#agFull').checked,dest:!rep&&$('#agDest').checked,pub:AGEDIT?$('#agPub').checked:true};
+  const v={fid:F.id,pid:base.pid,lugar:base.lugar,fecha:dia,hora:ini,fin,titulo:tit,act:$('#agAct').value,precio:$('#agPre').value.trim(),gratis:pressed($('#agGratis')),peques:$('#agPeq').checked,desc:$('#agDes').value.trim(),url,rep,canc:AGEDIT?AGEDIT.canc:[],d:sd.d,fam:sd.fam,otra:sd.otra,con:cn.ids,conN:cn.names,nivel:$('#agNiv').value,prueba:$('#agPru').checked,completo:$('#agFull').checked,dest:!rep&&$('#agDest').checked,pub:AGEDIT?$('#agPub').checked:true};
   if(rep&&!nextOcc(v,dia)) return err('Con esos días no cae ninguna fecha antes del fin. Revisa los días o las fechas.');
   if(!rep&&!AGEDIT&&AGDUP!=='no'){ const m=dupOf(v); if(m){ showDup(m,v); return; } }
   if(AGEDIT){ await updateOne(AGEDIT.id,v); toast('Guardado.'); } else { await insertMany([v]); toast(rep?'Publicado: '+repTxt(rep,true).toLowerCase()+'.':'Publicado para el '+diaCorto(dia).toLowerCase()+'.'); }
