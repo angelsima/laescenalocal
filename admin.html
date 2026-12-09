@@ -172,6 +172,8 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 .newfam{background:var(--surface);border:1px dashed var(--faint);border-radius:12px}
 .k{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
 /* ---------- Agenda ---------- */
+.agvlist{display:grid;gap:6px}.agvlist:empty{display:none}.agvit{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--bg)}.agvit button{border:0;background:none;font-size:18px;color:var(--muted);cursor:pointer}.agvpres{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.agvpres .ghost{padding:5px 11px;font-size:13px}.agi .vac{display:block;font-size:12px;color:var(--acento);font-weight:600}
+
 .agbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .agbar .agseg{margin-right:auto}
 .agseg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface);flex-wrap:wrap}
@@ -410,6 +412,18 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
     <div id="agDup" class="agdup" hidden></div>
     <div class="err" id="agErr" role="alert"></div>
     <div class="actions"><div class="r"><button class="ghost" id="agCancel" type="button">Cancelar</button><button class="ghost" id="agBack" type="button" hidden>Volver a editar</button><button class="cta" id="agGo" type="submit">Guardar</button></div></div>
+  </form>
+</dialog>
+<dialog id="dlgAgV">
+  <form class="dlg" id="agVForm" novalidate>
+    <h2>Vacaciones y cierres</h2>
+    <label>De quién<select id="agVFid"></select></label>
+    <p class="hint">Esos días no salen sus clases ni sus citas fijas (las suyas y las que se hacen en su espacio). Los eventos sueltos sí salen.</p>
+    <div id="agVList" class="agvlist"></div>
+    <div class="agvpres"><span class="hint">Atajos:</span><button type="button" class="ghost" data-agvpre="navidad">Navidad</button><button type="button" class="ghost" data-agvpre="ssanta">Semana Santa</button><button type="button" class="ghost" data-agvpre="verano">Verano</button><button type="button" class="ghost" data-agvpre="agosto">Agosto</button></div>
+    <div class="ag3"><label>Desde<input id="agVDesde" type="date"></label><label>Hasta<input id="agVHasta" type="date"></label><label>Motivo <span class="opt">(opcional)</span><input id="agVMot" maxlength="40" placeholder="Navidad, fiestas…"></label></div>
+    <div class="err" id="agVErr" role="alert"></div>
+    <div class="actions"><div class="r"><button class="ghost" id="agVClose" type="button">Cerrar</button><button class="cta" type="submit">Añadir</button></div></div>
   </form>
 </dialog>
 <dialog id="dlgAgF">
@@ -983,7 +997,7 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1), listaY=a=>a.length>1?a.slice(
 const fechaCorta=s=>dnum(s)+' de '+MESES[+s.slice(5,7)-1];
 const diaCorto=d=>d===HOY?'Hoy':d===addD(HOY,1)?'Mañana':cap(DIA3[dow(d)])+' '+dnum(d)+' '+MESES[+d.slice(5,7)-1].slice(0,3)+(d.slice(0,4)!==HOY.slice(0,4)?' '+d.slice(0,4):'');
 const finCurso=d=>{ const y=+d.slice(0,4), j=y+'-06-30'; return d<j?j:(y+1)+'-06-30'; };
-function occurs(v,d){ const r=v.rep; if(!r) return v.fecha===d; if(d<r.desde||d>r.hasta) return false; const w=dow(d);
+function occurs(v,d){ const r=v.rep; if(!r) return v.fecha===d; if(d<r.desde||d>r.hasta) return false; if((DB.cierres||[]).some(c=>(c.ficha_id===v.fid||c.ficha_id===v.pid)&&d>=c.desde&&d<=c.hasta)) return false; const w=dow(d);
   if(r.tipo==='semanal') return r.dias.includes(w);
   if(r.tipo==='quincenal') return r.dias.includes(w)&&(wkIdx(d)-wkIdx(r.desde))%2===0;
   if(r.tipo==='mensual') return r.modo==='nth'?(w===dow(r.desde)&&nthOf(d)===nthOf(r.desde)):dnum(d)===dnum(r.desde);
@@ -1015,7 +1029,8 @@ function toRow(v){ const r=v.rep; return {ficha_id:v.fid,espacio_id:v.pid||null,
 
 // ---- carga ----
 let LP=null;
-function loadEvs(){ if(LP) return LP; LP=(async()=>{ try{ const r=await rest('eventos?select=*,evento_disciplina(disciplina_id,orden),evento_con(ficha_id)&order=fecha.asc&limit=10000'); DB.evs=r.map(toV); }catch(e){ DB.evs=null; DB.evsErr=e.message; } badge(); return DB.evs; })().finally(()=>{ LP=null; }); return LP; }
+function loadEvs(){ if(LP) return LP; LP=(async()=>{ try{ const r=await rest('eventos?select=*,evento_disciplina(disciplina_id,orden),evento_con(ficha_id)&order=fecha.asc&limit=10000'); DB.evs=r.map(toV); }catch(e){ DB.evs=null; DB.evsErr=e.message; }
+  try{ DB.cierres=await rest('cierres?select=id,ficha_id,desde,hasta,motivo&hasta=gte.'+addD(HOY,-1)+'&order=desde'); }catch(e){ DB.cierres=null; } badge(); return DB.evs; })().finally(()=>{ LP=null; }); return LP; }
 const caduca=v=>v.rep&&v.rep.hasta>=addD(HOY,-14)&&v.rep.hasta<=addD(HOY,30);
 const activo=v=>v.rep?v.rep.hasta>=HOY:v.fecha>=HOY;
 function badge(){ const n=(DB.evs||[]).filter(caduca).length; const b=$('#nAgenda'); if(b) b.textContent=n?String(n):''; }
@@ -1056,11 +1071,12 @@ function renderSin(bar,evs,cid){ const m=new Map(); evs.filter(v=>!cid||String(v
   $('#list').innerHTML=bar+'<p class="hint" style="margin:0 0 8px">Nombres puestos en «Con quién» que todavía no tienen ficha. En cuanto haya una ficha aprobada en esa ciudad con el mismo nombre o su @instagram (la crees tú o venga de su propuesta), sus eventos se enlazan solos. Si el nombre no coincide, enlázalo a mano.</p>'+(L.length?L.map(x=>`<article class="item agi" data-agsin="${esc(x.n)}" data-agcity="${esc(x.evs[0].ciudad||'')}"><div class="main"><b>${esc(x.n)}</b><small>${x.evs.length} ${x.evs.length===1?'evento':'eventos'}: ${esc(x.evs.slice(0,3).map(v=>v.titulo+' ('+fname(v.fid)+')').join(' · '))}${x.evs.length>3?'…':''}</small></div><div class="acts"><div><button type="button" class="ghost" data-agnf="1">Crear ficha</button></div><div><select class="agln" aria-label="Ficha con la que enlazar"><option value="">Ya tiene ficha: elegir…</option>${DB.fichas.filter(f=>f.aprobada&&(!x.evs[0].ciudad||inCity(f,x.evs[0].ciudad))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join('')}</select><button type="button" class="linkbtn" data-aglink="1">Enlazar</button></div>${/^@/.test(x.n)?`<div><a class="linkbtn" href="https://www.instagram.com/${encodeURIComponent(x.n.slice(1))}/" target="_blank" rel="noopener">Ver su Instagram</a></div>`:''}</div></article>`).join(''):'<div class="empty">Nadie sin ficha en los eventos.</div>'); }
 function item(v){ const nx=nextOcc(v,HOY), cn=v.canc.filter(d=>d>=HOY).length;
   const when=v.rep?`${repTxt(v.rep)} · ${v.hora}${v.fin?'–'+v.fin:''} · hasta el ${fechaCorta(v.rep.hasta)}${v.rep.hasta.slice(0,4)!==HOY.slice(0,4)?' de '+v.rep.hasta.slice(0,4):''}`:`${diaCorto(v.fecha)} · ${v.hora}${v.fin?'–'+v.fin:''}`;
+  const vac=v.rep?cierresDe([v.fid,v.pid].filter(Boolean),addD(HOY,120)):[];
   const donde=v.pid?fname(v.pid):v.lugar, con=v.con.map(fname).filter(Boolean).concat(v.conN||[]);
   const meta=[actName(v.act),isClase(v.act)&&v.nivel?NIVEL[v.nivel]:'',donde?'en '+donde:'',con.length?'con '+con.join(', '):'',precioTxt(v),v.peques?'con peques':''].filter(Boolean);
   const bd=[!v.pub?'<span class="bd">Oculto</span>':'',v.dest?'<span class="bd ds">Destacado</span>':'',v.completo?'<span class="bd">Grupo completo</span>':'',cn?`<span class="bd">${cn} ${cn===1?'fecha cancelada':'fechas canceladas'}</span>`:'',caduca(v)?`<span class="bd warn">${v.rep.hasta<HOY?'Se acabó':'Se acaba'} el ${fechaCorta(v.rep.hasta)}</span>`:''].join('');
-  return `<article class="item agi${v.pub?'':' off'}" data-agid="${esc(v.id)}"><div class="main"><span class="when">${esc(when)}${v.rep&&nx?' · próxima: '+esc(diaCorto(nx)):''}</span><b>${esc(v.titulo)}${bd}</b><small>${esc(meta.join(' · '))}</small>${v.d.length||(v.fam||[]).length||v.otra?`<div class="tg">${v.d.map(d=>`<span>${esc(d)}</span>`).join('')}${(v.fam||[]).map(f=>`<span class="tf">${esc(f)}</span>`).join('')}${v.otra?`<span class="tf">${esc(v.otra)} (nueva)</span>`:''}</div>`:''}</div>
-    <div class="acts"><div><button type="button" class="ghost" data-agedit="1">Editar</button></div><div><button type="button" class="linkbtn" data-agfechas="1">${v.rep?'Cancelar fechas':v.canc.length?'Recuperar fecha':'Cancelar'}</button><button type="button" class="linkbtn" data-agpub="1">${v.pub?'Ocultar':'Publicar'}</button><button type="button" class="linkbtn" data-agdel="1">Borrar</button></div>
+  return `<article class="item agi${v.pub?'':' off'}" data-agid="${esc(v.id)}"><div class="main"><span class="when">${esc(when)}${v.rep&&nx?' · próxima: '+esc(diaCorto(nx)):''}</span>${vac.map(c=>`<span class="vac">Vacaciones de ${esc(fname(c.ficha_id))} ${esc(rangoC(c))}${c.motivo?' ('+esc(c.motivo)+')':''}</span>`).join('')}<b>${esc(v.titulo)}${bd}</b><small>${esc(meta.join(' · '))}</small>${v.d.length||(v.fam||[]).length||v.otra?`<div class="tg">${v.d.map(d=>`<span>${esc(d)}</span>`).join('')}${(v.fam||[]).map(f=>`<span class="tf">${esc(f)}</span>`).join('')}${v.otra?`<span class="tf">${esc(v.otra)} (nueva)</span>`:''}</div>`:''}</div>
+    <div class="acts"><div><button type="button" class="ghost" data-agedit="1">Editar</button></div><div><button type="button" class="linkbtn" data-agvac="1">Vacaciones</button></div><div><button type="button" class="linkbtn" data-agfechas="1">${v.rep?'Cancelar fechas':v.canc.length?'Recuperar fecha':'Cancelar'}</button><button type="button" class="linkbtn" data-agpub="1">${v.pub?'Ocultar':'Publicar'}</button><button type="button" class="linkbtn" data-agdel="1">Borrar</button></div>
     ${v.rep&&(caduca(v)||AGV==='cad')?`<div><button type="button" class="linkbtn" data-agren="curso">Renovar a fin de curso</button><button type="button" class="linkbtn" data-agren="3m">+3 meses</button></div>`:''}</div></article>`; }
 
 $('#list').addEventListener('click',async e=>{ if(TAB!=='agenda') return; const t=e.target;
@@ -1083,6 +1099,7 @@ $('#list').addEventListener('click',async e=>{ if(TAB!=='agenda') return; const 
   const it=t.closest('[data-agid]'); if(!it) return; const v=DB.evs.find(x=>x.id===it.dataset.agid); if(!v) return;
   try{
     if(t.closest('[data-agedit]')){ openAg(v); return; }
+    if(t.closest('[data-agvac]')){ openVac([v.pid,v.fid].filter(Boolean)); return; }
     if(t.closest('[data-agfechas]')){ openFechas(v); return; }
     if(t.closest('[data-agpub]')){ await rest('eventos?id=eq.'+v.id,{method:'PATCH',headers:MIN,body:JSON.stringify({publicado:!v.pub})}); toast(v.pub?'Oculto: ya no sale en la agenda.':'Publicado.'); await loadEvs(); render(); return; }
     if(t.closest('[data-agdel]')){ if(!confirm(`¿Borrar «${v.titulo}»${v.rep?' y toda la serie':''}? No se puede deshacer. Si solo quieres que no salga, usa «Ocultar».`)) return; await rest('eventos?id=eq.'+v.id,{method:'DELETE',headers:MIN}); toast('Borrado.'); await loadEvs(); render(); return; }
@@ -1093,6 +1110,27 @@ $('#list').addEventListener('click',async e=>{ if(TAB!=='agenda') return; const 
   }catch(err){ toast('No se pudo: '+err.message); }
 });
 
+
+// ---- vacaciones y cierres (tabla cierres) ----
+const cierresDe=(ids,hasta)=>(DB.cierres||[]).filter(c=>ids.includes(c.ficha_id)&&c.hasta>=HOY&&c.desde<=hasta);
+const rangoC=c=>c.desde===c.hasta?fechaCorta(c.desde):'del '+fechaCorta(c.desde)+' al '+fechaCorta(c.hasta);
+function pascua(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1; return y+'-'+pad(mes)+'-'+pad(dia); }
+function vacPre(k){ const y=+HOY.slice(0,4);
+  if(k==='navidad'){ const ini=HOY.slice(5)<='01-06'?(y-1)+'-12-22':y+'-12-22'; return [ini,(+ini.slice(0,4)+1)+'-01-06','Navidad']; }
+  if(k==='ssanta'){ let p=pascua(y); if(addD(p,1)<HOY) p=pascua(y+1); return [addD(p,-7),addD(p,1),'Semana Santa']; }
+  const yy=HOY>y+'-08-31'?y+1:y; if(k==='verano') return [yy+'-07-01',yy+'-08-31','Verano']; return [yy+'-08-01',yy+'-08-31','Agosto']; }
+const dlgV=$('#dlgAgV');
+function openVac(ids){ if(DB.cierres===null){ toast('Falta lanzar agenda-vacaciones.sql en Supabase.'); return; } const fs=[...new Set(ids)].map(fichaById).filter(Boolean); if(!fs.length) return;
+  $('#agVFid').innerHTML=fs.map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}${f.formato==='espacio'?' (el espacio)':''}</option>`).join(''); ['agVDesde','agVHasta','agVMot'].forEach(i=>$('#'+i).value=''); $('#agVErr').textContent=''; vacList(); dlgV.showModal(); }
+function vacList(){ const fid=$('#agVFid').value, L=(DB.cierres||[]).filter(c=>c.ficha_id===fid);
+  $('#agVList').innerHTML=L.length?L.map(c=>`<div class="agvit"><span><b>${esc(c.motivo||'Cerrado')}</b> · ${esc(rangoC(c))}</span><button type="button" data-agvdel="${esc(c.id)}" aria-label="Quitar">×</button></div>`).join(''):'<p class="hint">No tiene vacaciones marcadas.</p>'; }
+$('#agVFid').addEventListener('change',vacList); $('#agVClose').addEventListener('click',()=>dlgV.close());
+dlgV.addEventListener('click',async e=>{ const pr=e.target.closest('[data-agvpre]'); if(pr){ const [a,b,m]=vacPre(pr.dataset.agvpre); $('#agVDesde').value=a; $('#agVHasta').value=b; if(!$('#agVMot').value||['Navidad','Semana Santa','Verano','Agosto'].includes($('#agVMot').value)) $('#agVMot').value=m; return; }
+  const dl=e.target.closest('[data-agvdel]'); if(dl){ try{ await rest('cierres?id=eq.'+dl.dataset.agvdel,{method:'DELETE',headers:MIN}); await loadEvs(); vacList(); render(); toast('Vacaciones quitadas.'); }catch(err){ toast('No se pudo: '+err.message); } } });
+$('#agVForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=m=>{ $('#agVErr').textContent=m; }; err('');
+  const a=$('#agVDesde').value, b=$('#agVHasta').value; if(!a||!b) return err('Pon desde y hasta (o usa un atajo).'); if(b<a) return err('«Hasta» tiene que ser después de «Desde».'); if(b>addD(a,120)) return err('Como mucho cuatro meses seguidos.');
+  try{ await rest('cierres',{method:'POST',headers:MIN,body:JSON.stringify({ficha_id:$('#agVFid').value,desde:a,hasta:b,motivo:$('#agVMot').value.trim()||null})}); await loadEvs(); vacList(); render(); ['agVDesde','agVHasta','agVMot'].forEach(i=>$('#'+i).value=''); toast('Hecho: esos días no salen sus clases ni citas fijas.'); }
+  catch(ex){ err('No se pudo: '+ex.message); } });
 // ---- cancelar fechas ----
 const dlgF=$('#dlgAgF');
 function openFechas(v){ AGF={v,canc:new Set(v.canc)}; $('#agFTitle').textContent=v.titulo;
