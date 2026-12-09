@@ -990,7 +990,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
       <label class="chk"><input type="radio" name="eMes" value="nth"> <span id="eMesNth"></span></label></div>
     <label for="eHasta" id="eHastaL" hidden>Hasta <span class="hint">opcional, como mucho un año · sin fecha de fin se mantiene 3 meses y te avisamos para renovarlo</span><input id="eHasta" type="date"></label>
     <label for="eAct">Formato<select id="eAct" required></select></label>
-    <div class="field">De qué va <span class="hint">lo que toca este evento, lo más concreto posible: es por lo que se va a encontrar al filtrar. Puedes buscar cualquier disciplina, no solo las de tu ficha</span><div class="pk" id="eDs" data-pk="d"></div></div>
+    <div class="field">De qué va <span class="hint">lo más concreto posible: es por lo que se va a encontrar al filtrar. Busca cualquier disciplina o una familia entera (Música, Baile…); si la tuya no está, proponla</span><div class="pk" id="eDs" data-pk="d"></div></div>
     <div class="field">Con quién <span class="hint">opcional · quien da el taller, el grupo que toca… Si tiene ficha, búscalo y el evento saldrá también en ella; si no, escribe su nombre o su @instagram</span><div class="pk" id="eCon" data-pk="f"></div></div>
     <div id="eClaseF" class="eclase" hidden>
       <label for="eNiv">Nivel<select id="eNiv"><option value="">Sin indicar</option><option value="inic">Iniciación</option><option value="todos">Todos los niveles</option><option value="medio">Nivel medio</option><option value="avanz">Avanzado</option></select></label>
@@ -1856,7 +1856,7 @@ let EVS=[];
 function evFromRow(r){ return {id:r.id,fid:r.ficha_id,pid:r.espacio_id||null,lugar:r.lugar||'',fecha:r.fecha,hora:(r.hora||'').slice(0,5),fin:(r.hora_fin||'').slice(0,5),titulo:r.titulo,act:r.actividad_id,
   rep:r.repite?{tipo:r.repite,dias:r.dias||[],modo:r.modo_mes||'',desde:r.fecha,hasta:r.hasta,auto:!!r.renovable}:null,canc:r.canceladas||[],precio:r.precio||'',gratis:!!r.gratis,peques:!!r.peques,desc:r.descripcion||'',url:r.url||'',
   nivel:r.nivel||'',prueba:!!r.clase_prueba,completo:!!r.completo,dest:!!r.destacado,
-  d:(r.evento_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>S.discById[x.disciplina_id]).filter(Boolean),con:(r.evento_con||[]).map(x=>x.ficha_id),conN:r.con_nombres||[]}; }
+  d:(r.evento_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>S.discById[x.disciplina_id]).filter(Boolean),con:(r.evento_con||[]).map(x=>x.ficha_id),conN:r.con_nombres||[],fam:r.familias||[],otra:r.otra_disciplina||''}; }
 async function loadEvs(name){ const c=cityObj(name); if(!c) return [];
   const rows=await api(`eventos?select=*,evento_disciplina(disciplina_id,orden),evento_con(ficha_id)&ciudad_id=eq.${c.id}&or=(fecha.gte.${addD(HOY,-1)},hasta.gte.${HOY})&order=fecha&limit=5000`);
   return (rows||[]).map(evFromRow); }
@@ -1868,7 +1868,7 @@ async function admToken(){ if(!ADM) throw new Error('Sin sesión de admin');
     if(!r.ok){ ADM=null; $('#admBar').hidden=true; render(); throw new Error('La sesión de admin ha caducado: vuelve a entrar en admin.'); }
     ADM={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-30000,email:ADM.email||''}; try{ localStorage.setItem('esc_admin',JSON.stringify(ADM)); }catch(e){} }
   return ADM.access; }
-async function wr(path,opts={}){ const t=await admToken(); const conNErr=m=>/con_nombres/.test(m)?'Para guardar nombres sin ficha en «Con quién» falta lanzar agenda-con-nombres.sql en Supabase.':m;
+async function wr(path,opts={}){ const t=await admToken(); const conNErr=m=>/con_nombres/.test(m)?'Para guardar nombres sin ficha en «Con quién» falta lanzar agenda-con-nombres.sql en Supabase.':/familias|otra_disciplina/.test(m)?'Para guardar una familia o una disciplina nueva en «De qué va» falta lanzar agenda-familias.sql en Supabase.':m;
   const r=await fetch(CFG.url+'/rest/v1/'+path,{...opts,headers:{apikey:CFG.key,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=minimal',...(opts.headers||{})}});
   const txt=await r.text(); if(!r.ok) throw new Error(conNErr((()=>{ try{ return JSON.parse(txt).message||txt; }catch(e){ return txt||('HTTP '+r.status); } })())); return txt?JSON.parse(txt):null; }
 (async()=>{ try{ const s=JSON.parse(localStorage.getItem('esc_admin')||'null'); if(!s||!s.refresh) return; ADM=s; const t=await admToken();
@@ -1877,13 +1877,13 @@ async function wr(path,opts={}){ const t=await admToken(); const conNErr=m=>/con
 const discIdOf=n=>(S.disc[n]||{}).id;
 function evToRow(v){ const r=v.rep, cl=isClase(v); return {ficha_id:v.fid,espacio_id:v.pid||null,lugar:v.pid?null:(v.lugar||null),fecha:r?r.desde:v.fecha,hora:v.hora,hora_fin:v.fin||null,titulo:v.titulo,actividad_id:v.act,
   repite:r?r.tipo:null,dias:r&&r.tipo!=='mensual'?r.dias:null,modo_mes:r&&r.tipo==='mensual'?(r.modo||'dia'):null,hasta:r?r.hasta:null,renovable:!!(r&&r.auto),canceladas:v.canc||[],
-  precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,descripcion:v.desc||null,url:v.url||null,nivel:cl?(v.nivel||null):null,clase_prueba:cl&&!!v.prueba,completo:cl&&!!v.completo,destacado:!r&&!cl&&!!v.dest,...((v.conN||[]).length||v.hadN?{con_nombres:v.conN||[]}:{})}; }
-async function evSaveEdit(id,v){ v.hadN=!!((EVS.find(x=>x.id===id)||{}).conN||[]).length; await wr('eventos?id=eq.'+id,{method:'PATCH',body:JSON.stringify(evToRow(v))});
+  precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,descripcion:v.desc||null,url:v.url||null,nivel:cl?(v.nivel||null):null,clase_prueba:cl&&!!v.prueba,completo:cl&&!!v.completo,destacado:!r&&!cl&&!!v.dest,...((v.conN||[]).length||v.hadN?{con_nombres:v.conN||[]}:{}),...((v.fam||[]).length||v.hadF?{familias:v.fam||[]}:{}),...(v.otra||v.hadO?{otra_disciplina:v.otra||null}:{})}; }
+async function evSaveEdit(id,v){ const old=EVS.find(x=>x.id===id)||{}; v.hadN=!!(old.conN||[]).length; v.hadF=!!(old.fam||[]).length; v.hadO=!!old.otra; await wr('eventos?id=eq.'+id,{method:'PATCH',body:JSON.stringify(evToRow(v))});
   await wr('evento_disciplina?evento_id=eq.'+id,{method:'DELETE'}); await wr('evento_con?evento_id=eq.'+id,{method:'DELETE'});
   const ds=(v.d||[]).map((n,k)=>({evento_id:id,disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id), cs=(v.con||[]).map(fid=>({evento_id:id,ficha_id:fid}));
   if(ds.length) await wr('evento_disciplina',{method:'POST',body:JSON.stringify(ds)}); if(cs.length) await wr('evento_con',{method:'POST',body:JSON.stringify(cs)});
   await reloadEvs(); }
-const sameKeys=rows=>{ const ks=[...new Set(rows.flatMap(r=>Object.keys(r)))]; return rows.map(r=>{ const o={...r}; ks.forEach(k=>{ if(!(k in o)) o[k]=k==='con_nombres'?[]:null; }); return o; }); }; // Supabase exige las mismas columnas en todas las filas
+const sameKeys=rows=>{ const ks=[...new Set(rows.flatMap(r=>Object.keys(r)))]; return rows.map(r=>{ const o={...r}; ks.forEach(k=>{ if(!(k in o)) o[k]=k==='con_nombres'||k==='familias'?[]:null; }); return o; }); }; // Supabase exige las mismas columnas en todas las filas
 async function saveNew(vs){ const res=await wr('eventos?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(sameKeys(vs.map(evToRow)))});
   const ds=[], cs=[]; res.forEach((r,i)=>{ (vs[i].d||[]).forEach((n,k)=>{ const id=discIdOf(n); if(id) ds.push({evento_id:r.id,disciplina_id:id,orden:k}); }); (vs[i].con||[]).forEach(fid=>cs.push({evento_id:r.id,ficha_id:fid})); });
   if(ds.length) await wr('evento_disciplina',{method:'POST',body:JSON.stringify(ds)}); if(cs.length) await wr('evento_con',{method:'POST',body:JSON.stringify(cs)});
@@ -1920,13 +1920,13 @@ function firstOcc(v){ for(let i=0;i<400;i++){ const d=addD(v.fecha,i); if(occurs
 function evPool(days){ if(!S.cur) return []; const m=new Map(S.cur.items.map(x=>[x.id,x])), out=[];
   EVS.forEach(v=>{ const F=m.get(v.fid); if(!F) return; const P=v.pid?m.get(v.pid):null;
     days.forEach(d=>{ if(!occurs(v,d)) return; const oc=Object.assign({},v,{fecha:d,oid:v.id+'@'+d,cancelado:(v.canc||[]).includes(d)});
-      out.push(Object.assign({},F,{id:oc.oid,fid:F.id,pid:v.pid||null,ev:oc,acts:[v.act],doors:doorsOf([v.act]),d:evDiscs(v,F),fam:(v.d&&v.d.length)||discsOf(F).length?[]:((F.fam||[]).length===1?F.fam:[]),kids:v.peques?['familia']:[],muni:(P&&P.muni)||F.muni,b:(P&&P.b)||F.b,t:v.titulo+' '+(v.desc||'')+' '+(P?P.n:(v.lugar||''))+' '+(v.con||[]).map(id=>(m.get(id)||{}).n||'').join(' ')+' '+(v.conN||[]).join(' '),con:v.con||[],offers:[],feat:false,isNew:false})); }); });
+      out.push(Object.assign({},F,{id:oc.oid,fid:F.id,pid:v.pid||null,ev:oc,acts:[v.act],doors:doorsOf([v.act]),d:evDiscs(v,F),fam:(v.fam||[]).length?v.fam:(v.d&&v.d.length)||v.otra||discsOf(F).length?[]:((F.fam||[]).length===1?F.fam:[]),kids:v.peques?['familia']:[],muni:(P&&P.muni)||F.muni,b:(P&&P.b)||F.b,t:v.titulo+' '+(v.desc||'')+' '+(P?P.n:(v.lugar||''))+' '+(v.con||[]).map(id=>(m.get(id)||{}).n||'').join(' ')+' '+(v.conN||[]).join(' ')+' '+(v.otra||''),con:v.con||[],offers:[],feat:false,isNew:false})); }); });
   return out; }
 function setVista(v){ S.vUser=true; S.vista=v==='agenda'?'agenda':'dir'; if(S.vista==='agenda'){ S.kind='ambos'; S.cede=false; } S.pn=''; render(); }
 // Clases: lo que es de «Aprender» (clases, talleres, cursos). Destacado: solo eventos de un día
 // Lo que hace un evento: lo que marcó al crearlo; si no marcó nada, lo de su ficha solo si es una única disciplina.
 // Así una clase de circo de un espacio que también hace baile no sale al filtrar «Baile».
-function evDiscs(v,F){ if(v.d&&v.d.length) return v.d; const cs=[...new Set([].concat(...(v.con||[]).map(id=>{ const c=byId(id); return c?discsOf(c):[]; })))]; if(cs.length) return cs; const ds=discsOf(F); return ds.length===1?ds:[]; }
+function evDiscs(v,F){ if(v.d&&v.d.length) return v.d; if((v.fam||[]).length||v.otra) return []; const cs=[...new Set([].concat(...(v.con||[]).map(id=>{ const c=byId(id); return c?discsOf(c):[]; })))]; if(cs.length) return cs; const ds=discsOf(F); return ds.length===1?ds:[]; }
 const isClase=v=>!!v&&!!S.acts[v.act]&&S.acts[v.act].p==='clases';
 const isDest=v=>!!v&&!!v.dest&&!v.rep&&!v.cancelado;
 const byT=(a,b)=>(a.ev.fecha+a.ev.hora).localeCompare(b.ev.fecha+b.ev.hora);
@@ -2082,6 +2082,7 @@ function pkGet(el){ return el._sel||[]; }
 function pkInit(el,sel){ el._sel=(sel||[]).slice(); el._q=''; el.innerHTML=`<div class="pk-sel"></div><div class="pk-sug"></div><input class="pk-q" type="search" autocomplete="off" placeholder="${el.dataset.pk==='d'?'Busca: cumbia, techno, impro, cerámica…':'Busca o escribe un nombre'}"><div class="pk-res"></div>`; pkRender(el); }
 function pkCtx(el){ const F=byId($('#eFid').value), don=$('#eDonde').value, box=el.closest('.prow')||$('#eSuelto'), con=box.querySelector('[data-pk="f"]'); return {F,pid:don&&don!=='otro'?don:null,con:con?pkGet(con):[]}; }
 // «Con quién» sin ficha: se guarda como nombre suelto ('n:Nombre' en el selector). Si empieza por @, enlaza a su Instagram
+const isF=v=>String(v).startsWith('f:'), isO=v=>String(v).startsWith('o:'), splitDs=sel=>({d:sel.filter(x=>!isF(x)&&!isO(x)),fam:sel.filter(isF).map(x=>x.slice(2)),otra:(sel.find(isO)||'').slice(2)});
 const isN=v=>String(v).startsWith('n:'), splitCon=sel=>({ids:sel.filter(x=>!isN(x)),names:sel.filter(isN).map(x=>x.slice(2))});
 const nameHTML=n=>/^@[\w.]{2,}$/.test(n)?`<a class="linkbtn org" href="${igUrl(n.slice(1))}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`:esc(n);
 function inviteFicha(name){ const tit=$('#eTit').value.trim(), F=byId($('#eFid').value);
@@ -2089,15 +2090,17 @@ function inviteFicha(name){ const tit=$('#eTit').value.trim(), F=byId($('#eFid')
   if(navigator.share){ navigator.share({text:txt}).catch(()=>{}); return; }
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener'); }
 function pkRender(el){ if(!el.querySelector('.pk-sel')) return; const sel=pkGet(el), k=el.dataset.pk, c=pkCtx(el), q=norm(el._q||'');
-  const lab=v=>k==='d'?(parOf(v)?`<small>${esc(parOf(v))} ›</small>`:'')+esc(v):isN(v)?esc(v.slice(2))+' <small>sin ficha</small>':esc((byId(v)||{}).n||v);
+  const lab=v=>k==='d'?(isF(v)?esc(v.slice(2))+' <small>en general</small>':isO(v)?esc(v.slice(2))+' <small>nueva, la revisamos</small>':(parOf(v)?`<small>${esc(parOf(v))} ›</small>`:'')+esc(v)):isN(v)?esc(v.slice(2))+' <small>sin ficha</small>':esc((byId(v)||{}).n||v);
   el.querySelector('.pk-sel').innerHTML=sel.map(v=>`<button type="button" class="pkc" data-pkdel="${esc(v)}" aria-label="Quitar ${esc(k==='d'?v:isN(v)?v.slice(2):(byId(v)||{}).n||'')}">${lab(v)} ×</button>${isN(v)?`<button type="button" class="pkinv" data-pkinv="${esc(v.slice(2))}" title="Mándale un mensaje para que se haga su ficha">Invitar a la escena</button>`:''}`).join('');
   let sug=[]; if(k==='d'&&c.F){ sug=[...new Set(discsOf(c.F).concat(...c.con.map(id=>byId(id)?discsOf(byId(id)):[])))].filter(d=>!sel.includes(d)).slice(0,10); }
-  el.querySelector('.pk-sug').innerHTML=sug.length?sug.map(v=>`<button type="button" class="pkc" data-pkadd="${esc(v)}">+ ${lab(v)}</button>`).join(''):'';
+  const dsx=k==='d'?splitDs(sel):null, pideFam=k==='d'&&dsx.otra&&!dsx.d.length&&!dsx.fam.length; if(pideFam) sug=FAMS.map(f=>'f:'+f);
+  el.querySelector('.pk-sug').innerHTML=(pideFam?`<span class="pk-none">¿Dentro de qué encaja «${esc(dsx.otra)}»? Elige una familia para que salga al filtrar:</span>`:'')+(sug.length?sug.map(v=>`<button type="button" class="pkc" data-pkadd="${esc(v)}">+ ${isF(v)?esc(v.slice(2)):lab(v)}</button>`).join(''):'');
   let res=[]; if(q.length>=2){
-    if(k==='d') res=Object.keys(S.disc).filter(n=>!sel.includes(n)&&(norm(n).includes(q)||(S.disc[n].sin||[]).some(x=>norm(x).includes(q)))).sort((a,b)=>(norm(a).startsWith(q)?0:1)-(norm(b).startsWith(q)?0:1)||a.length-b.length).slice(0,8);
+    if(k==='d') res=FAMS.filter(f=>norm(f).includes(q)&&!sel.includes('f:'+f)).map(f=>'f:'+f).concat(Object.keys(S.disc).filter(n=>!sel.includes(n)&&(norm(n).includes(q)||(S.disc[n].sin||[]).some(x=>norm(x).includes(q)))).sort((a,b)=>(norm(a).startsWith(q)?0:1)-(norm(b).startsWith(q)?0:1)||a.length-b.length)).slice(0,8);
     else res=S.cur.items.filter(x=>x.id!==(c.F&&c.F.id)&&x.id!==c.pid&&!sel.includes(x.id)&&norm(x.n).includes(q)).sort((a,b)=>(norm(a.n).startsWith(q)?0:1)-(norm(b.n).startsWith(q)?0:1)||a.n.localeCompare(b.n,'es')).slice(0,8).map(x=>x.id); }
-  const raw=(el._q||'').trim(), libre=k==='f'&&raw.length>=2&&!res.some(v=>norm(byId(v).n)===q)&&!sel.includes('n:'+raw)?`<button type="button" class="pkc pknew" data-pkadd="${esc('n:'+raw)}">+ Añadir «${esc(raw)}» <small>sin ficha</small></button>`:'';
-  el.querySelector('.pk-res').innerHTML=q.length<2?'':(res.length?res.map(v=>`<button type="button" class="pkc" data-pkadd="${esc(v)}">+ ${lab(v)}${k==='f'?` <small>· ${esc(FORMATS[byId(v).fmt]||'')}</small>`:''}</button>`).join(''):(k==='d'?'<span class="pk-none">No hay ninguna disciplina con ese nombre.</span>':''))+libre; }
+  const raw=(el._q||'').trim(), libre=k==='f'&&raw.length>=2&&!res.some(v=>norm(byId(v).n)===q)&&!sel.includes('n:'+raw)?`<button type="button" class="pkc pknew" data-pkadd="${esc('n:'+raw)}">+ Añadir «${esc(raw)}» <small>sin ficha</small></button>`
+    :k==='d'&&raw.length>=3&&raw.length<=60&&!res.some(v=>norm(isF(v)?v.slice(2):v)===q)&&!sel.some(isO)?`<button type="button" class="pkc pknew" data-pkadd="${esc('o:'+raw.charAt(0).toUpperCase()+raw.slice(1))}">+ No está: proponer «${esc(raw.charAt(0).toUpperCase()+raw.slice(1))}» <small>la añadimos a la lista</small></button>`:'';
+  el.querySelector('.pk-res').innerHTML=q.length<2?'':(res.length?res.map(v=>`<button type="button" class="pkc" data-pkadd="${esc(v)}">+ ${lab(v)}${k==='f'?` <small>· ${esc(FORMATS[byId(v).fmt]||'')}</small>`:''}</button>`).join(''):(k==='d'&&!libre?'<span class="pk-none">No hay ninguna disciplina con ese nombre.</span>':''))+libre; }
 // Lo que quede escrito en «Con quién» sin pulsar la opción ni Intro también cuenta (antes se perdía)
 function pkCommit(el){ const raw=(el.querySelector('.pk-q')||{}).value; const t=(raw||'').trim(); if(t.length<2) return; const m=S.cur.items.find(x=>norm(x.n)===norm(t)), v=m?m.id:'n:'+t;
   if(!pkGet(el).includes(v)) el._sel=pkGet(el).concat(v); el._q=''; el.querySelector('.pk-q').value=''; pkRender(el); const r=el.closest('.prow'); if(r) syncRow(r); }
@@ -2150,7 +2153,7 @@ function openEvAdd(v){ if(!S.cur||!S.cur.items.length){ toast('Elige una ciudad 
     $('#eTit').value=v.titulo; $('#eAct').value=v.act; hmSet($('#eIni'),v.hora); hmSet($('#eFin'),v.fin||'');
     if(v.rep){ $('#eRep').value=v.rep.tipo; $('#eDia').value=v.rep.desde; $('#eHasta').value=v.rep.auto?'':v.rep.hasta; document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=(v.rep.dias||[]).includes(+x.value)); if(v.rep.tipo==='mensual') document.querySelector(`input[name="eMes"][value="${v.rep.modo||'dia'}"]`).checked=true; }
     else { $('#eRep').value=''; $('#eDia').value=v.fecha; }
-    $('#eDia').min=''; pkInit($('#eDs'),v.d||[]); pkInit($('#eCon'),[...(v.con||[]),...(v.conN||[]).map(n=>'n:'+n)]);
+    $('#eDia').min=''; pkInit($('#eDs'),[...(v.d||[]),...(v.fam||[]).map(f=>'f:'+f),...(v.otra?['o:'+v.otra]:[])]); pkInit($('#eCon'),[...(v.con||[]),...(v.conN||[]).map(n=>'n:'+n)]);
     $('#eNiv').value=v.nivel||''; $('#ePru').checked=!!v.prueba; $('#eFull').checked=!!v.completo; $('#eDest').checked=!!v.dest; $('#ePeq').checked=!!v.peques;
     $('#eGratis').setAttribute('aria-pressed',String(!!v.gratis)); $('#ePre').value=v.precio||''; $('#eDes').value=v.desc||''; $('#eUrl').value=v.url||''; }
   syncRep(); syncClase(); setModo('suelto'); EDIRTY=false; if(v) $('#eDraft').hidden=true; else offerDraft();
@@ -2195,10 +2198,10 @@ function rowEv(o,base){ const hasta=$('#pHasta').value||finCurso(HOY);
   if(!o.tit) return 'Falta el título.'; if(!o.ini) return 'Falta la hora.'; if(!finOk(o.ini,o.fin)) return 'La hora de fin no puede ser la misma que la de inicio.';
   if(!o.sem&&(!o.dia||o.dia<HOY)) return 'Elige un día de hoy en adelante.'; if(o.sem&&!o.dias.length) return 'Marca qué días de la semana.';
   if(o.sem&&hasta<=HOY) return '«Hasta» tiene que ser después de hoy.';
-  const F=base.F, cn=splitCon(o.con); if(!o.d.length&&!cn.ids.length&&discsOf(F).length!==1) return 'Marca de qué va (o con quién tenga ficha): si no, no sale al filtrar por disciplina.';
+  const F=base.F, cn=splitCon(o.con), sd=splitDs(o.d); if(sd.otra&&!sd.d.length&&!sd.fam.length) return `Elige también en qué familia encaja «${sd.otra}».`; if(!sd.d.length&&!sd.fam.length&&!cn.ids.length&&discsOf(F).length!==1) return 'Marca de qué va (una disciplina, o al menos la familia).';
   const rep=o.sem?{tipo:'semanal',dias:o.dias,modo:'',desde:HOY,hasta,auto:false}:null;
   const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fid:F.id,pid:base.pid,lugar:base.lugar,fecha:o.sem?HOY:o.dia,hora:o.ini,fin:o.fin||'',titulo:o.tit,act:o.act,precio:o.g?'':(o.pre||(o.pre?'':$('#pPre').value.trim())),gratis:o.g||(!o.pre&&$('#pGratis').getAttribute('aria-pressed')==='true'),peques:false,desc:'',url:'',demo:false,rep,canc:[]};
-  if(o.d.length) v.d=o.d; v.con=cn.ids; v.conN=cn.names; if(isClase(v)) v.nivel=o.niv;
+  v.d=sd.d; v.fam=sd.fam; v.otra=sd.otra; v.con=cn.ids; v.conN=cn.names; if(isClase(v)) v.nivel=o.niv;
   if(rep&&firstOcc(v)>rep.hasta) return 'Con esos días no cae ninguna fecha antes del fin.'; return v; }
 // ¿Se repite?: días de la semana, o qué día de cada mes; «Hasta» opcional
 function syncRep(){ const t=$('#eRep').value, d=$('#eDia').value||HOY, sem=t==='semanal'||t==='quincenal';
@@ -2221,6 +2224,8 @@ function draftData(){ const g=i=>$('#'+i).value, pr=el=>el.getAttribute('aria-pr
     s:{tit:g('eTit'),rep:g('eRep'),dia:g('eDia'),ini:g('eIni'),fin:g('eFin'),dias:[...document.querySelectorAll('#eDiasF input:checked')].map(x=>+x.value),mes:(document.querySelector('input[name="eMes"]:checked')||{}).value||'dia',hasta:g('eHasta'),act:g('eAct'),d:pkGet($('#eDs')),con:pkGet($('#eCon')),niv:g('eNiv'),pru:$('#ePru').checked,full:$('#eFull').checked,gratis:pr($('#eGratis')),pre:g('ePre'),peq:$('#ePeq').checked,dest:$('#eDest').checked,des:g('eDes'),url:g('eUrl')},
     p:{pre:g('pPre'),gratis:pr($('#pGratis')),hasta:g('pHasta'),rows:[...document.querySelectorAll('#pRows .prow')].map(readRow)}}; }
 function saveDraft(){ if(EEDIT||!dlgEvAdd.open) return; try{ localStorage.setItem(DRK,JSON.stringify(draftData())); }catch(e){} }
+// también al cambiar de app o cerrar la pestaña, sin esperar
+window.addEventListener('pagehide',()=>{ if(dlgEvAdd.open&&EDIRTY) saveDraft(); }); document.addEventListener('visibilitychange',()=>{ if(document.hidden&&dlgEvAdd.open&&EDIRTY) saveDraft(); });
 function clearDraft(){ clearTimeout(DRT); try{ localStorage.removeItem(DRK); }catch(e){} }
 function getDraft(){ try{ const d=JSON.parse(localStorage.getItem(DRK)||'null'); if(!d||Date.now()-d.t>14*864e5||d.city!==S.city) return null; const s=d.s||{}, rows=(d.p&&d.p.rows||[]).filter(r=>r.tit); return (s.tit||rows.length)?d:null; }catch(e){ return null; } }
 function offerDraft(){ const d=getDraft(), box=$('#eDraft'); if(!d){ box.hidden=true; return; } const F=byId(d.fid), n=(d.p.rows||[]).filter(r=>r.tit).length;
@@ -2251,7 +2256,9 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
     if(hasta&&hasta>addD(dia,366)) return err('Como mucho, un año seguido. Para más, se renueva.');
     rep={tipo,dias:tipo==='mensual'?[]:dias,modo:tipo==='mensual'?document.querySelector('input[name="eMes"]:checked').value:'',desde:dia,hasta:hasta||addD(dia,91),auto:!hasta}; }
   const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fid:$('#eFid').value,pid:don==='otro'?null:don,lugar:don==='otro'?otro:'',fecha:dia,hora:ini,fin:fin||'',titulo:tit,act:$('#eAct').value,precio:$('#ePre').value.trim(),gratis:$('#eGratis').getAttribute('aria-pressed')==='true',peques:$('#ePeq').checked,desc:$('#eDes').value.trim(),url,demo:false,rep,canc:[]};
-  const cn=splitCon(con), ds=pkGet($('#eDs')); if(ds.length) v.d=ds.slice(); else if(!cn.ids.length&&discsOf(byId(v.fid)).length!==1) return err('Marca de qué va (o con quién tenga ficha): si no, no sale al filtrar por disciplina.'); v.con=cn.ids; v.conN=cn.names;
+  const cn=splitCon(con), sd=splitDs(pkGet($('#eDs'))); v.d=sd.d; v.fam=sd.fam; v.otra=sd.otra;
+  if(sd.otra&&!sd.d.length&&!sd.fam.length) return err(`Elige también en qué familia encaja «${sd.otra}» (Música, Cuerpo y mente…): así sale al filtrar mientras la añadimos.`);
+  if(!sd.d.length&&!sd.fam.length&&!cn.ids.length&&discsOf(byId(v.fid)).length!==1) return err('Marca de qué va (una disciplina, o al menos la familia): si no, no sale al filtrar.'); v.con=cn.ids; v.conN=cn.names;
   if(isClase(v)){ v.nivel=$('#eNiv').value; v.prueba=$('#ePru').checked; v.completo=$('#eFull').checked; } else if(!rep&&$('#eDest').checked) v.dest=true;
   const f1=firstOcc(v); if(rep&&f1>rep.hasta) return err('Con esos días no cae ninguna fecha antes del fin. Revisa los días o las fechas.');
   // ¿Ya lo ha publicado otro? (mismo sitio, mismo día, hora parecida): en vez de duplicar, se suma
@@ -2281,7 +2288,7 @@ function submitProg(err){ const F=byId($('#eFid').value), don=$('#eDonde').value
   const out=[], bad=[]; rows.forEach((r,i)=>{ const v=rowEv(readRow(r),base); r.classList.toggle('bad',typeof v==='string'); if(typeof v==='string') bad.push(`Fila ${i+1}: ${v}`); else out.push(v); });
   if(bad.length){ rows.forEach(r=>r.classList.toggle('open',r.classList.contains('bad'))); return err(bad.join(' · ')); }
   PREV=out; const conN=id=>(byId(id)||{}).n||'';
-  $('#pRev').innerHTML=`<h3>Así saldrá en la agenda</h3><p class="hint">${esc(base.pid?'En '+byId(base.pid).n:base.lugar)} · organiza ${esc(F.n)}</p>`+out.slice().sort((a,b)=>(a.rep?1:0)-(b.rep?1:0)||(firstOcc(a)+a.hora).localeCompare(firstOcc(b)+b.hora)).map(v=>`<div class="prev"><b>${esc(v.rep?repTxt(v.rep):diaCorto(v.fecha))} · ${esc(v.hora)} · ${esc(v.titulo)}</b><span>${[actName(v.act),v.nivel?NIVEL[v.nivel]:'',evDiscs(v,F).join(', ')||'sin disciplina concreta',(v.con||[]).length||(v.conN||[]).length?'con '+[...(v.con||[]).map(conN),...(v.conN||[])].join(', '):'',precioTxt(v),v.rep?'hasta el '+fechaCorta(v.rep.hasta):''].filter(Boolean).map(esc).join(' · ')}</span></div>`).join('');
+  $('#pRev').innerHTML=`<h3>Así saldrá en la agenda</h3><p class="hint">${esc(base.pid?'En '+byId(base.pid).n:base.lugar)} · organiza ${esc(F.n)}</p>`+out.slice().sort((a,b)=>(a.rep?1:0)-(b.rep?1:0)||(firstOcc(a)+a.hora).localeCompare(firstOcc(b)+b.hora)).map(v=>`<div class="prev"><b>${esc(v.rep?repTxt(v.rep):diaCorto(v.fecha))} · ${esc(v.hora)} · ${esc(v.titulo)}</b><span>${[actName(v.act),v.nivel?NIVEL[v.nivel]:'',[...evDiscs(v,F),...(v.fam||[]),...(v.otra?[v.otra+' (nueva)']:[])].join(', ')||'sin disciplina concreta',(v.con||[]).length||(v.conN||[]).length?'con '+[...(v.con||[]).map(conN),...(v.conN||[])].join(', '):'',precioTxt(v),v.rep?'hasta el '+fechaCorta(v.rep.hasta):''].filter(Boolean).map(esc).join(' · ')}</span></div>`).join('');
   syncProg(); dlgEvAdd.scrollTop=0; }
 // Clics y cambios dentro del formulario
 dlgEvAdd.addEventListener('click',e=>{ const t=e.target;
