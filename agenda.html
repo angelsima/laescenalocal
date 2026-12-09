@@ -967,6 +967,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 <dialog id="dlgEvAdd">
   <form class="dlg" id="evForm" novalidate>
     <h2 id="eTitle">Añadir a la agenda</h2>
+    <div id="eDraft" class="edup" hidden></div>
     <p class="lead" id="eLead">Se guarda en la agenda real y sale al momento. Más adelante, cada proyecto lo hará desde su propio acceso.</p>
     <div class="vsw" id="eModo" role="group" aria-label="Qué vas a añadir"><button type="button" data-emodo="suelto" aria-pressed="true">Evento suelto</button><button type="button" data-emodo="prog" aria-pressed="false">Programación</button></div>
     <p class="hint" id="eModoH"></p>
@@ -2136,7 +2137,8 @@ function openEvAdd(v){ if(!S.cur||!S.cur.items.length){ toast('Elige una ciudad 
     $('#eDia').min=''; pkInit($('#eDs'),v.d||[]); pkInit($('#eCon'),v.con||[]);
     $('#eNiv').value=v.nivel||''; $('#ePru').checked=!!v.prueba; $('#eFull').checked=!!v.completo; $('#eDest').checked=!!v.dest; $('#ePeq').checked=!!v.peques;
     $('#eGratis').setAttribute('aria-pressed',String(!!v.gratis)); $('#ePre').value=v.precio||''; $('#eDes').value=v.desc||''; $('#eUrl').value=v.url||''; }
-  syncRep(); syncClase(); setModo('suelto'); if(dlgEvAdd.showModal) dlgEvAdd.showModal(); else dlgEvAdd.setAttribute('open',''); dlgEvAdd.scrollTop=0; if(!v) $('#eTit').focus(); }
+  syncRep(); syncClase(); setModo('suelto'); EDIRTY=false; if(v) $('#eDraft').hidden=true; else offerDraft();
+  if(dlgEvAdd.showModal) dlgEvAdd.showModal(); else dlgEvAdd.setAttribute('open',''); dlgEvAdd.scrollTop=0; if(!v&&$('#eDraft').hidden) $('#eTit').focus(); }
 // Evento suelto / Programación (salas, academias y espacios: abren el formulario una vez y meten todo en filas)
 let EMODO='suelto', PREV=false, EDUP=null;
 function setModo(m){ EMODO=m; PREV=false; document.querySelectorAll('[data-emodo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.emodo===m)));
@@ -2190,8 +2192,34 @@ function syncRep(){ const t=$('#eRep').value, d=$('#eDia').value||HOY, sem=t==='
   $('#eHasta').min=d; $('#eHasta').max=addD(d,366); }
 $('#eRep').addEventListener('change',()=>{ syncRep(); syncClase(); }); $('#eDia').addEventListener('change',()=>{ if(['semanal','quincenal'].includes($('#eRep').value)&&document.querySelectorAll('#eDiasF input:checked').length<=1){ document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=false); } syncRep(); });
 $('#eFid').addEventListener('change',fillDonde); $('#eDonde').addEventListener('change',syncOtro);
-$('#eCancel').addEventListener('click',()=>dlgEvAdd.close());
-dlgEvAdd.addEventListener('click',e=>{ if(e.target===dlgEvAdd) dlgEvAdd.close(); });
+$('#eCancel').addEventListener('click',()=>askClose());
+// Escape o el botón «atrás» del móvil: tampoco cierra sin preguntar
+dlgEvAdd.addEventListener('cancel',e=>{ e.preventDefault(); askClose(); });
+let EDIRTY=false, DRT=null;
+function askClose(){ if(EDIRTY&&!confirm(EEDIT?'¿Salir sin guardar los cambios?':'¿Descartar lo que has escrito? Si sales, se pierde.')) return; if(!EEDIT) clearDraft(); EDIRTY=false; dlgEvAdd.close(); }
+// Borrador: lo que se va escribiendo se guarda en este navegador; si el formulario se cierra o se recarga la página, se recupera
+const DRK='les-borrador-agenda';
+function markDirty(){ EDIRTY=true; if(EEDIT) return; clearTimeout(DRT); DRT=setTimeout(saveDraft,400); }
+function draftData(){ const g=i=>$('#'+i).value, pr=el=>el.getAttribute('aria-pressed')==='true';
+  return {t:Date.now(),city:S.city,modo:EMODO,fid:g('eFid'),donde:g('eDonde'),otro:g('eOtro'),q:g('eDondeQ'),
+    s:{tit:g('eTit'),rep:g('eRep'),dia:g('eDia'),ini:g('eIni'),fin:g('eFin'),dias:[...document.querySelectorAll('#eDiasF input:checked')].map(x=>+x.value),mes:(document.querySelector('input[name="eMes"]:checked')||{}).value||'dia',hasta:g('eHasta'),act:g('eAct'),d:pkGet($('#eDs')),con:pkGet($('#eCon')),niv:g('eNiv'),pru:$('#ePru').checked,full:$('#eFull').checked,gratis:pr($('#eGratis')),pre:g('ePre'),peq:$('#ePeq').checked,dest:$('#eDest').checked,des:g('eDes'),url:g('eUrl')},
+    p:{pre:g('pPre'),gratis:pr($('#pGratis')),hasta:g('pHasta'),rows:[...document.querySelectorAll('#pRows .prow')].map(readRow)}}; }
+function saveDraft(){ if(EEDIT||!dlgEvAdd.open) return; try{ localStorage.setItem(DRK,JSON.stringify(draftData())); }catch(e){} }
+function clearDraft(){ clearTimeout(DRT); try{ localStorage.removeItem(DRK); }catch(e){} }
+function getDraft(){ try{ const d=JSON.parse(localStorage.getItem(DRK)||'null'); if(!d||Date.now()-d.t>14*864e5||d.city!==S.city) return null; const s=d.s||{}, rows=(d.p&&d.p.rows||[]).filter(r=>r.tit); return (s.tit||rows.length)?d:null; }catch(e){ return null; } }
+function offerDraft(){ const d=getDraft(), box=$('#eDraft'); if(!d){ box.hidden=true; return; } const F=byId(d.fid), n=(d.p.rows||[]).filter(r=>r.tit).length;
+  const que=d.modo==='prog'&&n?`${n} ${n===1?'fila':'filas'} de programación`:`«${esc(d.s.tit)}»`;
+  box.innerHTML=`<p><b>Tienes algo sin publicar:</b> ${que}${F?' de '+esc(F.n):''}, del ${esc(fechaCorta(new Date(d.t).toISOString().slice(0,10)))}.</p><div class="acts"><button type="button" class="cta" data-drok="1">Seguir con eso</button><button type="button" class="ghost" data-drno="1">Empezar de cero</button></div>`; box.hidden=false; }
+function restoreDraft(d){ const s=d.s, p=d.p;
+  if(byId(d.fid)) $('#eFid').value=d.fid; fillDonde(); if(d.donde&&d.donde!=='otro'&&byId(d.donde)) dndSet(d.donde); else dndSet(null,d.otro||d.q||'');
+  $('#eTit').value=s.tit||''; $('#eRep').value=s.rep||''; $('#eDia').value=s.dia||HOY; hmSet($('#eIni'),s.ini||'20:00'); hmSet($('#eFin'),s.fin||'');
+  document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=(s.dias||[]).includes(+x.value)); const m=document.querySelector(`input[name="eMes"][value="${s.mes||'dia'}"]`); if(m) m.checked=true;
+  $('#eHasta').value=s.hasta||''; if(s.act) $('#eAct').value=s.act; pkInit($('#eDs'),s.d||[]); pkInit($('#eCon'),s.con||[]);
+  $('#eNiv').value=s.niv||''; $('#ePru').checked=!!s.pru; $('#eFull').checked=!!s.full; $('#eGratis').setAttribute('aria-pressed',String(!!s.gratis)); $('#ePre').value=s.pre||''; $('#ePeq').checked=!!s.peq; $('#eDest').checked=!!s.dest; $('#eDes').value=s.des||''; $('#eUrl').value=s.url||'';
+  $('#pPre').value=p.pre||''; $('#pGratis').setAttribute('aria-pressed',String(!!p.gratis)); if(p.hasta) $('#pHasta').value=p.hasta;
+  $('#pRows').innerHTML=''; (p.rows||[]).forEach(o=>{ addRow(); const rs=document.querySelectorAll('#pRows .prow'); fillRow(rs[rs.length-1],o); });
+  syncRep(); syncClase(); setModo(d.modo==='prog'?'prog':'suelto'); document.querySelectorAll('#pRows .prow').forEach((r,i,a)=>r.classList.toggle('open',i===a.length-1)); EDIRTY=true; }
+// No se cierra al pulsar fuera: se perdía lo escrito sin querer. Solo con «Cancelar» (y pregunta si hay algo escrito)
 $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
   const err=m=>{ $('#eErr').textContent=m; $('#eErr').hidden=false; }; $('#eErr').hidden=true;
   if(EMODO==='prog') return submitProg(err);
@@ -2213,7 +2241,7 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
   if(!rep&&!EEDIT&&EDUP!=='no'){ const m=dupOf(v); if(m){ showDup(m,v); return; } }
   EDUP=null; $('#eGo').disabled=true;
   if(EEDIT){ v.canc=EEDIT.canc||[]; v.completo=isClase(v)&&$('#eFull').checked; }
-  (EEDIT?evSaveEdit(EEDIT.id,v):saveNew([v])).then(()=>{ const was=!!EEDIT; EEDIT=null; dlgEvAdd.close(); S.vista='agenda'; S.vUser=true; S.rango='dia'; S.day=f1; render(); toList();
+  (EEDIT?evSaveEdit(EEDIT.id,v):saveNew([v])).then(()=>{ const was=!!EEDIT; if(!was) clearDraft(); EEDIT=null; EDIRTY=false; dlgEvAdd.close(); S.vista='agenda'; S.vUser=true; S.rango='dia'; S.day=f1; render(); toList();
     toast(was?'Cambios guardados.':rep?'Publicado: '+repTxt(rep,true).replace(/^./,c=>c.toLowerCase())+'.':'Publicado: lo ves en la agenda del '+fechaLarga(dia)+'.'); }).catch(ex=>err('No se pudo guardar: '+ex.message)).finally(()=>{ $('#eGo').disabled=false; }); });
 // Duplicados: mismo espacio (o mismo sitio escrito), mismo día y menos de hora y media de diferencia, publicado por otro
 const mins=h=>{ const [a,b]=String(h||'0:0').split(':'); return +a*60+(+b||0); };
@@ -2231,7 +2259,7 @@ async function joinEv(m,fid,d){ if(m.fid===fid||m.pid===fid||(m.con||[]).include
 function submitProg(err){ const F=byId($('#eFid').value), don=$('#eDonde').value, otro=$('#eOtro').value.trim(); if(!don) return err('Escribe o elige dónde es.');
   const base={F,pid:don==='otro'?null:don,lugar:don==='otro'?otro:''};
   if(PREV){ const n=PREV.length, f1=PREV.map(firstOcc).sort()[0]; $('#eGo').disabled=true;
-    saveNew(PREV).then(()=>{ PREV=false; dlgEvAdd.close(); S.vista='agenda'; S.vUser=true; S.rango='dia'; S.day=f1; render(); toList(); toast(`Publicadas ${n} ${n===1?'cosa':'cosas'} de ${F.n}.`); }).catch(ex=>err('No se pudo guardar: '+ex.message)).finally(()=>{ $('#eGo').disabled=false; }); return; }
+    saveNew(PREV).then(()=>{ PREV=false; clearDraft(); EDIRTY=false; dlgEvAdd.close(); S.vista='agenda'; S.vUser=true; S.rango='dia'; S.day=f1; render(); toList(); toast(`Publicadas ${n} ${n===1?'cosa':'cosas'} de ${F.n}.`); }).catch(ex=>err('No se pudo guardar: '+ex.message)).finally(()=>{ $('#eGo').disabled=false; }); return; }
   const rows=[...document.querySelectorAll('#pRows .prow')]; if(!rows.length) return err('Añade al menos una fila.');
   const out=[], bad=[]; rows.forEach((r,i)=>{ const v=rowEv(readRow(r),base); r.classList.toggle('bad',typeof v==='string'); if(typeof v==='string') bad.push(`Fila ${i+1}: ${v}`); else out.push(v); });
   if(bad.length){ rows.forEach(r=>r.classList.toggle('open',r.classList.contains('bad'))); return err(bad.join(' · ')); }
@@ -2240,6 +2268,8 @@ function submitProg(err){ const F=byId($('#eFid').value), don=$('#eDonde').value
   syncProg(); dlgEvAdd.scrollTop=0; }
 // Clics y cambios dentro del formulario
 dlgEvAdd.addEventListener('click',e=>{ const t=e.target;
+  if(t.closest('[data-drok]')){ const d=getDraft(); $('#eDraft').hidden=true; if(d) restoreDraft(d); return; }
+  if(t.closest('[data-drno]')){ clearDraft(); $('#eDraft').hidden=true; return; }
   const md=t.closest('[data-emodo]'); if(md){ setModo(md.dataset.emodo); return; }
   const pk=t.closest('.pk'); if(pk){ const a=t.closest('[data-pkadd]'), d=t.closest('[data-pkdel]');
     if(a){ pk._sel=pkGet(pk).concat(a.dataset.pkadd); pk._q=''; pkRender(pk); pk.querySelector('.pk-q').value=''; if(pk.dataset.pk==='f') pkSugAll(); const r=pk.closest('.prow'); if(r) syncRow(r); return; }
@@ -2252,8 +2282,11 @@ dlgEvAdd.addEventListener('click',e=>{ const t=e.target;
   if(t.closest('#pAdd')){ addRow(); return; }
   if(t.closest('#pBack')){ PREV=false; syncProg(); return; }
   if(t.closest('[data-dupno]')){ EDUP='no'; $('#eDup').hidden=true; $('#evForm').requestSubmit(); return; }
-  if(t.closest('[data-dupyes]')&&EDUP&&EDUP.m){ const {m,v}=EDUP, f=v.fecha; joinEv(m,v.fid,v.d).then(ok=>{ EDUP=null; dlgEvAdd.close(); S.vista='agenda'; S.vUser=true; S.rango='dia'; S.day=f; render(); toList();
+  if(t.closest('[data-dupyes]')&&EDUP&&EDUP.m){ const {m,v}=EDUP, f=v.fecha; joinEv(m,v.fid,v.d).then(ok=>{ EDUP=null; clearDraft(); EDIRTY=false; dlgEvAdd.close(); S.vista='agenda'; S.vUser=true; S.rango='dia'; S.day=f; render(); toList();
     toast(ok?'Hecho: ahora sale como «con '+(byId(v.fid)||{}).n+'» en el mismo evento, y también en tu ficha.':'No se ha creado otra vez: ya salía en tu ficha.'); }).catch(ex=>{ $('#eErr').textContent='No se pudo: '+ex.message; $('#eErr').hidden=false; }); return; } });
+dlgEvAdd.addEventListener('input',markDirty);
+dlgEvAdd.addEventListener('change',markDirty);
+dlgEvAdd.addEventListener('click',e=>{ if(e.target.closest('button')&&!e.target.closest('[data-drok],[data-drno],#eCancel')) markDirty(); });
 dlgEvAdd.addEventListener('input',e=>{ const q=e.target.closest('.pk-q'); if(q){ const pk=q.closest('.pk'); pk._q=q.value; pkRender(pk); return; }
   const r=e.target.closest('.prow'); if(r){ if(e.target.classList.contains('pAct')) r._act=true; syncRow(r); } });
 dlgEvAdd.addEventListener('change',e=>{ const r=e.target.closest('.prow'); if(r){ if(e.target.classList.contains('pAct')) r._act=true; syncRow(r); } if(e.target.id==='eDonde'||e.target.id==='eFid') pkSugAll(); });
