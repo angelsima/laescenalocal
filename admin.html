@@ -1099,8 +1099,9 @@ $('#agFile').addEventListener('change',async()=>{ const f=$('#agFile').files[0];
   if(!confirm(`Importar ${ok.length} ${ok.length===1?'evento':'eventos'} a la agenda real?${ya.length?`\n${ya.length} ya estaban y se saltan.`:''}${sinFicha.length?`\n${sinFicha.length} se saltan porque su ficha no existe: ${sinFicha.slice(0,5).join(', ')}`:''}`)) return;
   try{ await insertMany(ok); toast(`Importados ${ok.length}.`); await loadEvs(); AGV='prox'; render(); }catch(err){ toast('No se pudo importar: '+err.message); }
 });
+const sameKeys=rows=>{ const ks=[...new Set(rows.flatMap(r=>Object.keys(r)))]; return rows.map(r=>{ const o={...r}; ks.forEach(k=>{ if(!(k in o)) o[k]=k==='con_nombres'?[]:null; }); return o; }); }; // Supabase exige las mismas columnas en todas las filas
 async function insertMany(vs){
-  const res=await rest('eventos?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(vs.map(toRow))});
+  const res=await rest('eventos?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(sameKeys(vs.map(toRow)))});
   const ds=[], cs=[]; res.forEach((r,i)=>{ (vs[i].d||[]).forEach((n,k)=>{ const id=discId(n); if(id) ds.push({evento_id:r.id,disciplina_id:id,orden:k}); }); (vs[i].con||[]).forEach(fid=>cs.push({evento_id:r.id,ficha_id:fid})); });
   if(ds.length) await rest('evento_disciplina',{method:'POST',headers:MIN,body:JSON.stringify(ds)});
   if(cs.length) await rest('evento_con',{method:'POST',headers:MIN,body:JSON.stringify(cs)});
