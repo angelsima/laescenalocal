@@ -189,7 +189,8 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 .agi .bd.warn{background:var(--amarillo);color:var(--amarillo-ink)}
 .agi .bd.ds{background:var(--acento);color:var(--acento-ink)}
 .agi .acts{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.agi .acts div{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.agi .acts div{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.agln{padding:5px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);max-width:220px;font-size:13px}
 .agblk{display:flex;flex-direction:column;gap:12px;min-width:0}
 .ag3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .ag3>*{min-width:0}.ag3 input{width:100%}
@@ -1041,7 +1042,7 @@ window.renderAgenda=function(){
 // Quien sale en «Con quién» sin tener ficha: candidatos a ficha que ya están haciendo cosas en la escena
 function renderSin(bar,evs,cid){ const m=new Map(); evs.filter(v=>!cid||String(v.ciudad)===String(cid)).forEach(v=>v.conN.forEach(n=>{ const k=nrm(n); if(!m.has(k)) m.set(k,{n,evs:[]}); m.get(k).evs.push(v); }));
   const L=[...m.values()].sort((a,b)=>b.evs.length-a.evs.length||a.n.localeCompare(b.n,'es'));
-  $('#list').innerHTML=bar+'<p class="hint" style="margin:0 0 8px">Nombres puestos en «Con quién» que todavía no tienen ficha. Si le creas la ficha, edita sus eventos y cámbialo por la ficha.</p>'+(L.length?L.map(x=>`<article class="item agi" data-agsin="${esc(x.n)}" data-agcity="${esc(x.evs[0].ciudad||'')}"><div class="main"><b>${esc(x.n)}</b><small>${x.evs.length} ${x.evs.length===1?'evento':'eventos'}: ${esc(x.evs.slice(0,3).map(v=>v.titulo+' ('+fname(v.fid)+')').join(' · '))}${x.evs.length>3?'…':''}</small></div><div class="acts"><div><button type="button" class="ghost" data-agnf="1">Crear ficha</button></div>${/^@/.test(x.n)?`<div><a class="linkbtn" href="https://www.instagram.com/${encodeURIComponent(x.n.slice(1))}/" target="_blank" rel="noopener">Ver su Instagram</a></div>`:''}</div></article>`).join(''):'<div class="empty">Nadie sin ficha en los eventos.</div>'); }
+  $('#list').innerHTML=bar+'<p class="hint" style="margin:0 0 8px">Nombres puestos en «Con quién» que todavía no tienen ficha. En cuanto haya una ficha aprobada en esa ciudad con el mismo nombre o su @instagram (la crees tú o venga de su propuesta), sus eventos se enlazan solos. Si el nombre no coincide, enlázalo a mano.</p>'+(L.length?L.map(x=>`<article class="item agi" data-agsin="${esc(x.n)}" data-agcity="${esc(x.evs[0].ciudad||'')}"><div class="main"><b>${esc(x.n)}</b><small>${x.evs.length} ${x.evs.length===1?'evento':'eventos'}: ${esc(x.evs.slice(0,3).map(v=>v.titulo+' ('+fname(v.fid)+')').join(' · '))}${x.evs.length>3?'…':''}</small></div><div class="acts"><div><button type="button" class="ghost" data-agnf="1">Crear ficha</button></div><div><select class="agln" aria-label="Ficha con la que enlazar"><option value="">Ya tiene ficha: elegir…</option>${DB.fichas.filter(f=>f.aprobada&&(!x.evs[0].ciudad||inCity(f,x.evs[0].ciudad))).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(f=>`<option value="${esc(f.id)}">${esc(f.nombre)}</option>`).join('')}</select><button type="button" class="linkbtn" data-aglink="1">Enlazar</button></div>${/^@/.test(x.n)?`<div><a class="linkbtn" href="https://www.instagram.com/${encodeURIComponent(x.n.slice(1))}/" target="_blank" rel="noopener">Ver su Instagram</a></div>`:''}</div></article>`).join(''):'<div class="empty">Nadie sin ficha en los eventos.</div>'); }
 function item(v){ const nx=nextOcc(v,HOY), cn=v.canc.filter(d=>d>=HOY).length;
   const when=v.rep?`${repTxt(v.rep)} · ${v.hora}${v.fin?'–'+v.fin:''} · hasta el ${fechaCorta(v.rep.hasta)}${v.rep.hasta.slice(0,4)!==HOY.slice(0,4)?' de '+v.rep.hasta.slice(0,4):''}`:`${diaCorto(v.fecha)} · ${v.hora}${v.fin?'–'+v.fin:''}`;
   const donde=v.pid?fname(v.pid):v.lugar, con=v.con.map(fname).filter(Boolean).concat(v.conN||[]);
@@ -1055,6 +1056,10 @@ $('#list').addEventListener('click',async e=>{ if(TAB!=='agenda') return; const 
   const sv=t.closest('[data-agv]'); if(sv){ AGV=sv.dataset.agv; render(); return; }
   if(t.closest('[data-agnew]')){ openAg(); return; }
   if(t.closest('[data-agimp]')){ $('#agFile').value=''; $('#agFile').click(); return; }
+  const lk=t.closest('[data-aglink]'); if(lk){ const it=lk.closest('[data-agsin]'), n=it.dataset.agsin, fid=it.querySelector('.agln').value; if(!fid){ toast('Elige la ficha.'); return; }
+    try{ const evs=DB.evs.filter(v=>(v.conN||[]).some(x=>nrm(x)===nrm(n)));
+      for(const v of evs){ if(v.fid!==fid&&!v.con.includes(fid)) await rest('evento_con',{method:'POST',headers:MIN,body:JSON.stringify({evento_id:v.id,ficha_id:fid})}); await rest('eventos?id=eq.'+v.id,{method:'PATCH',headers:MIN,body:JSON.stringify({con_nombres:v.conN.filter(x=>nrm(x)!==nrm(n))})}); }
+      toast(`Enlazado con ${fname(fid)} en ${evs.length} ${evs.length===1?'evento':'eventos'}.`); await loadEvs(); render(); }catch(err){ toast('No se pudo: '+err.message); } return; }
   const nf=t.closest('[data-agnf]'); if(nf){ const it=nf.closest('[data-agsin]'), n=it.dataset.agsin; openEd(null); if(/^@/.test(n)) $('#eIg').value=n.slice(1); else $('#eName').value=n; if(it.dataset.agcity) $('#eCity').value=it.dataset.agcity; return; }
   const it=t.closest('[data-agid]'); if(!it) return; const v=DB.evs.find(x=>x.id===it.dataset.agid); if(!v) return;
   try{
