@@ -719,7 +719,13 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .ev2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .dlg input[type=date],.dlg input[type=time],.ev2 select,.ev2 input{width:100%}
 .ev2>*{min-width:0}
-#eErr{color:var(--danger);font-size:13px}
+#eErr,#vErr{color:var(--danger);font-size:13px}
+.vlist{display:grid;gap:6px}.vlist:empty{display:none}
+.vit{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;background:var(--bg)}
+.vit button{border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px}
+.vpres{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.vpres .ghost{padding:5px 11px;font-size:13px}
+.ev-vac{margin:0;font-size:13.5px;color:var(--ink);background:var(--soft);border-radius:8px;padding:6px 10px}
+.fs-ag .ev-vac{margin-bottom:6px}
 .edias{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
 .dchk{flex-direction:row;cursor:pointer}
 .dchk input{position:absolute;opacity:0;width:1px;height:1px}
@@ -965,6 +971,18 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 
 <dialog id="dlgEv" class="fsheet" aria-labelledby="evName">
   <div class="fs-in"><button type="button" class="fs-x" id="evClose" aria-label="Cerrar">×</button><div id="evBody"></div></div>
+</dialog>
+<dialog id="dlgVac">
+  <form class="dlg" id="vacForm" novalidate>
+    <h2>Vacaciones y cierres</h2>
+    <label for="vFid">De quién<select id="vFid"></select></label>
+    <p class="hint">Esos días no salen sus clases ni sus citas fijas (las suyas y las que se hacen en su espacio). Los eventos sueltos sí salen: si alguien crea uno en esas fechas, es que se hace.</p>
+    <div id="vList" class="vlist"></div>
+    <div class="vpres"><span class="hint">Atajos:</span><button type="button" class="ghost" data-vpre="navidad">Navidad</button><button type="button" class="ghost" data-vpre="ssanta">Semana Santa</button><button type="button" class="ghost" data-vpre="verano">Verano</button><button type="button" class="ghost" data-vpre="agosto">Agosto</button></div>
+    <div class="ev2"><label for="vDesde">Desde<input id="vDesde" type="date"></label><label for="vHasta">Hasta<input id="vHasta" type="date"></label><label for="vMot"><span>Motivo <span class="opt">(opcional)</span></span><input id="vMot" maxlength="40" placeholder="Navidad, fiestas…"></label></div>
+    <p id="vErr" hidden></p>
+    <div class="dlg-actions"><button type="button" class="ghost" id="vClose">Cerrar</button><button type="submit" class="cta">Añadir</button></div>
+  </form>
 </dialog>
 <dialog id="dlgEvAdd">
   <form class="dlg" id="evForm" novalidate>
@@ -1254,7 +1272,7 @@ async function loadCity(name){
 async function selectCity(name,mun=''){
   S.city=name; S.mun=mun; save(); S.loading=true; render();
   try{ S.cur=await loadCity(name); S.off=false; }catch(e){ S.cur=null; S.off=true; }
-  try{ EVS=S.cur?await loadEvs(name):[]; }catch(e){ EVS=[]; } // si aún no existen las tablas de la agenda, se queda vacía y abre en La Escena
+  try{ EVS=S.cur?await loadEvs(name):[]; }catch(e){ EVS=[]; } await loadCierres(); // si aún no existen las tablas de la agenda, se queda vacía y abre en La Escena
   S.loading=false; render();
 }
 
@@ -1825,7 +1843,8 @@ function fichaEvs(e){ if(!EVS.length) return '';
   if(!fijo.length&&!sueltos.length) return '';
   const fold=(arr,f,k)=>arr.slice(0,k).map(f).join('')+(arr.length>k?`<details class="fev-more"><summary>Ver ${arr.length-k} más</summary>${arr.slice(k).map(f).join('')}</details>`:'');
   const sp=e.fmt==='espacio';
-  return `<div class="fs-sec fs-ag">${sueltos.length?`<h3>${sp?'Próximamente aquí':'Próximamente'}</h3><div class="fev-l">${fold(sueltos,([v,d])=>line(v,d,diaCorto(d)),5)}</div>`:''}
+  const vac=cierresDe([e.id],addD(HOY,60)).map(c=>`<p class="ev-vac">${c.desde<=HOY?'De vacaciones':'Vacaciones'} ${esc(rango(c))}${c.motivo?' ('+esc(c.motivo)+')':''}: sin clases ni citas fijas.</p>`).join('');
+  return `<div class="fs-sec fs-ag">${vac}${sueltos.length?`<h3>${sp?'Próximamente aquí':'Próximamente'}</h3><div class="fev-l">${fold(sueltos,([v,d])=>line(v,d,diaCorto(d)),5)}</div>`:''}
     ${fijo.length?`<h3>${sp?'Clases y citas fijas aquí':'Clases y citas fijas'}</h3><div class="fev-l fx">${fold(fijo,([v,d])=>line(v,d,repTxt(v.rep)),6)}</div>`:''}</div>`; }
 function diaCorto(d){ return d===HOY?'Hoy':d===addD(HOY,1)?'Mañana':cap(DIA3[dow(d)].toLowerCase())+' '+dnum(d)+' '+MESES[+d.slice(5,7)-1].slice(0,3); }
 function openFicha(id,push=true){
@@ -1861,6 +1880,12 @@ async function loadEvs(name){ const c=cityObj(name); if(!c) return [];
   const rows=await api(`eventos?select=*,evento_disciplina(disciplina_id,orden),evento_con(ficha_id)&ciudad_id=eq.${c.id}&or=(fecha.gte.${addD(HOY,-1)},hasta.gte.${HOY})&order=fecha&limit=5000`);
   return (rows||[]).map(evFromRow); }
 async function reloadEvs(){ try{ EVS=await loadEvs(S.city); }catch(e){} }
+// Vacaciones y cierres por ficha (tabla cierres): sus series no salen esos días
+let CIERRES=[];
+async function loadCierres(){ try{ CIERRES=(await api(`cierres?select=id,ficha_id,desde,hasta,motivo&hasta=gte.${addD(HOY,-1)}&order=desde`))||[]; }catch(e){ CIERRES=[]; } }
+const cierreDe=(ids,d)=>CIERRES.find(c=>ids.includes(c.ficha_id)&&d>=c.desde&&d<=c.hasta)||null;
+const cierresDe=(ids,hasta)=>CIERRES.filter(c=>ids.includes(c.ficha_id)&&c.hasta>=HOY&&c.desde<=hasta);
+const rango=c=>c.desde===c.hasta?fechaCorta(c.desde):'del '+fechaCorta(c.desde)+' al '+fechaCorta(c.hasta);
 // Modo admin: si en este navegador has entrado en admin.html, puedes añadir y cambiar desde aquí (misma sesión)
 let ADM=null;
 async function admToken(){ if(!ADM) throw new Error('Sin sesión de admin');
@@ -1878,6 +1903,27 @@ const discIdOf=n=>(S.disc[n]||{}).id;
 function evToRow(v){ const r=v.rep, cl=isClase(v); return {ficha_id:v.fid,espacio_id:v.pid||null,lugar:v.pid?null:(v.lugar||null),fecha:r?r.desde:v.fecha,hora:v.hora,hora_fin:v.fin||null,titulo:v.titulo,actividad_id:v.act,
   repite:r?r.tipo:null,dias:r&&r.tipo!=='mensual'?r.dias:null,modo_mes:r&&r.tipo==='mensual'?(r.modo||'dia'):null,hasta:r?r.hasta:null,renovable:!!(r&&r.auto),canceladas:v.canc||[],
   precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,descripcion:v.desc||null,url:v.url||null,nivel:cl?(v.nivel||null):null,clase_prueba:cl&&!!v.prueba,completo:cl&&!!v.completo,destacado:!r&&!cl&&!!v.dest,...((v.conN||[]).length||v.hadN?{con_nombres:v.conN||[]}:{}),...((v.fam||[]).length||v.hadF?{familias:v.fam||[]}:{}),...(v.otra||v.hadO?{otra_disciplina:v.otra||null}:{})}; }
+// Vacaciones: atajos con fechas calculadas (Semana Santa: de Domingo de Ramos a Lunes de Pascua)
+function pascua(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1; return y+'-'+pad(mes)+'-'+pad(dia); }
+function vacPre(k){ const y=+HOY.slice(0,4);
+  if(k==='navidad'){ const ini=HOY.slice(5)<='01-06'?(y-1)+'-12-22':y+'-12-22'; return [ini,(+ini.slice(0,4)+1)+'-01-06','Navidad']; }
+  if(k==='ssanta'){ let p=pascua(y); if(addD(p,1)<HOY) p=pascua(y+1); return [addD(p,-7),addD(p,1),'Semana Santa']; }
+  const yy=HOY>y+'-08-31'?y+1:y; if(k==='verano') return [yy+'-07-01',yy+'-08-31','Verano']; return [yy+'-08-01',yy+'-08-31','Agosto']; }
+const dlgVac=$('#dlgVac');
+function openVac(ids){ const fs=[...new Set(ids)].map(byId).filter(Boolean); if(!fs.length) return;
+  $('#vFid').innerHTML=fs.map(f=>`<option value="${esc(f.id)}">${esc(f.n)}${f.fmt==='espacio'?' (el espacio)':''}</option>`).join('');
+  ['vDesde','vHasta','vMot'].forEach(i=>$('#'+i).value=''); $('#vErr').hidden=true; vacList(); dlgVac.showModal(); }
+function vacList(){ const fid=$('#vFid').value, L=CIERRES.filter(c=>c.ficha_id===fid);
+  $('#vList').innerHTML=L.length?L.map(c=>`<div class="vit"><span><b>${esc(c.motivo||'Cerrado')}</b> · ${esc(rango(c))}</span><button type="button" data-vdel="${esc(c.id)}" aria-label="Quitar">×</button></div>`).join(''):'<p class="hint">No tiene vacaciones marcadas.</p>'; }
+$('#vFid').addEventListener('change',vacList);
+$('#vClose').addEventListener('click',()=>dlgVac.close());
+dlgVac.addEventListener('click',async e=>{ const pr=e.target.closest('[data-vpre]'); if(pr){ const [a,b,m]=vacPre(pr.dataset.vpre); $('#vDesde').value=a; $('#vHasta').value=b; if(!$('#vMot').value||['Navidad','Semana Santa','Verano','Agosto'].includes($('#vMot').value)) $('#vMot').value=m; return; }
+  const dl=e.target.closest('[data-vdel]'); if(dl){ try{ await wr('cierres?id=eq.'+dl.dataset.vdel,{method:'DELETE'}); await loadCierres(); vacList(); render(); toast('Vacaciones quitadas: vuelven a salir sus clases esos días.'); }catch(err){ toast('No se pudo: '+err.message); } } });
+$('#vacForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=m=>{ $('#vErr').textContent=m; $('#vErr').hidden=false; }; $('#vErr').hidden=true;
+  const a=$('#vDesde').value, b=$('#vHasta').value; if(!a||!b) return err('Pon desde y hasta (o usa un atajo).'); if(b<a) return err('«Hasta» tiene que ser después de «Desde».'); if(b>addD(a,120)) return err('Como mucho cuatro meses seguidos.');
+  try{ await wr('cierres',{method:'POST',body:JSON.stringify({ficha_id:$('#vFid').value,desde:a,hasta:b,motivo:$('#vMot').value.trim()||null})}); await loadCierres(); vacList(); render();
+    ['vDesde','vHasta','vMot'].forEach(i=>$('#'+i).value=''); toast('Hecho: esos días no salen sus clases ni citas fijas.'); }
+  catch(ex){ err(/cierres/.test(ex.message)?'Falta lanzar agenda-vacaciones.sql en Supabase.':'No se pudo: '+ex.message); } });
 async function evSaveEdit(id,v){ const old=EVS.find(x=>x.id===id)||{}; v.hadN=!!(old.conN||[]).length; v.hadF=!!(old.fam||[]).length; v.hadO=!!old.otra; await wr('eventos?id=eq.'+id,{method:'PATCH',body:JSON.stringify(evToRow(v))});
   await wr('evento_disciplina?evento_id=eq.'+id,{method:'DELETE'}); await wr('evento_con?evento_id=eq.'+id,{method:'DELETE'});
   const ds=(v.d||[]).map((n,k)=>({evento_id:id,disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id), cs=(v.con||[]).map(fid=>({evento_id:id,ficha_id:fid}));
@@ -1906,7 +1952,7 @@ function agDays(){ return [S.day&&S.day>=HOY?S.day:HOY]; } // la agenda enseña 
 // Cada fecha se puede cancelar sola (v.canc) sin tocar las demás.
 const dnum=s=>+s.slice(8), nthOf=s=>Math.ceil(dnum(s)/7), ORD=['','1.er','2.º','3.er','4.º','5.º'];
 const wkIdx=s=>Math.floor((Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,dnum(s))/864e5+3)/7); // semanas de lunes a domingo
-function occurs(v,d){ const r=v.rep; if(!r) return v.fecha===d; if(d<r.desde||d>r.hasta) return false; const w=dow(d);
+function occurs(v,d){ const r=v.rep; if(!r) return v.fecha===d; if(d<r.desde||d>r.hasta) return false; if(CIERRES.length&&cierreDe([v.fid,v.pid].filter(Boolean),d)) return false; const w=dow(d);
   if(r.tipo==='semanal') return r.dias.includes(w);
   if(r.tipo==='quincenal') return r.dias.includes(w)&&(wkIdx(d)-wkIdx(r.desde))%2===0;
   if(r.tipo==='mensual') return r.modo==='nth'?(w===dow(r.desde)&&nthOf(d)===nthOf(r.desde)):dnum(d)===dnum(r.desde);
@@ -2029,13 +2075,14 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
     <p class="ev-when"><b>${esc(diaTxt(v.fecha))}</b> · ${esc(v.hora)}${v.fin?'–'+esc(v.fin):''}</p>
     ${isClase(v)&&(v.nivel||v.prueba||v.completo)?`<p class="ev-cls">${[v.nivel?NIVEL[v.nivel]:'',v.completo?'<b>Grupo completo</b>':v.prueba?'Se puede probar una clase':''].filter(Boolean).join(' · ')}</p>`:''}
     ${v.rep?`<p class="ev-rep">${esc(repTxt(v.rep,true))}</p>`:''}
+    ${v.rep?cierresDe([b.fid,b.pid].filter(Boolean),addD(HOY,120)).map(c=>`<p class="ev-vac">No hay ${isClase(v)?'clase':'sesión'} ${esc(rango(c))}${c.motivo?' ('+esc(c.motivo)+')':''}.</p>`).join(''):''}
     <div class="fs-links"><button type="button" class="evsave" data-evsave="${esc(oid)}" aria-pressed="${EVSV.has(id)}">${HEART}${EVSV.has(id)?'Guardado en Tu escena':v.rep?'Guardar '+(isClase(v)?'esta clase':'esta cita')+' en Tu escena':'Guardar en Tu escena'}</button>${main}${dir?`<a class="ghost" href="${esc(mapsUrl(dir,S.city))}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>`:''}</div>
     <p class="ev-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>
     ${igs}
     <dl class="fs-info">${(()=>{ const qs=[F,...(b.con||[]).map(byId).filter(Boolean)].filter((x,i,a)=>a.indexOf(x)===i&&(!P||x.id!==P.id)); const ns=(b.conN||[]).map(nameHTML); return qs.length||ns.length?`<dt>Quién</dt><dd>${[...qs.map(c=>`<button type="button" class="linkbtn" data-evficha="${esc(c.id)}">${esc(c.n)}</button>`),...ns].join(', ')}</dd>`:''; })()}${donde?`<dt>Dónde</dt><dd>${donde}</dd>`:''}${precioTxt(v)?`<dt>Precio</dt><dd>${esc(precioTxt(v))}</dd>`:''}</dl>
     ${v.desc?`<p class="fs-text">${esc(v.desc)}</p>`:''}
     
-    ${ADM?`<div class="ag-test"><span>Admin</span><button type="button" class="cta" data-evedit="${esc(id)}">Editar</button>${isClase(v)?`<button type="button" class="ghost" data-evfull="${esc(oid)}">${v.completo?'Vuelve a haber plazas':'Marcar grupo completo'}</button>`:''}<button type="button" class="ghost" data-evcanc="${esc(oid)}">${canc?'Recuperar esta fecha':v.rep?'Cancelar solo esta fecha':'Marcar como cancelado'}</button><button type="button" class="linkbtn" data-evdel="${esc(id)}">Borrar ${v.rep?'toda la serie':'este evento'}</button></div>
+    ${ADM?`<div class="ag-test"><span>Admin</span><button type="button" class="cta" data-evedit="${esc(id)}">Editar</button><button type="button" class="ghost" data-evvac="${esc(id)}">Vacaciones</button>${isClase(v)?`<button type="button" class="ghost" data-evfull="${esc(oid)}">${v.completo?'Vuelve a haber plazas':'Marcar grupo completo'}</button>`:''}<button type="button" class="ghost" data-evcanc="${esc(oid)}">${canc?'Recuperar esta fecha':v.rep?'Cancelar solo esta fecha':'Marcar como cancelado'}</button><button type="button" class="linkbtn" data-evdel="${esc(id)}">Borrar ${v.rep?'toda la serie':'este evento'}</button></div>
     <div class="ag-test"><span>Admin · un proyecto se suma</span><select id="evJoinSel" aria-label="Proyecto que se suma">${S.cur.items.filter(x=>x.id!==b.fid&&x.id!==b.pid&&!(b.con||[]).includes(x.id)).sort((a,c)=>a.n.localeCompare(c.n,'es')).map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('')}</select><button type="button" class="ghost" data-evjoin="${esc(oid)}">Sumarlo a este evento</button></div>`:''}</div>`;
   if(!dlgEv.open){ if(dlgEv.showModal) dlgEv.showModal(); else dlgEv.setAttribute('open',''); } dlgEv.scrollTop=0; }
 $('#evClose').addEventListener('click',()=>dlgEv.close());
@@ -2044,6 +2091,7 @@ dlgEv.addEventListener('click',e=>{ if(e.target===dlgEv){ dlgEv.close(); return;
   const sb=e.target.closest('[data-evsave]'); if(sb){ const i=sb.dataset.evsave.split('@')[0], b=EVS.find(x=>x.id===i); if(!b) return; const on=!EVSV.has(i); if(on) EVSV.add(i); else EVSV.delete(i); saveEvsv(); render(); openEv(sb.dataset.evsave);
     toast(on?(b.rep?'Guardada en Tu escena: te saldrá '+repTxt(b.rep).toLowerCase()+'.':'Guardado en Tu escena.'):'Quitado de Tu escena.'); return; }
   const c=e.target.closest('[data-evics]'); if(c){ const [i,d]=c.dataset.evics.split('@'), b=EVS.find(x=>x.id===i); if(b) icsDown(Object.assign({},b,{fecha:d||b.fecha})); return; }
+  const vc=e.target.closest('[data-evvac]'); if(vc&&ADM){ const b=EVS.find(x=>x.id===vc.dataset.evvac); if(b){ dlgEv.close(); openVac([b.pid,b.fid].filter(Boolean)); } return; }
   const ed=e.target.closest('[data-evedit]'); if(ed&&ADM){ const b=EVS.find(x=>x.id===ed.dataset.evedit); if(b){ dlgEv.close(); openEvAdd(b); } return; }
   const k=e.target.closest('[data-evcanc]'), jn=e.target.closest('[data-evjoin]'), fu=e.target.closest('[data-evfull]'), dl=e.target.closest('[data-evdel]');
   if(!(k||jn||fu||dl)||!ADM) return;
