@@ -1883,7 +1883,8 @@ async function evSaveEdit(id,v){ v.hadN=!!((EVS.find(x=>x.id===id)||{}).conN||[]
   const ds=(v.d||[]).map((n,k)=>({evento_id:id,disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id), cs=(v.con||[]).map(fid=>({evento_id:id,ficha_id:fid}));
   if(ds.length) await wr('evento_disciplina',{method:'POST',body:JSON.stringify(ds)}); if(cs.length) await wr('evento_con',{method:'POST',body:JSON.stringify(cs)});
   await reloadEvs(); }
-async function saveNew(vs){ const res=await wr('eventos?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(vs.map(evToRow))});
+const sameKeys=rows=>{ const ks=[...new Set(rows.flatMap(r=>Object.keys(r)))]; return rows.map(r=>{ const o={...r}; ks.forEach(k=>{ if(!(k in o)) o[k]=k==='con_nombres'?[]:null; }); return o; }); }; // Supabase exige las mismas columnas en todas las filas
+async function saveNew(vs){ const res=await wr('eventos?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(sameKeys(vs.map(evToRow)))});
   const ds=[], cs=[]; res.forEach((r,i)=>{ (vs[i].d||[]).forEach((n,k)=>{ const id=discIdOf(n); if(id) ds.push({evento_id:r.id,disciplina_id:id,orden:k}); }); (vs[i].con||[]).forEach(fid=>cs.push({evento_id:r.id,ficha_id:fid})); });
   if(ds.length) await wr('evento_disciplina',{method:'POST',body:JSON.stringify(ds)}); if(cs.length) await wr('evento_con',{method:'POST',body:JSON.stringify(cs)});
   await reloadEvs(); }
