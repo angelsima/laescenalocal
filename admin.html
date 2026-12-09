@@ -772,7 +772,8 @@ $('#list').addEventListener('click',async e=>{
     if(e.target.closest('[data-add]')){ const inp=sec.querySelector('.newd'), v=inp.value.trim(), par=sec.querySelector('.newpar'); if(v.length<2) return toast('Escribe el nombre.');
       const f=sec.dataset.fam, pid=par&&par.value?+par.value:null, body={nombre:v,familia:f,orden:1e6,sinonimos:[]}; if(pid) body.padre_id=pid;
       await rest('disciplinas',{method:'POST',headers:MIN,body:JSON.stringify(body)});
-      DB.disc=await getDisc(); await renumber(flat()); toast('Añadida «'+v+'»'+(pid?' dentro de '+discName(pid):'')+'.'); render(); return; }
+      DB.disc=await getDisc(); await renumber(flat()); toast('Añadida «'+v+'»'+(pid?' dentro de '+discName(pid):'')+'.'); render();
+      if(window.PENDNUE&&window.agAssignNue){ const nd=DB.disc.find(x=>x.nombre===v&&x.familia===f); if(nd) await window.agAssignNue(nd.id); } return; }
     if(e.target.closest('#nfGo')){ const f=$('#nfFam').value.trim(), v=$('#nfDisc').value.trim(); if(f.length<2||v.length<2) return toast('Escribe la disciplina y su primera categoría.');
       if(famsOrder().includes(f)) return toast('Esa disciplina ya existe: añade la categoría dentro de ella.');
       await rest('disciplinas',{method:'POST',headers:MIN,body:JSON.stringify({nombre:v,familia:f,orden:DB.disc.length+1,sinonimos:[]})});
@@ -1042,6 +1043,10 @@ window.renderAgenda=function(){
 };
 // Quien sale en «Con quién» sin tener ficha: candidatos a ficha que ya están haciendo cosas en la escena
 // Disciplinas propuestas desde eventos: créala en «Disciplinas» con ese nombre (o ponlo como sinónimo) y se asigna sola; o asígnala a una que ya exista
+// Tras crear la disciplina desde «Crear en Disciplinas»: asignar los eventos de esa propuesta (aunque el nombre haya cambiado)
+window.agAssignNue=async function(did){ const P=window.PENDNUE; window.PENDNUE=null; if(!P) return; try{ await loadEvs(); const evs=(DB.evs||[]).filter(v=>v.otra&&nrm(v.otra)===nrm(P.n));
+  for(const v of evs){ if(!v.d.includes(discName(did))) await rest('evento_disciplina',{method:'POST',headers:{...MIN,Prefer:'return=minimal,resolution=ignore-duplicates'},body:JSON.stringify({evento_id:v.id,disciplina_id:did,orden:v.d.length})}); await rest('eventos?id=eq.'+v.id,{method:'PATCH',headers:MIN,body:JSON.stringify({otra_disciplina:null})}); }
+  if(evs.length) toast(`«${discName(did)}» creada y asignada a ${evs.length} ${evs.length===1?'evento':'eventos'}.`); await loadEvs(); }catch(err){ toast('Creada, pero no se pudo asignar: '+err.message); } };
 function renderNue(bar,evs){ const m=new Map(); evs.forEach(v=>{ const k=nrm(v.otra); if(!m.has(k)) m.set(k,{n:v.otra,evs:[]}); m.get(k).evs.push(v); });
   const L=[...m.values()].sort((a,b)=>b.evs.length-a.evs.length||a.n.localeCompare(b.n,'es'));
   const opts=DB.disc.slice().sort((a,b)=>(a.familia||'').localeCompare(b.familia||'','es')||a.nombre.localeCompare(b.nombre,'es')).map(d=>`<option value="${d.id}">${esc(d.familia)} › ${esc(d.nombre)}</option>`).join('');
@@ -1062,7 +1067,11 @@ $('#list').addEventListener('click',async e=>{ if(TAB!=='agenda') return; const 
   const sv=t.closest('[data-agv]'); if(sv){ AGV=sv.dataset.agv; render(); return; }
   if(t.closest('[data-agnew]')){ openAg(); return; }
   if(t.closest('[data-agimp]')){ $('#agFile').value=''; $('#agFile').click(); return; }
-  const nd=t.closest('[data-agnued]'); if(nd){ TAB='disc'; render(); toast('Créala con el nombre «'+nd.closest('[data-agnue]').dataset.agnue+'»: sus eventos se le asignan solos.'); return; }
+  const nd=t.closest('[data-agnued]'); if(nd){ const n=nd.closest('[data-agnue]').dataset.agnue, ev=DB.evs.find(v=>v.otra&&nrm(v.otra)===nrm(n)), fam=(ev&&(ev.fam||[])[0])||(ev&&ev.d[0]&&(DB.disc.find(d=>d.nombre===ev.d[0])||{}).familia)||famsOrder()[0];
+    window.PENDNUE={n}; TAB='disc'; render();
+    const sec=[...document.querySelectorAll('#list section.fam')].find(x=>x.dataset.fam===fam)||document.querySelector('#list section.fam'); if(!sec) return;
+    const inp=sec.querySelector('.newd'); inp.value=n; sec.querySelector('.dadd').insertAdjacentHTML('beforebegin',`<p class="hint pendnue" style="margin:8px 12px;padding:8px 10px;border:1px solid var(--acento);border-radius:8px">Creando «${esc(n)}», propuesta en un evento. Ajusta el nombre, elige dónde va (aquí o en otra disciplina) y pulsa «Añadir»: sus eventos se le asignan aunque cambies el nombre.</p>`);
+    sec.scrollIntoView({block:'center'}); inp.focus(); inp.select(); return; }
   const na=t.closest('[data-agnuea]'); if(na){ const it=na.closest('[data-agnue]'), n=it.dataset.agnue, did=+it.querySelector('.agln').value; if(!did){ toast('Elige la disciplina.'); return; }
     try{ const evs=DB.evs.filter(v=>v.otra&&nrm(v.otra)===nrm(n)); for(const v of evs){ if(!v.d.includes(discName(did))) await rest('evento_disciplina',{method:'POST',headers:MIN,body:JSON.stringify({evento_id:v.id,disciplina_id:did,orden:v.d.length})}); await rest('eventos?id=eq.'+v.id,{method:'PATCH',headers:MIN,body:JSON.stringify({otra_disciplina:null})}); }
       toast(`«${n}» asignada a ${discName(did)} en ${evs.length} ${evs.length===1?'evento':'eventos'}.`); await loadEvs(); render(); }catch(err){ toast('No se pudo: '+err.message); } return; }
@@ -1144,8 +1153,8 @@ function pkRender(el){ if(!el.querySelector('.s')) return; const sel=pkGet(el), 
   let res=[]; if(q.length>=2){
     if(k==='d') res=famsOrder().filter(f=>nrm(f).includes(q)&&!sel.includes('f:'+f)).map(f=>'f:'+f).concat(DB.disc.map(d=>d.nombre).filter(n=>!sel.includes(n)&&(nrm(n).includes(q)||((DB.disc.find(d=>d.nombre===n)||{}).sinonimos||[]).some(x=>nrm(x).includes(q)))).sort((a,b)=>(nrm(a).startsWith(q)?0:1)-(nrm(b).startsWith(q)?0:1)||a.length-b.length)).slice(0,8);
     else { const cid=c.F&&c.F.ciudad_id; res=DB.fichas.filter(x=>x.id!==(c.F&&c.F.id)&&x.id!==c.pid&&!sel.includes(x.id)&&nrm(x.nombre).includes(q)).sort((a,b)=>(String(b.ciudad_id)===String(cid))-(String(a.ciudad_id)===String(cid))||(nrm(a.nombre).startsWith(q)?0:1)-(nrm(b.nombre).startsWith(q)?0:1)||a.nombre.localeCompare(b.nombre,'es')).slice(0,8).map(x=>x.id); } }
-  el.querySelector('.res').innerHTML=q.length<2?'':res.length?res.map(v=>`<button type="button" class="c" data-pkadd="${esc(v)}">+ ${lab(v)}${k==='f'?` <small>· ${esc(cityName((fichaById(v)||{}).ciudad_id))}</small>`:''}</button>`).join(''):(k==='d'?'<span class="none">No hay ninguna disciplina con ese nombre.</span>':'');
-  const raw=(el._q||'').trim(); if(k==='d'&&raw.length>=3&&raw.length<=60&&!res.some(v=>nrm(isF(v)?v.slice(2):v)===q)&&!sel.some(isO)) el.querySelector('.res').innerHTML=el.querySelector('.res').innerHTML.replace(/<span class="none">.*?<\/span>/,'')+`<button type="button" class="c" data-pkadd="${esc('o:'+raw.charAt(0).toUpperCase()+raw.slice(1))}" style="border-style:dashed;border-color:var(--acento)">+ No está: proponer «${esc(raw.charAt(0).toUpperCase()+raw.slice(1))}» <small>nueva</small></button>`;
+  el.querySelector('.res').innerHTML=q.length<2?'':res.length?res.map(v=>{ const sy=k==='d'&&!isF(v)&&!nrm(v).includes(q)?((DB.disc.find(d=>d.nombre===v)||{}).sinonimos||[]).find(x=>nrm(x).includes(q)):''; return `<button type="button" class="c" data-pkadd="${esc(v)}">+ ${lab(v)}${k==='f'?` <small>· ${esc(cityName((fichaById(v)||{}).ciudad_id))}</small>`:sy?` <small>· se dice también «${esc(sy)}»</small>`:''}</button>`; }).join(''):(k==='d'?'<span class="none">No hay ninguna disciplina con ese nombre.</span>':'');
+  const raw=(el._q||'').trim(); const synOf=n=>((DB.disc.find(d=>d.nombre===n)||{}).sinonimos||[]); if(k==='d'&&raw.length>=3&&raw.length<=60&&!res.some(v=>nrm(isF(v)?v.slice(2):v)===q||(!isF(v)&&synOf(v).some(x=>nrm(x)===q)))&&!sel.some(isO)) el.querySelector('.res').innerHTML=el.querySelector('.res').innerHTML.replace(/<span class="none">.*?<\/span>/,'')+`<button type="button" class="c" data-pkadd="${esc('o:'+raw.charAt(0).toUpperCase()+raw.slice(1))}" style="border-style:dashed;border-color:var(--acento)">+ No está: proponer «${esc(raw.charAt(0).toUpperCase()+raw.slice(1))}» <small>nueva</small></button>`;
   if(k==='f'&&raw.length>=2&&!res.some(v=>nrm(fname(v))===q)&&!sel.includes('n:'+raw)) el.querySelector('.res').innerHTML+=`<button type="button" class="c" data-pkadd="${esc('n:'+raw)}" style="border-style:dashed;border-color:var(--acento)">+ Añadir «${esc(raw)}» <small>sin ficha</small></button>`; }
 function pkCommit(el){ const i=el.querySelector('input'); const t=(i&&i.value||'').trim(); if(t.length<2) return; const m=DB.fichas.find(x=>nrm(x.nombre)===nrm(t)), v=m?m.id:'n:'+t;
   if(!pkGet(el).includes(v)) el._sel=pkGet(el).concat(v); el._q=''; i.value=''; pkRender(el); const r=el.closest('.agrow'); if(r) syncRow(r); }
