@@ -542,7 +542,7 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 @media (max-width:480px){.row{grid-template-columns:1fr}}
 label,.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
-label input,label select,label textarea{font-weight:400;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+label input,label select,label textarea,.hm select,.prc input{font-weight:400;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .hint{font-weight:400;color:var(--muted);font-size:12px}
 .checks{display:flex;flex-wrap:wrap;gap:6px;font-weight:400}
 .checks label{flex-direction:row;align-items:center;gap:6px;font-weight:400;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;background:var(--bg)}
@@ -791,6 +791,25 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .edsc .dchk span{width:auto;height:auto;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:600}
 .eclase{display:grid;gap:8px;border-left:3px solid var(--acento);padding-left:10px}
 .eblk{display:flex;flex-direction:column;gap:12px}
+/* Dónde: texto con sugerencias; con el campo vacío, la lista entera */
+.dnd{position:relative}.dnd-lab{font-weight:600}
+.dnd-w{position:relative;margin-top:6px}
+.dnd-w input{width:100%;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:10px 36px 10px 12px;background:var(--bg);color:var(--ink)}
+.dnd-x{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;color:var(--muted);cursor:pointer;padding:4px 8px}
+.dnd-l{border:1px solid var(--line);border-radius:12px;background:var(--surface);max-height:260px;overflow:auto;margin-top:4px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.dnd-l button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+.dnd-l button:hover,.dnd-l button.on{background:var(--bg)}
+.dnd-l button small{color:var(--muted);margin-left:6px}
+.dnd-l h4{margin:0;padding:8px 12px 4px;font-family:var(--mono);font-size:10.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dnd-l .dnd-new{font-weight:600}
+/* Precio: botón «Gratis» y, si no, texto libre */
+.prc{display:flex;gap:8px;margin-top:6px;align-items:stretch}
+.prc input{flex:1;min-width:0}
+.prc-g{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.prc-g[aria-pressed="true"]{background:var(--acento);border-color:var(--acento);color:var(--acento-ink)}
+.prc-g[aria-pressed="true"]::before{content:'✓ '}
+.hm{display:flex;align-items:center;gap:4px;margin-top:6px}.hm select{color:var(--ink)}
+.opt{font-weight:400;color:var(--muted);font-size:13px}.hm select{flex:1;min-width:0;font-variant-numeric:tabular-nums}.hm b{font-weight:700}.hm select:disabled{opacity:.45}
 .ev2b{grid-template-columns:repeat(2,1fr)}
 /* Selector con buscador (disciplinas o fichas) */
 .pk{display:grid;gap:6px;margin-top:6px}
@@ -941,12 +960,15 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
     <div class="vsw" role="group" aria-label="Qué vas a añadir"><button type="button" data-emodo="suelto" aria-pressed="true">Evento suelto</button><button type="button" data-emodo="prog" aria-pressed="false">Programación</button></div>
     <p class="hint" id="eModoH"></p>
     <label for="eFid">Quién organiza<select id="eFid" required></select></label>
-    <label for="eDonde">Dónde<select id="eDonde"></select></label>
-    <label for="eOtro" id="eOtroL" hidden>Dirección o nombre del sitio<input id="eOtro" maxlength="120" placeholder="Jardín de Floridablanca"></label>
+    <div class="field dnd"><label for="eDondeQ" class="dnd-lab">Dónde</label>
+      <div class="dnd-w"><input id="eDondeQ" type="text" maxlength="120" autocomplete="off" placeholder="Escribe el sitio o elige de la lista" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="eDondeL"><button type="button" class="dnd-x" id="eDondeX" aria-label="Borrar el sitio" hidden>×</button></div>
+      <div class="dnd-l" id="eDondeL" role="listbox" aria-label="Sitios" hidden></div>
+      <span class="hint" id="eDondeH"></span>
+      <input type="hidden" id="eDonde"><input type="hidden" id="eOtro"></div>
     <div id="eSuelto" class="eblk">
     <label for="eTit">Título del evento<input id="eTit" required maxlength="90" placeholder="Jam de impro, Concierto de…"></label>
     <label for="eRep">¿Se repite?<select id="eRep"><option value="">No, es solo un día</option><option value="semanal">Cada semana</option><option value="quincenal">Cada dos semanas</option><option value="mensual">Una vez al mes</option></select></label>
-    <div class="ev2"><label for="eDia"><span id="eDiaL">Día</span><input id="eDia" type="date" required></label><label for="eIni">Empieza a las<input id="eIni" type="time" required value="20:00"></label><label for="eFin">Termina <span class="hint">opcional</span><input id="eFin" type="time"></label></div>
+    <div class="ev2"><label for="eDia"><span id="eDiaL">Día</span><input id="eDia" type="date" required></label><div class="field">Empieza a las<span class="hm" id="eIniW"></span></div><div class="field"><span>Termina <span class="opt">(opcional)</span></span><span class="hm" id="eFinW"></span></div></div>
     <div class="field" id="eDiasF" hidden>Qué días de la semana <span class="hint">marca uno o varios</span>
       <div class="edias"><label class="dchk"><input type="checkbox" value="1"><span>L</span></label><label class="dchk"><input type="checkbox" value="2"><span>M</span></label><label class="dchk"><input type="checkbox" value="3"><span>X</span></label><label class="dchk"><input type="checkbox" value="4"><span>J</span></label><label class="dchk"><input type="checkbox" value="5"><span>V</span></label><label class="dchk"><input type="checkbox" value="6"><span>S</span></label><label class="dchk"><input type="checkbox" value="0"><span>D</span></label></div></div>
     <div class="field" id="eMesF" hidden>Qué día de cada mes
@@ -961,14 +983,14 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
       <label class="chk"><input type="checkbox" id="ePru"> Se puede probar una clase</label>
       <label class="chk"><input type="checkbox" id="eFull"> Grupo completo</label>
     </div>
-    <label for="ePre">Precio <span class="hint">déjalo vacío si es gratis</span><input id="ePre" maxlength="30" placeholder="8 €, 5–10 €, taquilla inversa…"></label>
+    <div class="field"><span>Precio <span class="opt">(opcional)</span></span><div class="prc"><button type="button" class="prc-g" id="eGratis" aria-pressed="false">Gratis</button><input id="ePre" maxlength="30" aria-label="Precio" placeholder="o escribe: 8 €, 5–10 €, taquilla inversa…"></div></div>
     <label class="chk"><input type="checkbox" id="ePeq"> Pensado para ir con peques</label>
     <label class="chk" id="eDestL"><input type="checkbox" id="eDest"> Destacado <span class="hint">solo eventos de un día, no clases; en la prueba lo marcas tú</span></label>
     <label for="eDes">Cuéntalo en dos líneas <span class="hint">opcional</span><textarea id="eDes" rows="2" maxlength="280"></textarea></label>
     <label for="eUrl">Enlace a entradas o más información <span class="hint">opcional</span><input id="eUrl" type="url" placeholder="https://"></label>
     </div>
     <div id="eProg" class="eblk" hidden>
-      <div class="ev2 ev2b"><label for="pPre">Precio habitual <span class="hint">vacío si es gratis</span><input id="pPre" maxlength="30" placeholder="8 €, 35 € al mes…"></label><label for="pHasta">Lo que se repite, hasta<input id="pHasta" type="date"></label></div>
+      <div class="ev2 ev2b"><div class="field"><span>Precio habitual <span class="opt">(opcional)</span></span> <span class="hint">vale para todas las filas que no digan otro</span><div class="prc"><button type="button" class="prc-g" id="pGratis" aria-pressed="false">Gratis</button><input id="pPre" maxlength="30" aria-label="Precio habitual" placeholder="o escribe: 8 €, 35 € al mes…"></div></div><label for="pHasta">Lo que se repite, hasta<input id="pHasta" type="date"></label></div>
       <div id="pRows"></div>
       <button type="button" class="ghost padd" id="pAdd">+ Añadir otra fila</button>
       <div id="pRev" hidden></div>
@@ -1914,7 +1936,7 @@ function evRow(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.f
     <span class="avatar${sp?' sp':''}" aria-hidden="true">${esc(initials(F.n))}${F.img?`<img src="${esc(imgUrl(F.img))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>
     <div class="ev-m"><h4>${hl(v.titulo,S.t)}</h4>
       <p class="ev-who">${fav?`<span class="ev-fav" title="En Tu escena">${HEART}</span>`:''}<button type="button" class="linkbtn" data-open-ficha="${esc(F.id)}">${esc(F.n)}</button>${lugar?`<span>en ${esc(lugar)}</span>`:''}</p>
-      <p class="ev-tags">${v.cancelado?'<span class="cx">Cancelado</span>':''}<span>${esc(actName(v.act))}</span>${v.rep?`<span class="rep">${esc(repTxt(v.rep))}</span>`:''}<span${v.precio?'':' class="free"'}>${v.precio?esc(v.precio):'Gratis'}</span>${v.peques?'<span class="pk">Con peques</span>':''}${v.demo?'':'<span class="mine">Añadido por ti</span>'}</p>
+      <p class="ev-tags">${v.cancelado?'<span class="cx">Cancelado</span>':''}<span>${esc(actName(v.act))}</span>${v.rep?`<span class="rep">${esc(repTxt(v.rep))}</span>`:''}${precioTxt(v)?`<span${v.gratis?' class="free"':''}>${esc(precioTxt(v))}</span>`:''}${v.peques?'<span class="pk">Con peques</span>':''}${v.demo?'':'<span class="mine">Añadido por ti</span>'}</p>
     </div></article>`; }
 const NIVEL={inic:'Iniciación',todos:'Todos los niveles',medio:'Nivel medio',avanz:'Avanzado'};
 // Vista «Lista»: agrupada por hora, sin cajas; una línea gris con lo demás; marcas solo para lo que cambia la decisión
@@ -1927,7 +1949,7 @@ function evList(l,key){
     return `<div class="tg"><div>${head}</div><div class="tg-l">${vis.map(evLi).join('')}${more}</div></div>`; }).join('')}</div>`; }
 function evLi(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fmt==='espacio';
   const lugar=P?(P.id===F.id?'':P.n):(v.lugar||''), sv=EVSV.has(v.id), fav=sv||FAV.has(F.id)||!!(P&&FAV.has(P.id))||(v.con||[]).some(id=>FAV.has(id));
-  const cons=(v.con||[]).map(byId).filter(Boolean), bits=[`<button type="button" class="linkbtn org" data-open-ficha="${esc(F.id)}">${esc(F.n)}</button>`+(cons.length?' con '+cons.map(c=>`<button type="button" class="linkbtn org" data-open-ficha="${esc(c.id)}">${esc(c.n)}</button>`).join(', '):''), lugar?'en '+esc(lugar):'', esc(actName(v.act)), v.nivel?esc(NIVEL[v.nivel]||''):'', v.precio?esc(v.precio):'<b class="free">Gratis</b>', v.rep?esc(repTxt(v.rep)):'', v.fin?'hasta las '+esc(v.fin):''].filter(Boolean);
+  const cons=(v.con||[]).map(byId).filter(Boolean), bits=[`<button type="button" class="linkbtn org" data-open-ficha="${esc(F.id)}">${esc(F.n)}</button>`+(cons.length?' con '+cons.map(c=>`<button type="button" class="linkbtn org" data-open-ficha="${esc(c.id)}">${esc(c.n)}</button>`).join(', '):''), lugar?'en '+esc(lugar):'', esc(actName(v.act)), v.nivel?esc(NIVEL[v.nivel]||''):'', v.gratis?'<b class="free">Gratis</b>':v.precio?esc(v.precio):'', v.rep?esc(repTxt(v.rep)):'', v.fin?'hasta las '+esc(v.fin):''].filter(Boolean);
   return `<article class="evli${v.cancelado?' canc':''}${fav?' fav':''}${v.completo?' full':''}${isDest(v)?' dest':''}" data-ev="${esc(v.oid)}"${fav?' title="De Tu escena"':''}>
     <span class="avatar${sp?' sp':''}" aria-hidden="true">${esc(initials(F.n))}${F.img?`<img src="${esc(imgUrl(F.img))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>
     <div class="evli-m"><h4><span class="evt">${esc(v.hora)}</span><span class="tt">${hl(v.titulo,S.t)}</span>${v.cancelado?'<span class="mk cx">Cancelado</span>':''}${isDest(v)?'<span class="mk ds">Destacado</span>':''}${v.completo?'<span class="mk fl">Grupo completo</span>':''}${v.prueba&&!v.completo?'<span class="mk pr">Clase de prueba</span>':''}${v.peques?'<span class="mk pk">Con peques</span>':''}${sv?`<span class="mk sv">${HEART}Guardado</span>`:''}${v.demo?'':'<span class="mk mine">Tuyo</span>'}</h4>
@@ -1948,7 +1970,7 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
     ${v.rep?`<p class="ev-rep">${esc(repTxt(v.rep,true))}</p>`:''}
     <div class="fs-links"><button type="button" class="evsave" data-evsave="${esc(oid)}" aria-pressed="${EVSV.has(id)}">${HEART}${EVSV.has(id)?'Guardado en Tu escena':v.rep?'Guardar '+(isClase(v)?'esta clase':'esta cita')+' en Tu escena':'Guardar en Tu escena'}</button>${main}${dir?`<a class="ghost" href="${esc(mapsUrl(dir,S.city))}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>`:''}</div>
     <p class="ev-aviso">Cada evento lo publica quien lo organiza. Antes de ir, confirma en su Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>
-    <dl class="fs-info"><dt>Organiza</dt><dd><button type="button" class="linkbtn" data-evficha="${esc(F.id)}">${esc(F.n)}</button></dd>${(b.con||[]).length?`<dt>Con</dt><dd>${b.con.map(byId).filter(Boolean).map(c=>`<button type="button" class="linkbtn" data-evficha="${esc(c.id)}">${esc(c.n)}</button>`).join(', ')}</dd>`:''}${donde?`<dt>Dónde</dt><dd>${donde}</dd>`:''}<dt>Precio</dt><dd>${v.precio?esc(v.precio):'Gratis'}</dd></dl>
+    <dl class="fs-info"><dt>Organiza</dt><dd><button type="button" class="linkbtn" data-evficha="${esc(F.id)}">${esc(F.n)}</button></dd>${(b.con||[]).length?`<dt>Con</dt><dd>${b.con.map(byId).filter(Boolean).map(c=>`<button type="button" class="linkbtn" data-evficha="${esc(c.id)}">${esc(c.n)}</button>`).join(', ')}</dd>`:''}${donde?`<dt>Dónde</dt><dd>${donde}</dd>`:''}${precioTxt(v)?`<dt>Precio</dt><dd>${esc(precioTxt(v))}</dd>`:''}</dl>
     ${v.desc?`<p class="fs-text">${esc(v.desc)}</p>`:''}
     <div class="fs-foot">${v.demo?'<span class="hint">Evento de ejemplo</span>':''}</div>
     <div class="ag-test"><span>Prueba · lo que hará quien organiza</span>${isClase(v)?`<button type="button" class="ghost" data-evfull="${esc(oid)}">${v.completo?'Vuelve a haber plazas':'Marcar grupo completo'}</button>`:''}<button type="button" class="ghost" data-evcanc="${esc(oid)}">${canc?'Recuperar esta fecha':v.rep?'Cancelar solo esta fecha':'Marcar como cancelado'}</button>${v.demo?'':`<button type="button" class="linkbtn" data-evdel="${esc(id)}">Borrar ${v.rep?'toda la serie':'este evento'}</button>`}</div>
@@ -1970,19 +1992,29 @@ function icsDown(v){ if(!v) return; const F=byId(v.fid), P=v.pid?byId(v.pid):nul
   const end=v.fin&&v.fin>v.hora?v.fin:(()=>{ const [H,M]=v.hora.split(':').map(Number); return pad(Math.min(23,H+2))+':'+pad(M); })();
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//La Escena Local//ES','BEGIN:VEVENT','UID:'+v.id+'-'+v.fecha+'@laescenalocal.es','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+dt(v.fecha,v.hora),'DTEND:'+dt(v.fecha,end),'SUMMARY:'+icsEsc(v.titulo+' · '+F.n),'LOCATION:'+icsEsc(P?P.n+(P.dir?', '+P.dir:'')+', '+S.city:(v.lugar||'')),'DESCRIPTION:'+icsEsc((v.desc||'')+(v.url?' '+v.url:'')),'END:VEVENT','END:VCALENDAR'];
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'})); a.download='evento.ics'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
+// Horas en desplegable, de 15 en 15 (nada de «20:06»); el fin puede pasar de medianoche
+// Horas: hora (00–23) y minutos de 5 en 5, en dos desplegables; un campo oculto guarda «HH:MM». El fin puede ser cualquier hora (si es menor, es del día siguiente)
+function hmHTML(fin,cls,id){ const H=[...Array(24)].map((_,i)=>pad(i)), M=[...Array(12)].map((_,i)=>pad(i*5));
+  return `<select class="hm-h" aria-label="Hora">${fin?'<option value="">—</option>':''}${H.map(h=>`<option${!fin&&h==='20'?' selected':''}>${h}</option>`).join('')}</select><b>:</b><select class="hm-m" aria-label="Minutos"${fin?' disabled':''}>${M.map(m=>`<option>${m}</option>`).join('')}</select><input type="hidden" ${id?`id="${id}"`:`class="${cls}"`} value="${fin?'':'20:00'}">`; }
+function hmSet(inp,val){ const w=inp.closest('.hm'), [h,m]=(val||'').split(':'); w.querySelector('.hm-h').value=h||(w.querySelector('.hm-h option[value=""]')?'':'20'); const mm=pad(Math.round((+m||0)/5)*5%60); w.querySelector('.hm-m').value=mm; w.querySelector('.hm-m').disabled=!w.querySelector('.hm-h').value; inp.value=w.querySelector('.hm-h').value?w.querySelector('.hm-h').value+':'+w.querySelector('.hm-m').value:''; }
+document.addEventListener('change',e=>{ const w=e.target.closest('.hm'); if(!w) return; const h=w.querySelector('.hm-h').value, mm=w.querySelector('.hm-m'); mm.disabled=!h; const inp=w.querySelector('input[type=hidden]'); inp.value=h?h+':'+mm.value:''; const r=w.closest('.prow'); if(r) syncRow(r); });
+function hOpts(fin){ const o=[]; for(let m=7*60;m<24*60;m+=15) o.push(m); if(fin) for(let m=0;m<=3*60;m+=15) o.push(m);
+  const t=m=>pad(Math.floor(m/60))+':'+pad(m%60); return (fin?'<option value="">—</option>':'')+o.map(m=>`<option value="${t(m)}"${!fin&&m===20*60?' selected':''}>${t(m)}${fin&&m<7*60?' (madrugada)':''}</option>`).join(''); }
+const finOk=(ini,fin)=>!fin||fin!==ini;
+const precioTxt=v=>v.gratis?'Gratis':(v.precio||'');
 // Formulario para añadir un evento (simulación del que tendrá cada proyecto)
 const dlgEvAdd=$('#dlgEvAdd'), EVACTS=['clases','taller','curso','quedada','jam','slam','practica','intercambio','salida','colectivo','funcion','concierto','exposicion','proyeccion','emision','charla','fiesta','mercadillo'];
 function fillDonde(){ const F=byId($('#eFid').value); if(!F) return; const sp=S.cur.items.filter(x=>x.fmt==='espacio'&&x.id!==F.id).sort((a,b)=>a.n.localeCompare(b.n,'es'));
-  $('#eDonde').innerHTML=(F.fmt==='espacio'?`<option value="${esc(F.id)}">En ${esc(F.n)} (su propio espacio)</option>`:'')+`<optgroup label="En otro espacio de la escena">${sp.map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('')}</optgroup><option value="otro">Otro sitio…</option>`;
+  if(F.fmt==='espacio') dndSet(F.id); else if($('#eDonde').value===$('#eDonde')._own||!$('#eDonde').value) dndSet(null,''); $('#eDonde')._own=F.fmt==='espacio'?F.id:'';
   const a=F.acts.find(x=>EVACTS.includes(x)); if(a) $('#eAct').value=a; syncOtro();
   const fd=discsOf(F); pkInit($('#eDs'),fd.length===1?fd.slice():[]); pkInit($('#eCon'),[]);
   document.querySelectorAll('#pRows .prow').forEach(r=>{ const dp=r.querySelector('.pDs'); if(!pkGet(dp).length) pkInit(dp,fd.length===1?fd.slice():[]); else pkRender(dp); });
   syncClase(); }
 // Selector con buscador: «d» = disciplinas (toda la taxonomía; las de la ficha y las de «Con quién», como sugerencia) · «f» = fichas
 function pkGet(el){ return el._sel||[]; }
-function pkInit(el,sel){ el._sel=(sel||[]).slice(); el._q=''; el.innerHTML=`<div class="pk-sel"></div><div class="pk-sug"></div><input class="pk-q" type="search" autocomplete="off" placeholder="${el.dataset.pk==='d'?'Busca: cumbia, techno, impro, cerámica…':'Busca por nombre: grupo, compañía, colectivo…'}"><div class="pk-res"></div>`; pkRender(el); }
+function pkInit(el,sel){ el._sel=(sel||[]).slice(); el._q=''; el.innerHTML=`<div class="pk-sel"></div><div class="pk-sug"></div><input class="pk-q" type="search" autocomplete="off" placeholder="${el.dataset.pk==='d'?'Busca: cumbia, techno, impro, cerámica…':'Busca por nombre'}"><div class="pk-res"></div>`; pkRender(el); }
 function pkCtx(el){ const F=byId($('#eFid').value), don=$('#eDonde').value, box=el.closest('.prow')||$('#eSuelto'), con=box.querySelector('[data-pk="f"]'); return {F,pid:don&&don!=='otro'?don:null,con:con?pkGet(con):[]}; }
-function pkRender(el){ const sel=pkGet(el), k=el.dataset.pk, c=pkCtx(el), q=norm(el._q||'');
+function pkRender(el){ if(!el.querySelector('.pk-sel')) return; const sel=pkGet(el), k=el.dataset.pk, c=pkCtx(el), q=norm(el._q||'');
   const lab=v=>k==='d'?(parOf(v)?`<small>${esc(parOf(v))} ›</small>`:'')+esc(v):esc((byId(v)||{}).n||v);
   el.querySelector('.pk-sel').innerHTML=sel.map(v=>`<button type="button" class="pkc" data-pkdel="${esc(v)}" aria-label="Quitar ${esc(k==='d'?v:(byId(v)||{}).n||'')}">${lab(v)} ×</button>`).join('');
   let sug=[]; if(k==='d'&&c.F){ sug=[...new Set(discsOf(c.F).concat(...c.con.map(id=>byId(id)?discsOf(byId(id)):[])))].filter(d=>!sel.includes(d)).slice(0,10); }
@@ -1997,11 +2029,37 @@ function finCurso(d){ const y=+d.slice(0,4), j=y+'-06-30'; return d<j?j:(y+1)+'-
 function syncClase(){ const c=isClase({act:$('#eAct').value}), r=!!$('#eRep').value; $('#eClaseF').hidden=!c; $('#eDestL').hidden=c||r; if(c||r) $('#eDest').checked=false;
   if(c&&r&&!$('#eHasta').value){ const d=$('#eDia').value||HOY, f=finCurso(d); if(f<=addD(d,366)) $('#eHasta').value=f; } }
 $('#eAct').addEventListener('change',syncClase);
-function syncOtro(){ $('#eOtroL').hidden=$('#eDonde').value!=='otro'; }
+function syncOtro(){}
+// Dónde: un espacio de la escena (sale también en su ficha) o cualquier otro sitio escrito a mano
+function dndSet(id,txt){ const P=id?byId(id):null; if(P){ $('#eDonde').value=P.id; $('#eOtro').value=''; if($('#eDondeQ').value!==P.n) $('#eDondeQ').value=P.n; }
+  else { const t=(txt||'').trim(); $('#eDonde').value=t?'otro':''; $('#eOtro').value=t; if(txt!==undefined&&$('#eDondeQ').value!==txt) $('#eDondeQ').value=txt; }
+  const v=$('#eDonde').value; $('#eDondeX').hidden=!$('#eDondeQ').value;
+  $('#eDondeH').textContent=v&&v!=='otro'?'Espacio de la escena: el evento saldrá también en su ficha.':v==='otro'?'No es un espacio de la escena: se guarda tal cual lo escribes. Mejor con dirección o un nombre que se encuentre en el mapa.':'';
+  pkSugAll(); }
+function dndList(){ const F=byId($('#eFid').value), q=norm($('#eDondeQ').value), sps=S.cur.items.filter(x=>x.fmt==='espacio');
+  const prev=[...new Set(EVS.filter(v=>v.lugar).map(v=>v.lugar))];
+  let h='';
+  if(!q){ const own=F&&F.fmt==='espacio'?F:null; if(own) h+=`<button type="button" data-dnd="${esc(own.id)}">${esc(own.n)}<small>su propio espacio</small></button>`;
+    h+=`<h4>Espacios de la escena</h4>`+sps.filter(x=>!own||x.id!==own.id).sort((a,b)=>a.n.localeCompare(b.n,'es')).map(x=>`<button type="button" data-dnd="${esc(x.id)}">${esc(x.n)}${x.b?`<small>${esc(x.b)}</small>`:''}</button>`).join('');
+    if(prev.length) h+=`<h4>Otros sitios usados antes</h4>`+prev.sort((a,b)=>a.localeCompare(b,'es')).map(t=>`<button type="button" data-dndt="${esc(t)}">${esc(t)}</button>`).join(''); }
+  else { const m=sps.filter(x=>norm(x.n).includes(q)).sort((a,b)=>(norm(a.n).startsWith(q)?0:1)-(norm(b.n).startsWith(q)?0:1)||a.n.localeCompare(b.n,'es')).slice(0,8), pm=prev.filter(t=>norm(t).includes(q)).slice(0,4);
+    h=m.map(x=>`<button type="button" data-dnd="${esc(x.id)}">${esc(x.n)}<small>espacio de la escena</small></button>`).join('')+pm.map(t=>`<button type="button" data-dndt="${esc(t)}">${esc(t)}<small>usado antes</small></button>`).join('');
+    if(!m.some(x=>norm(x.n)===q)&&!pm.some(t=>norm(t)===q)) h+=`<button type="button" class="dnd-new" data-dndt="${esc($('#eDondeQ').value.trim())}">Usar «${esc($('#eDondeQ').value.trim())}» como otro sitio</button>`; }
+  $('#eDondeL').innerHTML=h; $('#eDondeL').hidden=!h; $('#eDondeQ').setAttribute('aria-expanded',String(!!h)); }
+function dndClose(){ $('#eDondeL').hidden=true; $('#eDondeQ').setAttribute('aria-expanded','false'); }
+$('#eDondeQ').addEventListener('focus',dndList);
+$('#eDondeQ').addEventListener('input',()=>{ const q=norm($('#eDondeQ').value), m=S.cur.items.find(x=>x.fmt==='espacio'&&norm(x.n)===q); if(m) dndSet(m.id); else dndSet(null,$('#eDondeQ').value); dndList(); });
+$('#eDondeQ').addEventListener('blur',()=>setTimeout(dndClose,150));
+$('#eDondeL').addEventListener('mousedown',e=>e.preventDefault());
+$('#eDondeL').addEventListener('click',e=>{ const b=e.target.closest('[data-dnd],[data-dndt]'); if(!b) return; if(b.dataset.dnd) dndSet(b.dataset.dnd); else dndSet(null,b.dataset.dndt); dndClose(); $('#eDondeQ').blur(); });
+$('#eDondeX').addEventListener('click',()=>{ dndSet(null,''); $('#eDondeQ').focus(); });
+// Precio: «Gratis» y el texto se excluyen
+document.addEventListener('click',e=>{ const g=e.target.closest('.prc-g'); if(!g) return; const on=g.getAttribute('aria-pressed')!=='true'; g.setAttribute('aria-pressed',String(on)); if(on){ const i=g.parentNode.querySelector('input'); i.value=''; } const r=g.closest('.prow'); if(r) syncRow(r); });
+document.addEventListener('input',e=>{ const i=e.target.closest('.prc input'); if(i&&i.value) i.parentNode.querySelector('.prc-g').setAttribute('aria-pressed','false'); });
 function openEvAdd(){ if(!S.cur||!S.cur.items.length){ toast('Elige una ciudad con fichas para probarlo.'); return; }
   $('#eFid').innerHTML=S.cur.items.slice().sort((a,b)=>a.n.localeCompare(b.n,'es')).map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('');
   $('#eAct').innerHTML=HOWS.filter(([k])=>k!=='espacio').map(([k,l])=>{ const o=Object.entries(S.acts).filter(([id,a])=>a.p===k&&EVACTS.includes(id)); return o.length?`<optgroup label="${esc(l)}">${o.map(([id,a])=>`<option value="${id}">${esc(a.n)}</option>`).join('')}</optgroup>`:''; }).join('');
-  ['eTit','eFin','eOtro','ePre','eDes','eUrl','eHasta','eNiv'].forEach(i=>$('#'+i).value=''); ['ePeq','ePru','eFull','eDest'].forEach(i=>$('#'+i).checked=false); $('#eIni').value='20:00'; $('#eRep').value='';
+  $('#eIniW').innerHTML=hmHTML(false,'','eIni'); $('#eFinW').innerHTML=hmHTML(true,'','eFin'); ['eTit','eOtro','ePre','eDes','eUrl','eHasta','eNiv'].forEach(i=>$('#'+i).value=''); ['ePeq','ePru','eFull','eDest'].forEach(i=>$('#'+i).checked=false); ['eGratis','pGratis'].forEach(i=>$('#'+i).setAttribute('aria-pressed','false')); $('#eDonde').value=''; $('#eDonde')._own=''; dndSet(null,''); dndClose(); $('#eRep').value='';
   document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=false); document.querySelector('input[name="eMes"][value="dia"]').checked=true;
   $('#eDia').value=S.vista==='agenda'&&S.rango==='dia'&&S.day&&S.day>=HOY?S.day:HOY; $('#eDia').min=HOY; $('#eErr').hidden=true;
   $('#pRows').innerHTML=''; $('#pPre').value=''; $('#pHasta').value=finCurso(HOY); $('#pHasta').min=HOY; $('#pHasta').max=addD(HOY,366); EDUP=null; $('#eDup').hidden=true; PREV=false;
@@ -2015,16 +2073,17 @@ function setModo(m){ EMODO=m; PREV=false; document.querySelectorAll('[data-emodo
 const PDIAS=[[1,'L'],[2,'M'],[3,'X'],[4,'J'],[5,'V'],[6,'S'],[0,'D']];
 function rowHTML(){ return `<div class="prow open"><button type="button" class="prow-h" data-prtog="1"><b></b><span class="prow-s empty">Nueva fila</span><i aria-hidden="true">▾</i></button><div class="prow-b">
   <div class="vsw" role="group" aria-label="Cuándo"><button type="button" data-pk1="dia" aria-pressed="true">Un día</button><button type="button" data-pk1="sem" aria-pressed="false">Cada semana</button></div>
-  <div class="ev2"><label class="p-dia">Día<input type="date" class="pDia" min="${HOY}"></label><div class="field p-sem" hidden>Qué días<div class="edias">${PDIAS.map(([v,l])=>`<label class="dchk"><input type="checkbox" class="pD" value="${v}"><span>${l}</span></label>`).join('')}</div></div><label>Empieza<input type="time" class="pIni" value="20:00"></label><label>Termina <span class="hint">opcional</span><input type="time" class="pFin"></label></div>
+  <div class="ev2"><label class="p-dia">Día<input type="date" class="pDia" min="${HOY}"></label><div class="field p-sem" hidden>Qué días<div class="edias">${PDIAS.map(([v,l])=>`<label class="dchk"><input type="checkbox" class="pD" value="${v}"><span>${l}</span></label>`).join('')}</div></div><div class="field">Empieza<span class="hm">${hmHTML(false,'pIni')}</span></div><div class="field"><span>Termina <span class="opt">(opcional)</span></span><span class="hm">${hmHTML(true,'pFin')}</span></div></div>
   <label>Título<input class="pTit" maxlength="90" placeholder="Nombre del grupo, «Salsa iniciación», «Jam de jazz»…"></label>
-  <div class="ev2"><label>Formato<select class="pAct">${$('#eAct').innerHTML}</select></label><label class="p-niv" hidden>Nivel<select class="pNiv"><option value="">Sin indicar</option><option value="inic">Iniciación</option><option value="todos">Todos los niveles</option><option value="medio">Nivel medio</option><option value="avanz">Avanzado</option></select></label><label>Precio <span class="hint">si cambia</span><input class="pPre" maxlength="30"></label></div>
+  <div class="ev2"><label>Formato<select class="pAct">${$('#eAct').innerHTML}</select></label><label class="p-niv" hidden>Nivel<select class="pNiv"><option value="">Sin indicar</option><option value="inic">Iniciación</option><option value="todos">Todos los niveles</option><option value="medio">Nivel medio</option><option value="avanz">Avanzado</option></select></label></div>
+  <div class="field"><span>Precio <span class="opt">(opcional, solo si cambia)</span></span><div class="prc"><button type="button" class="prc-g pG" aria-pressed="false">Gratis</button><input class="pPre" maxlength="30" aria-label="Precio de esta fila" placeholder="o escribe el precio"></div></div>
   <div class="field">De qué va<div class="pk pDs" data-pk="d"></div></div>
   <div class="field">Con quién <span class="hint">opcional</span><div class="pk pCon" data-pk="f"></div></div>
   <div class="prow-a"><button type="button" class="linkbtn" data-prdup="1">Duplicar fila</button><button type="button" class="linkbtn" data-prdel="1">Quitar</button></div></div></div>`; }
 function defAct(sem){ const F=byId($('#eFid').value)||{acts:[]}; if(sem) return S.acts.clases?'clases':(F.acts.find(x=>EVACTS.includes(x)&&isClase({act:x}))||'taller');
   return F.acts.find(x=>EVACTS.includes(x)&&!isClase({act:x}))||'concierto'; }
-function readRow(r){ return {sem:r.querySelector('[data-pk1="sem"]').getAttribute('aria-pressed')==='true', dia:r.querySelector('.pDia').value, dias:[...r.querySelectorAll('.pD:checked')].map(x=>+x.value), ini:r.querySelector('.pIni').value, fin:r.querySelector('.pFin').value, tit:r.querySelector('.pTit').value.trim(), act:r.querySelector('.pAct').value, niv:r.querySelector('.pNiv').value, pre:r.querySelector('.pPre').value.trim(), d:pkGet(r.querySelector('.pDs')).slice(), con:pkGet(r.querySelector('.pCon')).slice(), touched:!!r._act}; }
-function fillRow(r,o){ setSem(r,o.sem); r.querySelector('.pDia').value=o.dia||''; r.querySelectorAll('.pD').forEach(x=>x.checked=(o.dias||[]).includes(+x.value)); r.querySelector('.pIni').value=o.ini||'20:00'; r.querySelector('.pFin').value=o.fin||''; r.querySelector('.pTit').value=o.tit||''; r.querySelector('.pAct').value=o.act||defAct(o.sem); r.querySelector('.pNiv').value=o.niv||''; r.querySelector('.pPre').value=o.pre||''; r._act=o.touched;
+function readRow(r){ return {sem:r.querySelector('[data-pk1="sem"]').getAttribute('aria-pressed')==='true', dia:r.querySelector('.pDia').value, dias:[...r.querySelectorAll('.pD:checked')].map(x=>+x.value), ini:r.querySelector('.pIni').value, fin:r.querySelector('.pFin').value, tit:r.querySelector('.pTit').value.trim(), act:r.querySelector('.pAct').value, niv:r.querySelector('.pNiv').value, pre:r.querySelector('.pPre').value.trim(), g:r.querySelector('.pG').getAttribute('aria-pressed')==='true', d:pkGet(r.querySelector('.pDs')).slice(), con:pkGet(r.querySelector('.pCon')).slice(), touched:!!r._act}; }
+function fillRow(r,o){ setSem(r,o.sem); r.querySelector('.pDia').value=o.dia||''; r.querySelectorAll('.pD').forEach(x=>x.checked=(o.dias||[]).includes(+x.value)); hmSet(r.querySelector('.pIni'),o.ini||'20:00'); hmSet(r.querySelector('.pFin'),o.fin||''); r.querySelector('.pTit').value=o.tit||''; r.querySelector('.pAct').value=o.act||defAct(o.sem); r.querySelector('.pNiv').value=o.niv||''; r.querySelector('.pPre').value=o.pre||''; r.querySelector('.pG').setAttribute('aria-pressed',String(!!o.g)); r._act=o.touched;
   pkInit(r.querySelector('.pDs'),o.d); pkInit(r.querySelector('.pCon'),o.con); syncRow(r); }
 function setSem(r,sem){ r.querySelector('[data-pk1="sem"]').setAttribute('aria-pressed',String(!!sem)); r.querySelector('[data-pk1="dia"]').setAttribute('aria-pressed',String(!sem));
   r.querySelector('.p-dia').hidden=!!sem; r.querySelector('.p-sem').hidden=!sem; if(!r._act) r.querySelector('.pAct').value=defAct(sem); syncRow(r); }
@@ -2042,12 +2101,12 @@ function syncProg(){ const n=document.querySelectorAll('#pRows .prow').length; $
   $('#eGo').textContent=EMODO==='suelto'?'Publicar evento':PREV?`Publicar ${PREV.length} ${PREV.length===1?'cosa':'cosas'}`:`Revisar ${n} ${n===1?'fila':'filas'}`; }
 // De una fila, el evento que se guardaría (o el error que lo impide)
 function rowEv(o,base){ const hasta=$('#pHasta').value||finCurso(HOY);
-  if(!o.tit) return 'Falta el título.'; if(!o.ini) return 'Falta la hora.'; if(o.fin&&o.fin<=o.ini) return 'La hora de fin tiene que ser después de la de inicio.';
+  if(!o.tit) return 'Falta el título.'; if(!o.ini) return 'Falta la hora.'; if(!finOk(o.ini,o.fin)) return 'La hora de fin no puede ser la misma que la de inicio.';
   if(!o.sem&&(!o.dia||o.dia<HOY)) return 'Elige un día de hoy en adelante.'; if(o.sem&&!o.dias.length) return 'Marca qué días de la semana.';
   if(o.sem&&hasta<=HOY) return '«Hasta» tiene que ser después de hoy.';
   const F=base.F; if(!o.d.length&&!o.con.length&&discsOf(F).length!==1) return 'Marca de qué va (o con quién): si no, no sale al filtrar por disciplina.';
   const rep=o.sem?{tipo:'semanal',dias:o.dias,modo:'',desde:HOY,hasta,auto:false}:null;
-  const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fid:F.id,pid:base.pid,lugar:base.lugar,fecha:o.sem?HOY:o.dia,hora:o.ini,fin:o.fin||'',titulo:o.tit,act:o.act,precio:o.pre||$('#pPre').value.trim(),peques:false,desc:'',url:'',demo:false,rep,canc:[]};
+  const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fid:F.id,pid:base.pid,lugar:base.lugar,fecha:o.sem?HOY:o.dia,hora:o.ini,fin:o.fin||'',titulo:o.tit,act:o.act,precio:o.g?'':(o.pre||(o.pre?'':$('#pPre').value.trim())),gratis:o.g||(!o.pre&&$('#pGratis').getAttribute('aria-pressed')==='true'),peques:false,desc:'',url:'',demo:false,rep,canc:[]};
   if(o.d.length) v.d=o.d; if(o.con.length) v.con=o.con; if(isClase(v)) v.nivel=o.niv;
   if(rep&&firstOcc(v)>rep.hasta) return 'Con esos días no cae ninguna fecha antes del fin.'; return v; }
 // ¿Se repite?: días de la semana, o qué día de cada mes; «Hasta» opcional
@@ -2065,7 +2124,7 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
   if(EMODO==='prog') return submitProg(err);
   const tit=$('#eTit').value.trim(), dia=$('#eDia').value, ini=$('#eIni').value, fin=$('#eFin').value, don=$('#eDonde').value, otro=$('#eOtro').value.trim(), url=$('#eUrl').value.trim(), con=pkGet($('#eCon'));
   if(!tit) return err('Ponle un título al evento.'); if(!dia||dia<HOY) return err('Elige un día de hoy en adelante.'); if(!ini) return err('Pon la hora a la que empieza.');
-  if(fin&&fin<=ini) return err('La hora de fin tiene que ser después de la de inicio.'); if(don==='otro'&&!otro) return err('Escribe dónde es.');
+  if(!finOk(ini,fin)) return err('La hora de fin no puede ser la misma que la de inicio.'); if(!don) return err('Escribe o elige dónde es.');
   if(url&&!/^https?:\/\/\S+\.\S+/.test(url)) return err('El enlace tiene que empezar por https://');
   const tipo=$('#eRep').value, hasta=$('#eHasta').value; let rep=null;
   if(tipo){ const dias=[...document.querySelectorAll('#eDiasF input:checked')].map(x=>+x.value);
@@ -2073,7 +2132,7 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
     if(hasta&&hasta<=dia) return err('La fecha de fin tiene que ser después de la de inicio.');
     if(hasta&&hasta>addD(dia,366)) return err('Como mucho, un año seguido. Para más, se renueva.');
     rep={tipo,dias:tipo==='mensual'?[]:dias,modo:tipo==='mensual'?document.querySelector('input[name="eMes"]:checked').value:'',desde:dia,hasta:hasta||addD(dia,91),auto:!hasta}; }
-  const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fid:$('#eFid').value,pid:don==='otro'?null:don,lugar:don==='otro'?otro:'',fecha:dia,hora:ini,fin:fin||'',titulo:tit,act:$('#eAct').value,precio:$('#ePre').value.trim(),peques:$('#ePeq').checked,desc:$('#eDes').value.trim(),url,demo:false,rep,canc:[]};
+  const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fid:$('#eFid').value,pid:don==='otro'?null:don,lugar:don==='otro'?otro:'',fecha:dia,hora:ini,fin:fin||'',titulo:tit,act:$('#eAct').value,precio:$('#ePre').value.trim(),gratis:$('#eGratis').getAttribute('aria-pressed')==='true',peques:$('#ePeq').checked,desc:$('#eDes').value.trim(),url,demo:false,rep,canc:[]};
   const ds=pkGet($('#eDs')); if(ds.length) v.d=ds.slice(); else if(!con.length&&discsOf(byId(v.fid)).length!==1) return err('Marca de qué va (o con quién): si no, no sale al filtrar por disciplina.'); if(con.length) v.con=con.slice();
   if(isClase(v)){ v.nivel=$('#eNiv').value; v.prueba=$('#ePru').checked; v.completo=$('#eFull').checked; } else if(!rep&&$('#eDest').checked) v.dest=true;
   const f1=firstOcc(v); if(rep&&f1>rep.hasta) return err('Con esos días no cae ninguna fecha antes del fin. Revisa los días o las fechas.');
@@ -2091,14 +2150,14 @@ function showDup(m,v){ const F=byId(m.fid), P=m.pid?byId(m.pid):null, yo=byId(v.
     <div class="acts"><button type="button" class="cta" data-dupyes="1">${suSitio?'Es lo mismo, no lo creo':'Es lo mismo: sumarme'}</button><button type="button" class="ghost" data-dupno="1">No, es otra cosa</button></div>`;
   $('#eDup').hidden=false; $('#eDup').scrollIntoView({block:'nearest'}); }
 function joinEv(m,fid,d){ if(m.fid===fid||m.pid===fid) return false; m.con=[...new Set((m.con||[]).concat(fid))]; if(d&&d.length&&!(m.d||[]).length) m.d=d.slice(); saveEvs(); return true; }
-function submitProg(err){ const F=byId($('#eFid').value), don=$('#eDonde').value, otro=$('#eOtro').value.trim(); if(don==='otro'&&!otro) return err('Escribe dónde es.');
+function submitProg(err){ const F=byId($('#eFid').value), don=$('#eDonde').value, otro=$('#eOtro').value.trim(); if(!don) return err('Escribe o elige dónde es.');
   const base={F,pid:don==='otro'?null:don,lugar:don==='otro'?otro:''};
   if(PREV){ PREV.forEach(v=>EVS.push(v)); saveEvs(); const n=PREV.length, f1=PREV.map(firstOcc).sort()[0]; PREV=false; dlgEvAdd.close(); S.vista='agenda'; S.rango='dia'; S.day=f1; render(); toList(); toast(`Publicadas ${n} ${n===1?'cosa':'cosas'} de ${F.n}.`); return; }
   const rows=[...document.querySelectorAll('#pRows .prow')]; if(!rows.length) return err('Añade al menos una fila.');
   const out=[], bad=[]; rows.forEach((r,i)=>{ const v=rowEv(readRow(r),base); r.classList.toggle('bad',typeof v==='string'); if(typeof v==='string') bad.push(`Fila ${i+1}: ${v}`); else out.push(v); });
   if(bad.length){ rows.forEach(r=>r.classList.toggle('open',r.classList.contains('bad'))); return err(bad.join(' · ')); }
   PREV=out; const conN=id=>(byId(id)||{}).n||'';
-  $('#pRev').innerHTML=`<h3>Así saldrá en la agenda</h3><p class="hint">${esc(base.pid?'En '+byId(base.pid).n:base.lugar)} · organiza ${esc(F.n)}</p>`+out.slice().sort((a,b)=>(a.rep?1:0)-(b.rep?1:0)||(firstOcc(a)+a.hora).localeCompare(firstOcc(b)+b.hora)).map(v=>`<div class="prev"><b>${esc(v.rep?repTxt(v.rep):diaCorto(v.fecha))} · ${esc(v.hora)} · ${esc(v.titulo)}</b><span>${[actName(v.act),v.nivel?NIVEL[v.nivel]:'',evDiscs(v,F).join(', ')||'sin disciplina concreta',v.con?'con '+v.con.map(conN).join(', '):'',v.precio||'Gratis',v.rep?'hasta el '+fechaCorta(v.rep.hasta):''].filter(Boolean).map(esc).join(' · ')}</span></div>`).join('');
+  $('#pRev').innerHTML=`<h3>Así saldrá en la agenda</h3><p class="hint">${esc(base.pid?'En '+byId(base.pid).n:base.lugar)} · organiza ${esc(F.n)}</p>`+out.slice().sort((a,b)=>(a.rep?1:0)-(b.rep?1:0)||(firstOcc(a)+a.hora).localeCompare(firstOcc(b)+b.hora)).map(v=>`<div class="prev"><b>${esc(v.rep?repTxt(v.rep):diaCorto(v.fecha))} · ${esc(v.hora)} · ${esc(v.titulo)}</b><span>${[actName(v.act),v.nivel?NIVEL[v.nivel]:'',evDiscs(v,F).join(', ')||'sin disciplina concreta',v.con?'con '+v.con.map(conN).join(', '):'',precioTxt(v),v.rep?'hasta el '+fechaCorta(v.rep.hasta):''].filter(Boolean).map(esc).join(' · ')}</span></div>`).join('');
   syncProg(); dlgEvAdd.scrollTop=0; }
 // Clics y cambios dentro del formulario
 dlgEvAdd.addEventListener('click',e=>{ const t=e.target;
@@ -2151,6 +2210,7 @@ function demoEvents(){ if(!S.cur||!S.cur.items.length){ toast('Elige una ciudad 
   const acts2=all.filter(F=>F.fmt!=='espacio'&&F.acts.some(x=>['concierto','funcion','fiesta'].includes(x)));
   if(acts2.length) out.filter(v=>['concierto','funcion','fiesta'].includes(v.act)&&v.pid&&v.pid===v.fid&&Math.random()<.5).forEach(v=>{ const G=pick(acts2); v.con=[G.id]; v.titulo=G.n; v.d=discsOf(G).slice(0,2); if(!v.d.length) delete v.d; });
   ser.slice(0,4).forEach(v=>{ for(let i=0;i<14;i++){ const d=addD(HOY,i); if(occurs(v,d)){ v.canc=[d]; break; } } }); // alguna fecha cancelada
+  out.concat(ser).forEach(v=>{ if(!v.precio&&Math.random()<.75) v.gratis=true; });
   out.push(...ser);
   EVS=EVS.filter(v=>!v.demo).concat(out); saveEvs(); AGX.clear(); S.vista='agenda'; S.rango='dia'; S.day=sat; render();
   const nSat=evPool([sat]).length;
