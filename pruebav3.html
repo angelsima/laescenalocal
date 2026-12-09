@@ -390,6 +390,11 @@ html:not(.adm) #teaserBand,html:not(.adm) #fabMap{display:none!important}
 #kidsBox .kswitch[aria-checked="true"]{border-color:var(--acento)}
 #kidsBox .kswitch:disabled{opacity:.45;cursor:default}
 .munsel{flex:none;max-width:100%}
+/* Agenda: los filtros secundarios (Con peques, Tu escena, Dónde) se pliegan bajo «+ Filtros» */
+.fmore{grid-column:1/-1;justify-self:center;border:0;background:none;padding:2px 8px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
+.fmore:hover{color:var(--ink)}
+.fmore b{font-family:var(--mono);font-weight:400;font-size:11px;background:var(--acento);color:var(--acento-ink);border-radius:999px;padding:1px 6px;margin-left:6px;text-decoration:none;display:inline-block}
+.fmore[hidden],.fq-row2[hidden],.cta-top[hidden]{display:none}
 @media (max-width:440px){.fq-v{font-size:15.5px}.fq-row2{flex-wrap:wrap}.fq-row2 .tabs{flex:none}.fq-row2{gap:8px 6px}.fq-row2 .tabs button{padding:6px 7px;font-size:13px}.fq-row2 .tabs button small{display:none}#kidsBox .kswitch{padding:4px 10px 4px 4px;font-size:13px;gap:6px}#kidsBox .kswitch small{display:none}}
 @media (max-width:719px){.famchips{gap:6px 5px}.famchips button{padding:5px 10px;font-size:13.5px}}
 .famchips button{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-family:var(--display);font-weight:600;font-size:14px;cursor:pointer}
@@ -670,6 +675,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .agd[aria-pressed="true"]{background:var(--amarillo);border-color:var(--amarillo-ink);color:var(--amarillo-ink)}
 .agd[aria-pressed="true"] small,.agd[aria-pressed="true"] i{color:var(--amarillo-ink)}
 .ag-title{font-family:var(--display);font-weight:800;font-size:clamp(22px,3.4vw,30px);line-height:1.1;margin:6px 0 0;letter-spacing:-.02em}
+@media (max-width:560px){.ag-title{font-size:19px;margin-top:0}}
 .ag-title span{font-family:var(--mono);font-weight:400;font-size:13px;color:var(--muted);letter-spacing:0;margin-left:6px;white-space:nowrap}
 .ag-fr,.ag-dsec{display:grid;gap:8px}
 .ag-fr h3,.ag-dsec h3{position:sticky;top:0;z-index:2;background:var(--bg);margin:0;padding:10px 0 6px;font-family:var(--display);font-size:18px;font-weight:800;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--ink)}
@@ -711,7 +717,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .ev-tags .cx{background:var(--danger);border-color:var(--danger);color:var(--bg);font-weight:600}
 .evrow.canc h4{text-decoration:line-through;text-decoration-thickness:2px;color:var(--muted)}
 .evrow.canc .ev-h b{text-decoration:line-through;color:var(--muted)}
-.ag-aviso{margin:0;font-size:13px;color:var(--muted);text-align:center;max-width:62ch;justify-self:center}
+.ag-aviso{margin:8px 0 0;font-size:13px;color:var(--muted);text-align:center;max-width:62ch;justify-self:center}
 .ev-aviso{margin:0;font-size:13px;color:var(--muted);border-left:3px solid var(--amarillo);padding:4px 0 4px 10px}
 .ev-canc{margin:0;background:var(--danger);color:var(--bg);border-radius:10px;padding:8px 12px;font-weight:600;font-size:14px}
 .ev-rep{margin:-6px 0 0;font-size:14px;color:var(--muted)}
@@ -819,7 +825,8 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
       <div class="hows" id="hows"></div>
       <div class="fp-foot"><button type="button" class="cta fp-go" data-fqgo="1"></button></div>
     </div>
-    <div class="fq-row2">
+    <button type="button" class="fmore" id="fMore" aria-expanded="false" aria-controls="fExtra" hidden></button>
+    <div class="fq-row2" id="fExtra">
       <div class="tabs kindsw" id="kinds" role="group" aria-label="Mostrar"></div>
       <span id="kidsBox"></span>
       <span id="favBox"></span>
@@ -1272,6 +1279,10 @@ function render(){
   const all=S.vista==='agenda'?evPool(agDays()):S.cur.items; POOL=all;
   document.querySelectorAll('[data-vista]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vista===S.vista)));
   $('#kinds').hidden=S.vista==='agenda';
+  // En La Agenda: sin «Únete a la escena» arriba y con los filtros secundarios plegados, para llegar antes a los eventos
+  const agv=S.vista==='agenda', nx=(S.kids?1:0)+(S.favs?1:0)+(S.mun?1:0);
+  $('#openAdd').hidden=agv; $('#fMore').hidden=!agv; $('#fExtra').hidden=agv&&!S.fx;
+  $('#fMore').setAttribute('aria-expanded',String(!!S.fx)); $('#fMore').innerHTML=(S.fx?'− Menos filtros':'+ Filtros')+(nx&&!S.fx?`<b>${nx}</b>`:'');
   const fk=[S.city,S.kind,S.door,S.fa,S.cede,S.mun,S.kids,S.open,S.q,S.t].join('|'); if(fk!==S.fk){ S.fk=fk; S.lim=PAGE; } // al cambiar de filtro, vuelve a la primera tanda
   if(S.thumbFor!==S.city){ makeThumb(); S.thumbFor=S.city; }
   if(dlgMap.open) renderMap(all.filter(e=>doorOk(e)&&textOk(e)));
@@ -1762,13 +1773,13 @@ function agendaHTML(res){
   const d0=S.day&&S.day>=HOY?S.day:HOY;
   const nPil=EVS.filter(v=>!v.demo).length;
   const tools=`<div class="ag-test"><span>Prueba</span><button type="button" class="ghost" data-evadd="1">+ Añadir</button><button type="button" class="ghost" data-evdemo="1">${EVS.some(v=>v.demo)?'Volver a generar':'Rellenar con'} ejemplos</button>${EVS.length?`<button type="button" class="linkbtn" data-evclear="1">Borrar los ${EVS.length} de prueba</button>`:''}<button type="button" class="linkbtn" data-evexp="1"${nPil?'':' disabled'}>Exportar${nPil?' ('+nPil+')':''}</button><button type="button" class="linkbtn" data-evimp="1">Importar</button></div>`;
-  const nav=shortcuts();
+  const nav=''; // «Lo que más hay» quitado de la agenda: acababa siendo siempre baile y música
   const l=res.slice().sort(byT), n=l.length, nn=`${n} ${n===1?'cosa':'cosas'}`;
   let body;
   if(!EVS.length) body=`<div class="invite"><h3>La agenda aún está vacía</h3><p>Aquí saldrán los eventos y las clases que publiquen los propios proyectos y espacios. Para ver cómo queda, añade uno o rellénala con ejemplos.</p><div class="acts"><button type="button" class="cta" data-evdemo="1">Rellenar con ejemplos</button><button type="button" class="ghost" data-evadd="1">+ Añadir</button></div></div>`;
   else { const d=d0; body=`<h2 class="ag-title">${esc(diaTxt(d))}<span>${nn}</span></h2>`+(n?dayBlocks(d,l):noEv()); }
   const aviso=EVS.length?'<p class="ag-aviso">Cada evento lo publica quien lo organiza. Antes de ir, confirma en su Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>':'';
-  return `<div class="ag">${tools}${nav}${aviso}${body}</div>`;
+  return `<div class="ag">${nav}${body}${aviso}${tools}</div>`; // el aviso, al final: arriba empujaba los eventos fuera de la pantalla
 }
 function toTopSync(){ const b=$('#toTop'); if(!b) return; const w=$('#agWeek'); b.hidden=!(S.vista==='agenda'&&w&&!w.hidden&&w.getBoundingClientRect().bottom<0); }
 window.addEventListener('scroll',()=>toTopSync(),{passive:true});
@@ -2011,6 +2022,7 @@ document.addEventListener('click',ev=>{
   const hg=ev.target.closest('[data-agh]'); if(hg){ const k=hg.dataset.agh, y=hg.getBoundingClientRect().top; if(AGX.has(k)) AGX.delete(k); else AGX.add(k); render();
     const nb=document.querySelector(`.tg-h[data-agh="${CSS.escape(k)}"]`); if(nb){ const dy=nb.getBoundingClientRect().top-y; if(hg.classList.contains('tg-h')&&Math.abs(dy)>2) window.scrollBy(0,dy); } return; }
   if(ev.target.closest('[data-evadd]')){ openEvAdd(); return; }
+  if(ev.target.closest('#fMore')){ S.fx=!S.fx; render(); return; }
   if(ev.target.closest('[data-evdemo]')){ demoEvents(); return; }
   if(ev.target.closest('[data-evexp]')){ const a=document.createElement('a'), mine=EVS.filter(v=>!v.demo); a.href=URL.createObjectURL(new Blob([JSON.stringify({v:1,ciudad:S.city,exportado:new Date().toISOString(),eventos:mine},null,1)],{type:'application/json'})); a.download='agenda-'+HOY+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); toast(mine.length+' guardados en un archivo.'); return; }
   if(ev.target.closest('[data-evimp]')){ const i=document.createElement('input'); i.type='file'; i.accept='application/json,.json'; i.onchange=async()=>{ try{ const j=JSON.parse(await i.files[0].text()), l=Array.isArray(j)?j:(j.eventos||[]); const ids=new Set(EVS.map(x=>x.id)); let n=0; l.forEach(v=>{ if(v&&v.id&&v.fid&&!ids.has(v.id)){ EVS.push(v); n++; } }); saveEvs(); render(); toast(n?n+' añadidos desde el archivo.':'No había nada nuevo en el archivo.'); }catch(err){ toast('Ese archivo no se puede leer.'); } }; i.click(); return; }
