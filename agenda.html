@@ -832,6 +832,8 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .pk .pk-sel button.pkc small{color:var(--bg);opacity:.75}
 .pk .pk-sug button.pkc{border-style:dashed}
 .pk .pk-q{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+.pk .pkinv{border:0;background:none;padding:2px 4px;font:inherit;font-size:12.5px;font-weight:600;color:var(--acento);text-decoration:underline;cursor:pointer;align-self:center}
+.pk button.pknew{border-style:dashed;border-color:var(--acento)}
 .pk .pk-none{font-size:12.5px;color:var(--muted)}
 /* Programación: una tarjeta por fila */
 #pRows{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
@@ -989,7 +991,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
     <label for="eHasta" id="eHastaL" hidden>Hasta <span class="hint">opcional, como mucho un año · sin fecha de fin se mantiene 3 meses y te avisamos para renovarlo</span><input id="eHasta" type="date"></label>
     <label for="eAct">Formato<select id="eAct" required></select></label>
     <div class="field">De qué va <span class="hint">lo que toca este evento, lo más concreto posible: es por lo que se va a encontrar al filtrar. Puedes buscar cualquier disciplina, no solo las de tu ficha</span><div class="pk" id="eDs" data-pk="d"></div></div>
-    <div class="field">Con quién <span class="hint">opcional · si actúa o participa un grupo, compañía o proyecto que tiene ficha, búscalo: el evento saldrá también en su ficha</span><div class="pk" id="eCon" data-pk="f"></div></div>
+    <div class="field">Con quién <span class="hint">opcional · quien da el taller, el grupo que toca… Si tiene ficha, búscalo y el evento saldrá también en ella; si no, escribe su nombre o su @instagram</span><div class="pk" id="eCon" data-pk="f"></div></div>
     <div id="eClaseF" class="eclase" hidden>
       <label for="eNiv">Nivel<select id="eNiv"><option value="">Sin indicar</option><option value="inic">Iniciación</option><option value="todos">Todos los niveles</option><option value="medio">Nivel medio</option><option value="avanz">Avanzado</option></select></label>
       <label class="chk"><input type="checkbox" id="ePru"> Se puede probar una clase</label>
@@ -1814,7 +1816,7 @@ function fichaHTML(e){
 function fichaEvs(e){ if(!EVS.length) return '';
   const mine=EVS.filter(v=>v.fid===e.id||v.pid===e.id||(v.con||[]).includes(e.id)); if(!mine.length) return '';
   const days=[...Array(30)].map((_,i)=>addD(HOY,i)), next=v=>days.find(d=>occurs(v,d)&&!(v.canc||[]).includes(d));
-  const who=v=>{ const F=byId(v.fid), P=v.pid?byId(v.pid):null, cs=(v.con||[]).filter(id=>id!==e.id).map(id=>(byId(id)||{}).n).filter(Boolean); return [v.fid!==e.id&&F?'de '+F.n:'', P&&P.id!==e.id?'en '+P.n:!P&&v.lugar?'en '+v.lugar:'', cs.length?'con '+cs.join(', '):''].filter(Boolean).join(' · '); };
+  const who=v=>{ const F=byId(v.fid), P=v.pid?byId(v.pid):null, cs=(v.con||[]).filter(id=>id!==e.id).map(id=>(byId(id)||{}).n).filter(Boolean).concat(v.conN||[]); return [v.fid!==e.id&&F?'de '+F.n:'', P&&P.id!==e.id?'en '+P.n:!P&&v.lugar?'en '+v.lugar:'', cs.length?'con '+cs.join(', '):''].filter(Boolean).join(' · '); };
   const line=(v,d,cuando)=>`<button type="button" class="fev${v.completo?' full':''}" data-ev="${esc(v.id+'@'+d)}"><span class="fev-w">${esc(cuando)}</span><span class="fev-h">${esc(v.hora)}</span><span class="fev-t">${esc(v.titulo)}${v.nivel&&NIVEL[v.nivel]?` <em>· ${esc(NIVEL[v.nivel].toLowerCase())}</em>`:''}${v.completo?' <em>· grupo completo</em>':''}${who(v)?`<small>${esc(who(v))}</small>`:''}</span></button>`;
   const wd=v=>Math.min(...(v.rep.dias||[dow(v.rep.desde)]).map(x=>(x+6)%7));
   const fijo=mine.filter(v=>v.rep).map(v=>[v,next(v)]).filter(x=>x[1]).sort((a,b)=>wd(a[0])-wd(b[0])||a[0].hora.localeCompare(b[0].hora));
@@ -1853,7 +1855,7 @@ let EVS=[];
 function evFromRow(r){ return {id:r.id,fid:r.ficha_id,pid:r.espacio_id||null,lugar:r.lugar||'',fecha:r.fecha,hora:(r.hora||'').slice(0,5),fin:(r.hora_fin||'').slice(0,5),titulo:r.titulo,act:r.actividad_id,
   rep:r.repite?{tipo:r.repite,dias:r.dias||[],modo:r.modo_mes||'',desde:r.fecha,hasta:r.hasta,auto:!!r.renovable}:null,canc:r.canceladas||[],precio:r.precio||'',gratis:!!r.gratis,peques:!!r.peques,desc:r.descripcion||'',url:r.url||'',
   nivel:r.nivel||'',prueba:!!r.clase_prueba,completo:!!r.completo,dest:!!r.destacado,
-  d:(r.evento_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>S.discById[x.disciplina_id]).filter(Boolean),con:(r.evento_con||[]).map(x=>x.ficha_id)}; }
+  d:(r.evento_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>S.discById[x.disciplina_id]).filter(Boolean),con:(r.evento_con||[]).map(x=>x.ficha_id),conN:r.con_nombres||[]}; }
 async function loadEvs(name){ const c=cityObj(name); if(!c) return [];
   const rows=await api(`eventos?select=*,evento_disciplina(disciplina_id,orden),evento_con(ficha_id)&ciudad_id=eq.${c.id}&or=(fecha.gte.${addD(HOY,-1)},hasta.gte.${HOY})&order=fecha&limit=5000`);
   return (rows||[]).map(evFromRow); }
@@ -1865,17 +1867,17 @@ async function admToken(){ if(!ADM) throw new Error('Sin sesión de admin');
     if(!r.ok){ ADM=null; $('#admBar').hidden=true; render(); throw new Error('La sesión de admin ha caducado: vuelve a entrar en admin.'); }
     ADM={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-30000,email:ADM.email||''}; try{ localStorage.setItem('esc_admin',JSON.stringify(ADM)); }catch(e){} }
   return ADM.access; }
-async function wr(path,opts={}){ const t=await admToken();
+async function wr(path,opts={}){ const t=await admToken(); const conNErr=m=>/con_nombres/.test(m)?'Para guardar nombres sin ficha en «Con quién» falta lanzar agenda-con-nombres.sql en Supabase.':m;
   const r=await fetch(CFG.url+'/rest/v1/'+path,{...opts,headers:{apikey:CFG.key,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=minimal',...(opts.headers||{})}});
-  const txt=await r.text(); if(!r.ok) throw new Error((()=>{ try{ return JSON.parse(txt).message||txt; }catch(e){ return txt||('HTTP '+r.status); } })()); return txt?JSON.parse(txt):null; }
+  const txt=await r.text(); if(!r.ok) throw new Error(conNErr((()=>{ try{ return JSON.parse(txt).message||txt; }catch(e){ return txt||('HTTP '+r.status); } })())); return txt?JSON.parse(txt):null; }
 (async()=>{ try{ const s=JSON.parse(localStorage.getItem('esc_admin')||'null'); if(!s||!s.refresh) return; ADM=s; const t=await admToken();
   const ok=await fetch(CFG.url+'/rest/v1/rpc/es_admin',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'}).then(r=>r.json());
   if(ok!==true){ ADM=null; return; } $('#admBar').hidden=false; render(); }catch(e){ ADM=null; } })();
 const discIdOf=n=>(S.disc[n]||{}).id;
 function evToRow(v){ const r=v.rep, cl=isClase(v); return {ficha_id:v.fid,espacio_id:v.pid||null,lugar:v.pid?null:(v.lugar||null),fecha:r?r.desde:v.fecha,hora:v.hora,hora_fin:v.fin||null,titulo:v.titulo,actividad_id:v.act,
   repite:r?r.tipo:null,dias:r&&r.tipo!=='mensual'?r.dias:null,modo_mes:r&&r.tipo==='mensual'?(r.modo||'dia'):null,hasta:r?r.hasta:null,renovable:!!(r&&r.auto),canceladas:v.canc||[],
-  precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,descripcion:v.desc||null,url:v.url||null,nivel:cl?(v.nivel||null):null,clase_prueba:cl&&!!v.prueba,completo:cl&&!!v.completo,destacado:!r&&!cl&&!!v.dest}; }
-async function evSaveEdit(id,v){ await wr('eventos?id=eq.'+id,{method:'PATCH',body:JSON.stringify(evToRow(v))});
+  precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,descripcion:v.desc||null,url:v.url||null,nivel:cl?(v.nivel||null):null,clase_prueba:cl&&!!v.prueba,completo:cl&&!!v.completo,destacado:!r&&!cl&&!!v.dest,...((v.conN||[]).length||v.hadN?{con_nombres:v.conN||[]}:{})}; }
+async function evSaveEdit(id,v){ v.hadN=!!((EVS.find(x=>x.id===id)||{}).conN||[]).length; await wr('eventos?id=eq.'+id,{method:'PATCH',body:JSON.stringify(evToRow(v))});
   await wr('evento_disciplina?evento_id=eq.'+id,{method:'DELETE'}); await wr('evento_con?evento_id=eq.'+id,{method:'DELETE'});
   const ds=(v.d||[]).map((n,k)=>({evento_id:id,disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id), cs=(v.con||[]).map(fid=>({evento_id:id,ficha_id:fid}));
   if(ds.length) await wr('evento_disciplina',{method:'POST',body:JSON.stringify(ds)}); if(cs.length) await wr('evento_con',{method:'POST',body:JSON.stringify(cs)});
@@ -1916,7 +1918,7 @@ function firstOcc(v){ for(let i=0;i<400;i++){ const d=addD(v.fecha,i); if(occurs
 function evPool(days){ if(!S.cur) return []; const m=new Map(S.cur.items.map(x=>[x.id,x])), out=[];
   EVS.forEach(v=>{ const F=m.get(v.fid); if(!F) return; const P=v.pid?m.get(v.pid):null;
     days.forEach(d=>{ if(!occurs(v,d)) return; const oc=Object.assign({},v,{fecha:d,oid:v.id+'@'+d,cancelado:(v.canc||[]).includes(d)});
-      out.push(Object.assign({},F,{id:oc.oid,fid:F.id,pid:v.pid||null,ev:oc,acts:[v.act],doors:doorsOf([v.act]),d:evDiscs(v,F),fam:(v.d&&v.d.length)||discsOf(F).length?[]:((F.fam||[]).length===1?F.fam:[]),kids:v.peques?['familia']:[],muni:(P&&P.muni)||F.muni,b:(P&&P.b)||F.b,t:v.titulo+' '+(v.desc||'')+' '+(P?P.n:(v.lugar||''))+' '+(v.con||[]).map(id=>(m.get(id)||{}).n||'').join(' '),con:v.con||[],offers:[],feat:false,isNew:false})); }); });
+      out.push(Object.assign({},F,{id:oc.oid,fid:F.id,pid:v.pid||null,ev:oc,acts:[v.act],doors:doorsOf([v.act]),d:evDiscs(v,F),fam:(v.d&&v.d.length)||discsOf(F).length?[]:((F.fam||[]).length===1?F.fam:[]),kids:v.peques?['familia']:[],muni:(P&&P.muni)||F.muni,b:(P&&P.b)||F.b,t:v.titulo+' '+(v.desc||'')+' '+(P?P.n:(v.lugar||''))+' '+(v.con||[]).map(id=>(m.get(id)||{}).n||'').join(' ')+' '+(v.conN||[]).join(' '),con:v.con||[],offers:[],feat:false,isNew:false})); }); });
   return out; }
 function setVista(v){ S.vUser=true; S.vista=v==='agenda'?'agenda':'dir'; if(S.vista==='agenda'){ S.kind='ambos'; S.cede=false; } S.pn=''; render(); }
 // Clases: lo que es de «Aprender» (clases, talleres, cursos). Destacado: solo eventos de un día
@@ -2000,7 +2002,7 @@ function evAvs(F,P,cons){ const proj=cons[0]||(F.fmt!=='espacio'?F:null), esp=P|
   return proj&&esp&&proj.id!==esp.id?`<span class="avs">${av(proj,'')}${av(esp,' mini')}</span>`:av(proj||esp||F,''); }
 function evLi(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fmt==='espacio';
   const lugar=P?(P.id===F.id?'':P.n):(v.lugar||''), sv=EVSV.has(v.id), fav=sv||FAV.has(F.id)||!!(P&&FAV.has(P.id))||(v.con||[]).some(id=>FAV.has(id));
-  const cons=(v.con||[]).map(byId).filter(Boolean), bits=[`<button type="button" class="linkbtn org" data-open-ficha="${esc(F.id)}">${esc(F.n)}</button>`+(cons.length?' con '+cons.map(c=>`<button type="button" class="linkbtn org" data-open-ficha="${esc(c.id)}">${esc(c.n)}</button>`).join(', '):''), lugar?'en '+esc(lugar):'', esc(actName(v.act)), v.nivel?esc(NIVEL[v.nivel]||''):'', v.gratis?'<b class="free">Gratis</b>':v.precio?esc(v.precio):'', v.rep?esc(repTxt(v.rep)):'', v.fin?'hasta las '+esc(v.fin):''].filter(Boolean);
+  const cons=(v.con||[]).map(byId).filter(Boolean), bits=[`<button type="button" class="linkbtn org" data-open-ficha="${esc(F.id)}">${esc(F.n)}</button>`+(cons.length||(v.conN||[]).length?' con '+[...cons.map(c=>`<button type="button" class="linkbtn org" data-open-ficha="${esc(c.id)}">${esc(c.n)}</button>`),...(v.conN||[]).map(nameHTML)].join(', '):''), lugar?'en '+esc(lugar):'', esc(actName(v.act)), v.nivel?esc(NIVEL[v.nivel]||''):'', v.gratis?'<b class="free">Gratis</b>':v.precio?esc(v.precio):'', v.rep?esc(repTxt(v.rep)):'', v.fin?'hasta las '+esc(v.fin):''].filter(Boolean);
   return `<article class="evli${v.cancelado?' canc':''}${fav?' fav':''}${v.completo?' full':''}${isDest(v)?' dest':''}" data-ev="${esc(v.oid)}"${fav?' title="De Tu escena"':''}>
     ${evAvs(F,P,cons)}
     <div class="evli-m"><h4><span class="evt">${esc(v.hora)}</span><span class="tt">${hl(v.titulo,S.t)}</span>${v.cancelado?'<span class="mk cx">Cancelado</span>':''}${isDest(v)?'<span class="mk ds">Destacado</span>':''}${v.completo?'<span class="mk fl">Grupo completo</span>':''}${v.prueba&&!v.completo?'<span class="mk pr">Clase de prueba</span>':''}${v.peques?'<span class="mk pk">Con peques</span>':''}${sv?`<span class="mk sv">${HEART}Guardado</span>`:''}</h4>
@@ -2017,6 +2019,7 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
   const quien=[[F],P&&P.id!==F.id?[P]:null,...(b.con||[]).map(byId).filter(Boolean).filter(c=>c.id!==F.id&&(!P||c.id!==P.id)).map(c=>[c])].filter(Boolean);
   const red=x=>x.ig?{u:igUrl(x.ig),t:'@'+x.ig}:x.fb?{u:x.fb,t:'Facebook'}:x.web?{u:x.web,t:'Web'}:null;
   const igA=quien.map(([x])=>{ const r=red(x); return r?`<a class="ev-ig" href="${esc(r.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(r.t)}</b><small>${esc(x.n)}</small></a>`:''; }).filter(Boolean);
+  (b.conN||[]).filter(n=>/^@[\w.]{2,}$/.test(n)).forEach(n=>igA.push(`<a class="ev-ig" href="${igUrl(n.slice(1))}" target="_blank" rel="noopener noreferrer"><b>${esc(n)}</b><small></small></a>`));
   const igs=igA.length?`<div class="ev-igs">${igA.slice(0,3).join('')}${igA.length>3?`<details class="ev-igmore"><summary>Ver ${igA.length-3} más</summary><div class="ev-igs">${igA.slice(3).join('')}</div></details>`:''}</div>`:'';
   $('#evBody').innerHTML=`<div class="ev-sheet"><span class="kind">${esc(actName(v.act))}${v.peques?' · con peques':''}</span>
     <h2 id="evName">${esc(v.titulo)}</h2>
@@ -2027,7 +2030,7 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
     <div class="fs-links"><button type="button" class="evsave" data-evsave="${esc(oid)}" aria-pressed="${EVSV.has(id)}">${HEART}${EVSV.has(id)?'Guardado en Tu escena':v.rep?'Guardar '+(isClase(v)?'esta clase':'esta cita')+' en Tu escena':'Guardar en Tu escena'}</button>${main}${dir?`<a class="ghost" href="${esc(mapsUrl(dir,S.city))}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>`:''}</div>
     <p class="ev-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>
     ${igs}
-    <dl class="fs-info">${(()=>{ const qs=[F,...(b.con||[]).map(byId).filter(Boolean)].filter((x,i,a)=>a.indexOf(x)===i&&(!P||x.id!==P.id)); return qs.length?`<dt>Quién</dt><dd>${qs.map(c=>`<button type="button" class="linkbtn" data-evficha="${esc(c.id)}">${esc(c.n)}</button>`).join(', ')}</dd>`:''; })()}${donde?`<dt>Dónde</dt><dd>${donde}</dd>`:''}${precioTxt(v)?`<dt>Precio</dt><dd>${esc(precioTxt(v))}</dd>`:''}</dl>
+    <dl class="fs-info">${(()=>{ const qs=[F,...(b.con||[]).map(byId).filter(Boolean)].filter((x,i,a)=>a.indexOf(x)===i&&(!P||x.id!==P.id)); const ns=(b.conN||[]).map(nameHTML); return qs.length||ns.length?`<dt>Quién</dt><dd>${[...qs.map(c=>`<button type="button" class="linkbtn" data-evficha="${esc(c.id)}">${esc(c.n)}</button>`),...ns].join(', ')}</dd>`:''; })()}${donde?`<dt>Dónde</dt><dd>${donde}</dd>`:''}${precioTxt(v)?`<dt>Precio</dt><dd>${esc(precioTxt(v))}</dd>`:''}</dl>
     ${v.desc?`<p class="fs-text">${esc(v.desc)}</p>`:''}
     
     ${ADM?`<div class="ag-test"><span>Admin</span><button type="button" class="cta" data-evedit="${esc(id)}">Editar</button>${isClase(v)?`<button type="button" class="ghost" data-evfull="${esc(oid)}">${v.completo?'Vuelve a haber plazas':'Marcar grupo completo'}</button>`:''}<button type="button" class="ghost" data-evcanc="${esc(oid)}">${canc?'Recuperar esta fecha':v.rep?'Cancelar solo esta fecha':'Marcar como cancelado'}</button><button type="button" class="linkbtn" data-evdel="${esc(id)}">Borrar ${v.rep?'toda la serie':'este evento'}</button></div>
@@ -2074,17 +2077,25 @@ function fillDonde(){ const F=byId($('#eFid').value); if(!F) return; const sp=S.
   syncClase(); }
 // Selector con buscador: «d» = disciplinas (toda la taxonomía; las de la ficha y las de «Con quién», como sugerencia) · «f» = fichas
 function pkGet(el){ return el._sel||[]; }
-function pkInit(el,sel){ el._sel=(sel||[]).slice(); el._q=''; el.innerHTML=`<div class="pk-sel"></div><div class="pk-sug"></div><input class="pk-q" type="search" autocomplete="off" placeholder="${el.dataset.pk==='d'?'Busca: cumbia, techno, impro, cerámica…':'Busca por nombre'}"><div class="pk-res"></div>`; pkRender(el); }
+function pkInit(el,sel){ el._sel=(sel||[]).slice(); el._q=''; el.innerHTML=`<div class="pk-sel"></div><div class="pk-sug"></div><input class="pk-q" type="search" autocomplete="off" placeholder="${el.dataset.pk==='d'?'Busca: cumbia, techno, impro, cerámica…':'Busca o escribe un nombre'}"><div class="pk-res"></div>`; pkRender(el); }
 function pkCtx(el){ const F=byId($('#eFid').value), don=$('#eDonde').value, box=el.closest('.prow')||$('#eSuelto'), con=box.querySelector('[data-pk="f"]'); return {F,pid:don&&don!=='otro'?don:null,con:con?pkGet(con):[]}; }
+// «Con quién» sin ficha: se guarda como nombre suelto ('n:Nombre' en el selector). Si empieza por @, enlaza a su Instagram
+const isN=v=>String(v).startsWith('n:'), splitCon=sel=>({ids:sel.filter(x=>!isN(x)),names:sel.filter(isN).map(x=>x.slice(2))});
+const nameHTML=n=>/^@[\w.]{2,}$/.test(n)?`<a class="linkbtn org" href="${igUrl(n.slice(1))}" target="_blank" rel="noopener noreferrer">${esc(n)}</a>`:esc(n);
+function inviteFicha(name){ const tit=$('#eTit').value.trim(), F=byId($('#eFid').value);
+  const txt=`¡Hola${name&&!name.startsWith('@')?' '+name:''}! Te he puesto en la agenda de La Escena Local${tit?' («'+tit+'»)':''}${F?', con '+F.n:''}. Si quieres tu propia ficha, para que la gente de la ciudad te encuentre y salgas con tu nombre en los eventos, es gratis: https://laescenalocal.es/?unete=ficha`;
+  if(navigator.share){ navigator.share({text:txt}).catch(()=>{}); return; }
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank','noopener'); }
 function pkRender(el){ if(!el.querySelector('.pk-sel')) return; const sel=pkGet(el), k=el.dataset.pk, c=pkCtx(el), q=norm(el._q||'');
-  const lab=v=>k==='d'?(parOf(v)?`<small>${esc(parOf(v))} ›</small>`:'')+esc(v):esc((byId(v)||{}).n||v);
-  el.querySelector('.pk-sel').innerHTML=sel.map(v=>`<button type="button" class="pkc" data-pkdel="${esc(v)}" aria-label="Quitar ${esc(k==='d'?v:(byId(v)||{}).n||'')}">${lab(v)} ×</button>`).join('');
+  const lab=v=>k==='d'?(parOf(v)?`<small>${esc(parOf(v))} ›</small>`:'')+esc(v):isN(v)?esc(v.slice(2))+' <small>sin ficha</small>':esc((byId(v)||{}).n||v);
+  el.querySelector('.pk-sel').innerHTML=sel.map(v=>`<button type="button" class="pkc" data-pkdel="${esc(v)}" aria-label="Quitar ${esc(k==='d'?v:isN(v)?v.slice(2):(byId(v)||{}).n||'')}">${lab(v)} ×</button>${isN(v)?`<button type="button" class="pkinv" data-pkinv="${esc(v.slice(2))}" title="Mándale un mensaje para que se haga su ficha">Invitar a la escena</button>`:''}`).join('');
   let sug=[]; if(k==='d'&&c.F){ sug=[...new Set(discsOf(c.F).concat(...c.con.map(id=>byId(id)?discsOf(byId(id)):[])))].filter(d=>!sel.includes(d)).slice(0,10); }
   el.querySelector('.pk-sug').innerHTML=sug.length?sug.map(v=>`<button type="button" class="pkc" data-pkadd="${esc(v)}">+ ${lab(v)}</button>`).join(''):'';
   let res=[]; if(q.length>=2){
     if(k==='d') res=Object.keys(S.disc).filter(n=>!sel.includes(n)&&(norm(n).includes(q)||(S.disc[n].sin||[]).some(x=>norm(x).includes(q)))).sort((a,b)=>(norm(a).startsWith(q)?0:1)-(norm(b).startsWith(q)?0:1)||a.length-b.length).slice(0,8);
     else res=S.cur.items.filter(x=>x.id!==(c.F&&c.F.id)&&x.id!==c.pid&&!sel.includes(x.id)&&norm(x.n).includes(q)).sort((a,b)=>(norm(a.n).startsWith(q)?0:1)-(norm(b.n).startsWith(q)?0:1)||a.n.localeCompare(b.n,'es')).slice(0,8).map(x=>x.id); }
-  el.querySelector('.pk-res').innerHTML=q.length<2?'':res.length?res.map(v=>`<button type="button" class="pkc" data-pkadd="${esc(v)}">+ ${lab(v)}${k==='f'?` <small>· ${esc(FORMATS[byId(v).fmt]||'')}</small>`:''}</button>`).join(''):`<span class="pk-none">${k==='d'?'No hay ninguna disciplina con ese nombre.':'No hay ninguna ficha con ese nombre: pon su nombre en el título y ya está.'}</span>`; }
+  const raw=(el._q||'').trim(), libre=k==='f'&&raw.length>=2&&!res.some(v=>norm(byId(v).n)===q)&&!sel.includes('n:'+raw)?`<button type="button" class="pkc pknew" data-pkadd="${esc('n:'+raw)}">+ Añadir «${esc(raw)}» <small>sin ficha</small></button>`:'';
+  el.querySelector('.pk-res').innerHTML=q.length<2?'':(res.length?res.map(v=>`<button type="button" class="pkc" data-pkadd="${esc(v)}">+ ${lab(v)}${k==='f'?` <small>· ${esc(FORMATS[byId(v).fmt]||'')}</small>`:''}</button>`).join(''):(k==='d'?'<span class="pk-none">No hay ninguna disciplina con ese nombre.</span>':''))+libre; }
 function pkSugAll(){ document.querySelectorAll('#dlgEvAdd [data-pk="d"]').forEach(pkRender); }
 // Si es una clase: nivel, prueba y completo; si se repite, «Hasta» propone el final del curso (30 de junio)
 function finCurso(d){ const y=+d.slice(0,4), j=y+'-06-30'; return d<j?j:(y+1)+'-06-30'; }
@@ -2134,7 +2145,7 @@ function openEvAdd(v){ if(!S.cur||!S.cur.items.length){ toast('Elige una ciudad 
     $('#eTit').value=v.titulo; $('#eAct').value=v.act; hmSet($('#eIni'),v.hora); hmSet($('#eFin'),v.fin||'');
     if(v.rep){ $('#eRep').value=v.rep.tipo; $('#eDia').value=v.rep.desde; $('#eHasta').value=v.rep.auto?'':v.rep.hasta; document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=(v.rep.dias||[]).includes(+x.value)); if(v.rep.tipo==='mensual') document.querySelector(`input[name="eMes"][value="${v.rep.modo||'dia'}"]`).checked=true; }
     else { $('#eRep').value=''; $('#eDia').value=v.fecha; }
-    $('#eDia').min=''; pkInit($('#eDs'),v.d||[]); pkInit($('#eCon'),v.con||[]);
+    $('#eDia').min=''; pkInit($('#eDs'),v.d||[]); pkInit($('#eCon'),[...(v.con||[]),...(v.conN||[]).map(n=>'n:'+n)]);
     $('#eNiv').value=v.nivel||''; $('#ePru').checked=!!v.prueba; $('#eFull').checked=!!v.completo; $('#eDest').checked=!!v.dest; $('#ePeq').checked=!!v.peques;
     $('#eGratis').setAttribute('aria-pressed',String(!!v.gratis)); $('#ePre').value=v.precio||''; $('#eDes').value=v.desc||''; $('#eUrl').value=v.url||''; }
   syncRep(); syncClase(); setModo('suelto'); EDIRTY=false; if(v) $('#eDraft').hidden=true; else offerDraft();
@@ -2179,10 +2190,10 @@ function rowEv(o,base){ const hasta=$('#pHasta').value||finCurso(HOY);
   if(!o.tit) return 'Falta el título.'; if(!o.ini) return 'Falta la hora.'; if(!finOk(o.ini,o.fin)) return 'La hora de fin no puede ser la misma que la de inicio.';
   if(!o.sem&&(!o.dia||o.dia<HOY)) return 'Elige un día de hoy en adelante.'; if(o.sem&&!o.dias.length) return 'Marca qué días de la semana.';
   if(o.sem&&hasta<=HOY) return '«Hasta» tiene que ser después de hoy.';
-  const F=base.F; if(!o.d.length&&!o.con.length&&discsOf(F).length!==1) return 'Marca de qué va (o con quién): si no, no sale al filtrar por disciplina.';
+  const F=base.F, cn=splitCon(o.con); if(!o.d.length&&!cn.ids.length&&discsOf(F).length!==1) return 'Marca de qué va (o con quién tenga ficha): si no, no sale al filtrar por disciplina.';
   const rep=o.sem?{tipo:'semanal',dias:o.dias,modo:'',desde:HOY,hasta,auto:false}:null;
   const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fid:F.id,pid:base.pid,lugar:base.lugar,fecha:o.sem?HOY:o.dia,hora:o.ini,fin:o.fin||'',titulo:o.tit,act:o.act,precio:o.g?'':(o.pre||(o.pre?'':$('#pPre').value.trim())),gratis:o.g||(!o.pre&&$('#pGratis').getAttribute('aria-pressed')==='true'),peques:false,desc:'',url:'',demo:false,rep,canc:[]};
-  if(o.d.length) v.d=o.d; if(o.con.length) v.con=o.con; if(isClase(v)) v.nivel=o.niv;
+  if(o.d.length) v.d=o.d; v.con=cn.ids; v.conN=cn.names; if(isClase(v)) v.nivel=o.niv;
   if(rep&&firstOcc(v)>rep.hasta) return 'Con esos días no cae ninguna fecha antes del fin.'; return v; }
 // ¿Se repite?: días de la semana, o qué día de cada mes; «Hasta» opcional
 function syncRep(){ const t=$('#eRep').value, d=$('#eDia').value||HOY, sem=t==='semanal'||t==='quincenal';
@@ -2234,7 +2245,7 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
     if(hasta&&hasta>addD(dia,366)) return err('Como mucho, un año seguido. Para más, se renueva.');
     rep={tipo,dias:tipo==='mensual'?[]:dias,modo:tipo==='mensual'?document.querySelector('input[name="eMes"]:checked').value:'',desde:dia,hasta:hasta||addD(dia,91),auto:!hasta}; }
   const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fid:$('#eFid').value,pid:don==='otro'?null:don,lugar:don==='otro'?otro:'',fecha:dia,hora:ini,fin:fin||'',titulo:tit,act:$('#eAct').value,precio:$('#ePre').value.trim(),gratis:$('#eGratis').getAttribute('aria-pressed')==='true',peques:$('#ePeq').checked,desc:$('#eDes').value.trim(),url,demo:false,rep,canc:[]};
-  const ds=pkGet($('#eDs')); if(ds.length) v.d=ds.slice(); else if(!con.length&&discsOf(byId(v.fid)).length!==1) return err('Marca de qué va (o con quién): si no, no sale al filtrar por disciplina.'); if(con.length) v.con=con.slice();
+  const cn=splitCon(con), ds=pkGet($('#eDs')); if(ds.length) v.d=ds.slice(); else if(!cn.ids.length&&discsOf(byId(v.fid)).length!==1) return err('Marca de qué va (o con quién tenga ficha): si no, no sale al filtrar por disciplina.'); v.con=cn.ids; v.conN=cn.names;
   if(isClase(v)){ v.nivel=$('#eNiv').value; v.prueba=$('#ePru').checked; v.completo=$('#eFull').checked; } else if(!rep&&$('#eDest').checked) v.dest=true;
   const f1=firstOcc(v); if(rep&&f1>rep.hasta) return err('Con esos días no cae ninguna fecha antes del fin. Revisa los días o las fechas.');
   // ¿Ya lo ha publicado otro? (mismo sitio, mismo día, hora parecida): en vez de duplicar, se suma
@@ -2264,13 +2275,14 @@ function submitProg(err){ const F=byId($('#eFid').value), don=$('#eDonde').value
   const out=[], bad=[]; rows.forEach((r,i)=>{ const v=rowEv(readRow(r),base); r.classList.toggle('bad',typeof v==='string'); if(typeof v==='string') bad.push(`Fila ${i+1}: ${v}`); else out.push(v); });
   if(bad.length){ rows.forEach(r=>r.classList.toggle('open',r.classList.contains('bad'))); return err(bad.join(' · ')); }
   PREV=out; const conN=id=>(byId(id)||{}).n||'';
-  $('#pRev').innerHTML=`<h3>Así saldrá en la agenda</h3><p class="hint">${esc(base.pid?'En '+byId(base.pid).n:base.lugar)} · organiza ${esc(F.n)}</p>`+out.slice().sort((a,b)=>(a.rep?1:0)-(b.rep?1:0)||(firstOcc(a)+a.hora).localeCompare(firstOcc(b)+b.hora)).map(v=>`<div class="prev"><b>${esc(v.rep?repTxt(v.rep):diaCorto(v.fecha))} · ${esc(v.hora)} · ${esc(v.titulo)}</b><span>${[actName(v.act),v.nivel?NIVEL[v.nivel]:'',evDiscs(v,F).join(', ')||'sin disciplina concreta',v.con?'con '+v.con.map(conN).join(', '):'',precioTxt(v),v.rep?'hasta el '+fechaCorta(v.rep.hasta):''].filter(Boolean).map(esc).join(' · ')}</span></div>`).join('');
+  $('#pRev').innerHTML=`<h3>Así saldrá en la agenda</h3><p class="hint">${esc(base.pid?'En '+byId(base.pid).n:base.lugar)} · organiza ${esc(F.n)}</p>`+out.slice().sort((a,b)=>(a.rep?1:0)-(b.rep?1:0)||(firstOcc(a)+a.hora).localeCompare(firstOcc(b)+b.hora)).map(v=>`<div class="prev"><b>${esc(v.rep?repTxt(v.rep):diaCorto(v.fecha))} · ${esc(v.hora)} · ${esc(v.titulo)}</b><span>${[actName(v.act),v.nivel?NIVEL[v.nivel]:'',evDiscs(v,F).join(', ')||'sin disciplina concreta',(v.con||[]).length||(v.conN||[]).length?'con '+[...(v.con||[]).map(conN),...(v.conN||[])].join(', '):'',precioTxt(v),v.rep?'hasta el '+fechaCorta(v.rep.hasta):''].filter(Boolean).map(esc).join(' · ')}</span></div>`).join('');
   syncProg(); dlgEvAdd.scrollTop=0; }
 // Clics y cambios dentro del formulario
 dlgEvAdd.addEventListener('click',e=>{ const t=e.target;
   if(t.closest('[data-drok]')){ const d=getDraft(); $('#eDraft').hidden=true; if(d) restoreDraft(d); return; }
   if(t.closest('[data-drno]')){ clearDraft(); $('#eDraft').hidden=true; return; }
   const md=t.closest('[data-emodo]'); if(md){ setModo(md.dataset.emodo); return; }
+  const iv=t.closest('[data-pkinv]'); if(iv){ inviteFicha(iv.dataset.pkinv); return; }
   const pk=t.closest('.pk'); if(pk){ const a=t.closest('[data-pkadd]'), d=t.closest('[data-pkdel]');
     if(a){ pk._sel=pkGet(pk).concat(a.dataset.pkadd); pk._q=''; pkRender(pk); pk.querySelector('.pk-q').value=''; if(pk.dataset.pk==='f') pkSugAll(); const r=pk.closest('.prow'); if(r) syncRow(r); return; }
     if(d){ pk._sel=pkGet(pk).filter(x=>x!==d.dataset.pkdel); pkRender(pk); if(pk.dataset.pk==='f') pkSugAll(); const r=pk.closest('.prow'); if(r) syncRow(r); return; } }
