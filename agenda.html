@@ -765,7 +765,8 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .evli{grid-template-columns:46px 1fr}
 .evli .avs{position:relative;display:block;width:46px;height:44px}
 .evli .avs>.avatar:first-child{position:absolute;left:0;top:0;width:34px;height:34px}
-.evli .avs .avatar.mini{position:absolute;right:0;bottom:0;width:25px;height:25px;font-size:9px;border-width:1.5px;box-shadow:0 0 0 2px var(--bg)}
+.evli .avs>.avatar:first-child.sp{border-radius:9px}
+.evli .avs .avatar.mini{position:absolute;right:0;bottom:0;width:27px;height:27px;font-size:10px;border-width:1.5px;box-shadow:0 0 0 2px var(--bg)}
 .evli .avs .avatar.mini.sp{border-radius:7px}
 .evli-m{min-width:0}
 .evli h4{margin:0;font-family:var(--display);font-weight:700;font-size:16px;line-height:1.25}
@@ -866,7 +867,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .edup .acts{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:560px){.ev2{grid-template-columns:repeat(2,minmax(0,1fr))}.ev2>:first-child,.prow .ev2 .p-sem{grid-column:1/-1}.ev2.ev2b{grid-template-columns:minmax(0,1fr)}}
 .evli.canc .tt{text-decoration:line-through;text-decoration-thickness:2px}
-@media (max-width:520px){.tg{grid-template-columns:48px 1fr}.tg-h{font-size:14px;padding-top:12px}.evli{grid-template-columns:30px 1fr;gap:10px;padding:9px 4px 9px 8px}.evli{grid-template-columns:40px 1fr!important}.evli .avatar{width:30px;height:30px;font-size:11px}.evli .avs{width:40px;height:38px}.evli .avs>.avatar:first-child{width:29px;height:29px}.evli .avs .avatar.mini{width:22px;height:22px;font-size:8px}.evli h4{font-size:15px}}
+@media (max-width:520px){.tg{grid-template-columns:48px 1fr}.tg-h{font-size:14px;padding-top:12px}.evli{grid-template-columns:30px 1fr;gap:10px;padding:9px 4px 9px 8px}.evli{grid-template-columns:40px 1fr!important}.evli .avatar{width:30px;height:30px;font-size:11px}.evli .avs{width:40px;height:38px}.evli .avs>.avatar:first-child{width:29px;height:29px}.evli .avs .avatar.mini{width:23px;height:23px;font-size:9px}.evli h4{font-size:15px}}
 @media (max-width:520px){.evrow{grid-template-columns:50px auto 1fr;gap:10px;padding:9px 12px 9px 6px}.evrow .avatar{width:34px;height:34px;font-size:12px}.ev2{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.agd{padding:6px 2px 5px;border-radius:10px}.agd b{font-size:18px}.ag-days{gap:4px}.tg-more{padding-left:48px}}
 </style>
@@ -2049,7 +2050,7 @@ function evList(l,key){
 // Así, en un espacio con diez actividades distintas, cada línea se distingue por quién la hace.
 function evAvs(F,P,cons){ const proj=cons[0]||(F.fmt!=='espacio'?F:null), esp=P||(F.fmt==='espacio'?F:null);
   const av=(x,c)=>`<span class="avatar${x.fmt==='espacio'?' sp':''}${c}" aria-hidden="true">${esc(initials(x.n))}${x.img?`<img src="${esc(imgUrl(x.img))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>`;
-  return proj&&esp&&proj.id!==esp.id?`<span class="avs">${av(proj,'')}${av(esp,' mini')}</span>`:av(proj||esp||F,''); }
+  return proj&&esp&&proj.id!==esp.id?`<span class="avs">${av(esp,'')}${av(proj,' mini')}</span>`:av(proj||esp||F,''); }
 function evLi(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fmt==='espacio';
   const lugar=P?(P.id===F.id?'':P.n):(v.lugar||''), sv=EVSV.has(v.id), fav=sv||FAV.has(F.id)||!!(P&&FAV.has(P.id))||(v.con||[]).some(id=>FAV.has(id));
   const cons=(v.con||[]).map(byId).filter(Boolean), bits=[`<button type="button" class="linkbtn org" data-open-ficha="${esc(F.id)}">${esc(F.n)}</button>`+(cons.length||(v.conN||[]).length?' con '+[...cons.map(c=>`<button type="button" class="linkbtn org" data-open-ficha="${esc(c.id)}">${esc(c.n)}</button>`),...(v.conN||[]).map(nameHTML)].join(', '):''), lugar?'en '+esc(lugar):'', esc(actName(v.act)), v.nivel?esc(NIVEL[v.nivel]||''):'', v.gratis?'<b class="free">Gratis</b>':v.precio?esc(v.precio):'', v.rep?esc(repTxt(v.rep)):'', v.fin?'hasta las '+esc(v.fin):''].filter(Boolean);
