@@ -2098,6 +2098,9 @@ function pkRender(el){ if(!el.querySelector('.pk-sel')) return; const sel=pkGet(
     else res=S.cur.items.filter(x=>x.id!==(c.F&&c.F.id)&&x.id!==c.pid&&!sel.includes(x.id)&&norm(x.n).includes(q)).sort((a,b)=>(norm(a.n).startsWith(q)?0:1)-(norm(b.n).startsWith(q)?0:1)||a.n.localeCompare(b.n,'es')).slice(0,8).map(x=>x.id); }
   const raw=(el._q||'').trim(), libre=k==='f'&&raw.length>=2&&!res.some(v=>norm(byId(v).n)===q)&&!sel.includes('n:'+raw)?`<button type="button" class="pkc pknew" data-pkadd="${esc('n:'+raw)}">+ Añadir «${esc(raw)}» <small>sin ficha</small></button>`:'';
   el.querySelector('.pk-res').innerHTML=q.length<2?'':(res.length?res.map(v=>`<button type="button" class="pkc" data-pkadd="${esc(v)}">+ ${lab(v)}${k==='f'?` <small>· ${esc(FORMATS[byId(v).fmt]||'')}</small>`:''}</button>`).join(''):(k==='d'?'<span class="pk-none">No hay ninguna disciplina con ese nombre.</span>':''))+libre; }
+// Lo que quede escrito en «Con quién» sin pulsar la opción ni Intro también cuenta (antes se perdía)
+function pkCommit(el){ const raw=(el.querySelector('.pk-q')||{}).value; const t=(raw||'').trim(); if(t.length<2) return; const m=S.cur.items.find(x=>norm(x.n)===norm(t)), v=m?m.id:'n:'+t;
+  if(!pkGet(el).includes(v)) el._sel=pkGet(el).concat(v); el._q=''; el.querySelector('.pk-q').value=''; pkRender(el); const r=el.closest('.prow'); if(r) syncRow(r); }
 function pkSugAll(){ document.querySelectorAll('#dlgEvAdd [data-pk="d"]').forEach(pkRender); }
 // Si es una clase: nivel, prueba y completo; si se repite, «Hasta» propone el final del curso (30 de junio)
 function finCurso(d){ const y=+d.slice(0,4), j=y+'-06-30'; return d<j?j:(y+1)+'-06-30'; }
@@ -2235,6 +2238,7 @@ function restoreDraft(d){ const s=d.s, p=d.p;
 // No se cierra al pulsar fuera: se perdía lo escrito sin querer. Solo con «Cancelar» (y pregunta si hay algo escrito)
 $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
   const err=m=>{ $('#eErr').textContent=m; $('#eErr').hidden=false; }; $('#eErr').hidden=true;
+  document.querySelectorAll('#dlgEvAdd [data-pk="f"]').forEach(pkCommit);
   if(EMODO==='prog') return submitProg(err);
   const tit=$('#eTit').value.trim(), dia=$('#eDia').value, ini=$('#eIni').value, fin=$('#eFin').value, don=$('#eDonde').value, otro=$('#eOtro').value.trim(), url=$('#eUrl').value.trim(), con=pkGet($('#eCon'));
   if(!tit) return err('Ponle un título al evento.'); if(!dia||(!EEDIT&&dia<HOY)) return err('Elige un día de hoy en adelante.'); if(!ini) return err('Pon la hora a la que empieza.');
