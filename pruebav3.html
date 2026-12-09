@@ -506,6 +506,17 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 .fs-links a{text-decoration:none}
 .fs-links .ghost{display:inline-flex;align-items:center}
 .fs-sec{display:grid;gap:6px}
+.fs-ag{gap:4px}.fs-ag h3:not(:first-child){margin-top:10px}
+.fev-l{display:grid;border-top:1px solid var(--line)}
+.fev{display:grid;grid-template-columns:minmax(78px,auto) 46px 1fr;gap:8px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 2px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;width:100%}
+.fev:hover{background:var(--surface)}
+.fev-l.fx .fev{grid-template-columns:12.5em 46px 1fr}
+.fev-w{font-size:13px;color:var(--muted)}.fev-h{font-family:var(--mono);font-size:13px}
+.fev-t{font-weight:600;min-width:0}.fev-t small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}.fev-t em{font-style:normal;font-weight:400;color:var(--muted)}
+.fev.full .fev-t{opacity:.6}
+.fev-more summary{cursor:pointer;font-size:13.5px;font-weight:600;color:var(--muted);padding:8px 2px;list-style:none}.fev-more summary::-webkit-details-marker{display:none}.fev-more[open] summary{display:none}
+@media (max-width:440px){.fev,.fev-l.fx .fev{grid-template-columns:auto 1fr;row-gap:2px}.fev-t{grid-column:1/-1}}
+.fr-agn{display:inline-flex;align-items:center;gap:4px;color:var(--acento);font-weight:600;white-space:nowrap}.fr-agn svg{width:13px;height:13px}
 .fs-sec h3{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
 .fs-text{margin:0;font-size:15.5px;line-height:1.55}
 .fs-more{margin:0;white-space:pre-line;font-size:14.5px}
@@ -1247,14 +1258,14 @@ function frow(e){
   const ds=discsOf(e), space=e.fmt==='espacio', fm=e.fam||[], tgt=resolve(S.q);
   const all=S.cur?S.cur.items:[], sede=e.sede&&all.find(x=>x.id===e.sede);
   const acts=(e.acts.length?e.acts.map(actName):e.doors.map(d=>DOORTXT[d])).slice(0,3);
-  const meta=[FORMATS[e.fmt]+(e.kind?' · '+e.kind:''), e.b||e.muni||'', sede?'su casa: '+sede.n:''].filter(Boolean).join(' · ');
+  const wk=WKN[e.id]||0, meta=[FORMATS[e.fmt]+(e.kind?' · '+e.kind:''), e.b||e.muni||'', sede?'su casa: '+sede.n:''].filter(Boolean).join(' · ');
   const link=e.ig?`<a class="netbtn" href="${igUrl(e.ig)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir @${esc(e.ig)} en Instagram">@${esc(e.ig)}</a>`
     :e.fb?`<a class="netbtn" href="${esc(e.fb)}" target="_blank" rel="noopener noreferrer">Facebook</a>`:e.web?`<a class="netbtn" href="${esc(e.web)}" target="_blank" rel="noopener noreferrer">Web</a>`:'';
   return `<article class="frow${e.feat?' feat':''}" data-ficha="${esc(e.id)}">
     <span class="avatar${space?' sp':''}" aria-hidden="true">${esc(initials(e.n))}${e.img?`<img src="${esc(imgUrl(e.img))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>
     <div class="fr-main">
       <div class="fr-top"><h3><button type="button" class="cname" data-open-ficha="${esc(e.id)}">${hl(e.n,S.q||S.t)}</button></h3>${e.isNew?'<span class="badge new">Enviada</span>':''}${e.feat?'<span class="badge">Destacado</span>':''}${e.local&&!space?'<span class="badge loc">Local propio</span>':''}</div>
-      <small class="fr-meta">${esc(meta)}${acts.length?`<span class="fr-acts">${acts.map(a=>`<span>${esc(a)}</span>`).join('')}</span>`:''}</small>
+      <small class="fr-meta">${esc(meta)}${wk?` · <span class="fr-agn" title="Cosas suyas o en su espacio en los próximos 7 días"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" stroke="currentColor" stroke-width="1.6"/></svg>${wk} esta semana</span>`:''}${acts.length?`<span class="fr-acts">${acts.map(a=>`<span>${esc(a)}</span>`).join('')}</span>`:''}</small>
       ${fm.length||ds.length?(()=>{ const tg=fm.map(f=>`<span class="f">${space?'Acoge ':''}${esc(f)}</span>`).concat(ds.map((d,i)=>`<span class="${i===0&&!space?'p':''}">${esc(d)}</span>`)), more=tg.length-3; return `<div class="fr-tags">${tg.slice(0,3).join('')}${more>0?`<span class="more" title="Ver todas en la ficha">+${more}</span>`:''}</div>`; })():''}
       ${e.t?`<p class="fr-desc">${hl(e.t,S.t)}</p>`:''}
       ${genHit(e,tgt)?`<p class="fr-gen">${space?'Acoge':'Hace'} ${esc(genOf(e,tgt))} en general; no ha concretado ${esc(tgt)}. Contacta para salir de dudas.</p>`:''}
@@ -1270,6 +1281,9 @@ function invite(){
 }
 // Listas largas: a partir de PAGE_FROM resultados se enseñan de PAGE en PAGE («Ver más»)
 const PAGE=30, PAGE_FROM=40;
+// Cuántas cosas tiene cada ficha (organiza o acoge) en los próximos 7 días, para la lista de La Escena
+let WKN={};
+function wkCount(){ WKN={}; if(!EVS.length||!S.cur) return; evPool([0,1,2,3,4,5,6].map(i=>addD(HOY,i))).forEach(o=>{ if(o.ev.cancelado) return; WKN[o.fid]=(WKN[o.fid]||0)+1; if(o.pid&&o.pid!==o.fid) WKN[o.pid]=(WKN[o.pid]||0)+1; }); }
 function render(){
   renderTop();
   document.querySelectorAll('.controls,.resbar').forEach(x=>x.hidden=!!S.off);
@@ -1287,7 +1301,7 @@ function render(){
   if(S.thumbFor!==S.city){ makeThumb(); S.thumbFor=S.city; }
   if(dlgMap.open) renderMap(all.filter(e=>doorOk(e)&&textOk(e)));
   renderFamChips(all); renderCatChips(all); ['#famchips','#catchips','#subchips'].forEach(x=>syncFade($(x)));
-  const res=computeRes(all), tg=resolve(S.q);
+  const res=computeRes(all), tg=resolve(S.q); if(S.vista!=='agenda') wkCount();
   renderKinds(all); renderFQ(all, res.length);
   const target=resolve(S.q), door=DOORS.find(d=>d[0]===S.door);
   const nn=res.length, noun=S.vista==='agenda'?(nn===1?'evento ':'eventos '):S.kind==='e'?(nn===1?'espacio ':'espacios '):S.kind==='p'?(nn===1?'proyecto ':'proyectos '):'';
@@ -1693,6 +1707,7 @@ function fichaHTML(e){
     ${links.length?`<div class="fs-links">${links.join('')}</div>`:''}
     ${e.t?`<p class="fs-text">${esc(e.t)}</p>`:''}
     ${relHTML(e)}
+    ${fichaEvs(e)}
     ${e.acts.length||e.doors.length?`<div class="fs-sec"><h3>Formato:</h3><ul class="doors">${(e.acts.length?e.acts.map(a=>esc(actName(a))):e.doors.map(d=>DOORTXT[d])).map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
     ${e.offers.length?`<div class="fs-sec"><h3>Ofrece a otros</h3><ul class="offers">${e.offers.map(o=>`<li>${esc(o)}</li>`).join('')}</ul></div>`:''}
     ${space&&((e.fam||[]).length||ds.length)?`<div class="fs-sec"><h3>Acoge</h3>${(e.fam||[]).length?`<div class="tags">${e.fam.map(f=>`<button type="button" class="tag tfam" data-fchip="${esc(f)}">${esc(f)}</button>`).join('')}</div>`:''}${ds.length?`<div class="tags">${ds.map(t=>`<button type="button" class="tag" data-q="${esc(t)}" title="${esc(famOf(t)+' › '+pathOf(t))}">${parOf(t)?`<small>${esc(parOf(t))} ›</small> `:''}${esc(t)}</button>`).join('')}</div>`:''}</div>`:''}
@@ -1702,6 +1717,21 @@ function fichaHTML(e){
     ${e.info?`<div class="fs-sec"><h3>Más información</h3><p class="fs-more">${esc(e.info)}</p></div>`:''}
     <div class="fs-foot"><button type="button" class="ghost" id="fsShare">Compartir</button><button type="button" class="report" data-report="${esc(e.id)}" data-rname="${esc(e.n)}">Avisar de un error</button></div>`;
 }
+// Ficha ↔ agenda: lo que organiza este proyecto y, si es un espacio, lo que pasa en él (próximos 30 días)
+function fichaEvs(e){ if(!EVS.length) return '';
+  const mine=EVS.filter(v=>v.fid===e.id||v.pid===e.id); if(!mine.length) return '';
+  const days=[...Array(30)].map((_,i)=>addD(HOY,i)), next=v=>days.find(d=>occurs(v,d)&&!(v.canc||[]).includes(d));
+  const who=v=>{ const F=byId(v.fid), P=v.pid?byId(v.pid):null; return v.fid!==e.id&&F?'de '+F.n:P&&P.id!==e.id?'en '+P.n:!P&&v.lugar?'en '+v.lugar:''; };
+  const line=(v,d,cuando)=>`<button type="button" class="fev${v.completo?' full':''}" data-ev="${esc(v.id+'@'+d)}"><span class="fev-w">${esc(cuando)}</span><span class="fev-h">${esc(v.hora)}</span><span class="fev-t">${esc(v.titulo)}${v.nivel&&NIVEL[v.nivel]?` <em>· ${esc(NIVEL[v.nivel].toLowerCase())}</em>`:''}${v.completo?' <em>· grupo completo</em>':''}${who(v)?`<small>${esc(who(v))}</small>`:''}</span></button>`;
+  const wd=v=>Math.min(...(v.rep.dias||[dow(v.rep.desde)]).map(x=>(x+6)%7));
+  const fijo=mine.filter(v=>v.rep).map(v=>[v,next(v)]).filter(x=>x[1]).sort((a,b)=>wd(a[0])-wd(b[0])||a[0].hora.localeCompare(b[0].hora));
+  const sueltos=mine.filter(v=>!v.rep).map(v=>[v,next(v)]).filter(x=>x[1]).sort((a,b)=>(a[1]+a[0].hora).localeCompare(b[1]+b[0].hora));
+  if(!fijo.length&&!sueltos.length) return '';
+  const fold=(arr,f,k)=>arr.slice(0,k).map(f).join('')+(arr.length>k?`<details class="fev-more"><summary>Ver ${arr.length-k} más</summary>${arr.slice(k).map(f).join('')}</details>`:'');
+  const sp=e.fmt==='espacio';
+  return `<div class="fs-sec fs-ag">${sueltos.length?`<h3>${sp?'Próximamente aquí':'Próximamente'}</h3><div class="fev-l">${fold(sueltos,([v,d])=>line(v,d,diaCorto(d)),5)}</div>`:''}
+    ${fijo.length?`<h3>${sp?'Clases y citas fijas aquí':'Clases y citas fijas'}</h3><div class="fev-l fx">${fold(fijo,([v,d])=>line(v,d,repTxt(v.rep)),6)}</div>`:''}</div>`; }
+function diaCorto(d){ return d===HOY?'Hoy':d===addD(HOY,1)?'Mañana':cap(DIA3[dow(d)].toLowerCase())+' '+dnum(d)+' '+MESES[+d.slice(5,7)-1].slice(0,3); }
 function openFicha(id,push=true){
   const e=S.cur&&byId(id); if(!e) return;
   FOPEN=id; $('#fsBody').innerHTML=fichaHTML(e);
