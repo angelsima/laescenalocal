@@ -543,6 +543,7 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 @media (max-width:480px){.row{grid-template-columns:1fr}}
 label,.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
 label input,label select,label textarea,.hm select,.prc input{font-weight:400;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+#lOtras .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:6px}#lOtras select{font-weight:400;font-size:15px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%;min-width:0}
 .hint{font-weight:400;color:var(--muted);font-size:12px}
 .checks{display:flex;flex-wrap:wrap;gap:6px;font-weight:400}
 .checks label{flex-direction:row;align-items:center;gap:6px;font-weight:400;font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 10px;cursor:pointer;background:var(--bg)}
@@ -1080,7 +1081,9 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
     </fieldset>
 
     <fieldset class="step" id="s4"><legend id="s4t">¿Dónde os encuentra la gente?</legend>
-      <label for="fCity">Ciudad<select id="fCity"></select></label>
+      <label for="fCity"><span id="fCityTxt">¿Dónde sueles estar?</span> <span class="hint" id="cityHint">la zona donde más actúas, das clases o tienes tu espacio</span><select id="fCity"></select></label>
+      <div class="field" id="lOtras" hidden>¿Haces algo con frecuencia en otra zona? <span class="hint">opcional · hasta 2 · al menos una vez al trimestre. Se eligen una sola vez: luego, para cambiarlas, escríbenos.</span>
+        <div class="row"><select id="fOtra1" aria-label="Otra zona"></select><select id="fOtra2" aria-label="Otra zona más"></select></div></div>
       <div class="field" id="lNets"><span class="hint" id="igHint">Al menos uno: es como os encuentra la gente y como verificamos la ficha.</span>
         <div class="row">
           <label for="fIg">Instagram<input id="fIg" maxlength="31" placeholder="@cuenta"></label>
@@ -1250,7 +1253,7 @@ async function boot(){
   else if(editErr) editGone();
   // Desde «Qué es»: ?unete=ficha o ?unete=embajador abre el formulario
   // ?unete=ficha&nombre=…&ig=… (invitación desde un evento): el formulario ya trae su nombre y su Instagram, para que al aprobarla se enlace sola con ese evento
-  try{ const u=new URL(location.href), j=u.searchParams.get('unete'), pn=u.searchParams.get('nombre')||'', pi=u.searchParams.get('ig')||''; if(j){ ['unete','nombre','ig'].forEach(k=>u.searchParams.delete(k)); history.replaceState(history.state,'',u); openAdd(j==='sugerencia'||j==='embajador'?'sugerencia':'ficha'); if(j==='ficha'){ if(pn) $('#fName').value=pn.slice(0,80); if(pi) $('#fIg').value='@'+pi.replace(/^@/,'').slice(0,30); } } }catch(e){}
+  try{ const u=new URL(location.href), j=u.searchParams.get('unete'), pn=u.searchParams.get('nombre')||'', pi=u.searchParams.get('ig')||''; if(j){ ['unete','nombre','ig'].forEach(k=>u.searchParams.delete(k)); history.replaceState(history.state,'',u); openAdd(j==='sugerencia'||j==='embajador'?'sugerencia':'ficha'); if(j==='ficha'){ if(pn||pi){ $('#fCity').value=''; syncOtras(); } if(pn) $('#fName').value=pn.slice(0,80); if(pi) $('#fIg').value='@'+pi.replace(/^@/,'').slice(0,30); } } }catch(e){}
 }
 // Sin conexión (o si la base de datos no responde): un aviso y un botón para reintentar; nunca datos de prueba
 function showOffline(){ S.off=true; S.loading=false; S.cur=null; render(); }
@@ -1894,6 +1897,7 @@ const rango=c=>c.desde===c.hasta?fechaCorta(c.desde):'del '+fechaCorta(c.desde)+
 // Enlace de agenda de un proyecto (?agenda=<clave>): mete y cambia SOLO sus eventos, sin cuenta. Si además hay sesión de admin, manda admin.
 let LNK=null; const LKK='les-enlace-agenda';
 const LK=()=>!!LNK&&!ADM;
+const isPart=v=>!!v&&(S.acts[v.act]||{}).p==='comunidad'; // jams, prácticas, quedadas, slams…: solo quien publica añade a quien participa
 const canEd=b=>!!b&&(!!ADM||(LK()&&b.fid===LNK.fid));
 async function lk(fn,args={}){ const r=await fetch(CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({t:LNK.t,...args})});
   const txt=await r.text(); if(!r.ok){ let m=txt; try{ m=JSON.parse(txt).message||txt; }catch(e){} if(/caducado|ya no vale/.test(m)) lnkOut(true); throw new Error(m||('HTTP '+r.status)); } return txt?JSON.parse(txt):null; }
@@ -2108,6 +2112,7 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
     ${v.desc?`<p class="fs-text">${esc(v.desc)}</p>`:''}
     
     ${canEd(b)?`<div class="ag-test"><span>${ADM?'Admin':'Vuestro evento'}</span><button type="button" class="cta" data-evedit="${esc(id)}">Editar</button><button type="button" class="ghost" data-evvac="${esc(id)}">Vacaciones</button>${isClase(v)?`<button type="button" class="ghost" data-evfull="${esc(oid)}">${v.completo?'Vuelve a haber plazas':'Marcar grupo completo'}</button>`:''}<button type="button" class="ghost" data-evcanc="${esc(oid)}">${canc?'Recuperar esta fecha':v.rep?'Cancelar solo esta fecha':'Marcar como cancelado'}</button><button type="button" class="linkbtn" data-evdel="${esc(id)}">Borrar ${v.rep?'toda la serie':'este evento'}</button></div>`:''}
+    ${LK()&&!canEd(b)&&b.pid!==LNK.fid?((b.con||[]).includes(LNK.fid)?`<div class="ag-test"><span>${esc(LNK.nombre)} sale en este evento</span><button type="button" class="linkbtn" data-evleave="${esc(oid)}">Quitarnos de este evento</button></div>`:isPart(b)?'':`<div class="ag-test"><span>¿Es vuestro también?</span><button type="button" class="ghost" data-evjoinme="${esc(oid)}">Somos nosotros: sumarnos</button></div>`):''}
     ${ADM?`<div class="ag-test"><span>Admin · un proyecto se suma</span><select id="evJoinSel" aria-label="Proyecto que se suma">${S.cur.items.filter(x=>x.id!==b.fid&&x.id!==b.pid&&!(b.con||[]).includes(x.id)).sort((a,c)=>a.n.localeCompare(c.n,'es')).map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('')}</select><button type="button" class="ghost" data-evjoin="${esc(oid)}">Sumarlo a este evento</button></div>`:''}</div>`;
   if(!dlgEv.open){ if(dlgEv.showModal) dlgEv.showModal(); else dlgEv.setAttribute('open',''); } dlgEv.scrollTop=0; }
 $('#evClose').addEventListener('click',()=>dlgEv.close());
@@ -2118,6 +2123,10 @@ dlgEv.addEventListener('click',e=>{ if(e.target===dlgEv){ dlgEv.close(); return;
   const c=e.target.closest('[data-evics]'); if(c){ const [i,d]=c.dataset.evics.split('@'), b=EVS.find(x=>x.id===i); if(b) icsDown(Object.assign({},b,{fecha:d||b.fecha})); return; }
   const vc=e.target.closest('[data-evvac]'); if(vc&&(ADM||LK())){ const b=EVS.find(x=>x.id===vc.dataset.evvac); if(b){ dlgEv.close(); openVac([b.pid,b.fid].filter(Boolean)); } return; }
   const ed=e.target.closest('[data-evedit]'); if(ed){ const b=EVS.find(x=>x.id===ed.dataset.evedit); if(b&&canEd(b)){ dlgEv.close(); openEvAdd(b); } return; }
+  const jm=e.target.closest('[data-evjoinme],[data-evleave]'); if(jm&&LK()){ const oid=jm.dataset.evjoinme||jm.dataset.evleave, b=EVS.find(x=>x.id===oid.split('@')[0]); if(!b) return; jm.disabled=true;
+    (async()=>{ try{ if(jm.dataset.evjoinme){ const F=byId(LNK.fid); await joinEv(b,LNK.fid,F?discsOf(F):null); toast('Hecho: el evento sale también en la ficha de '+LNK.nombre+'.'); }
+      else { await lk('enlace_agenda_quitarse',{p_evento:b.id}); await reloadEvs(); toast('Quitado: '+LNK.nombre+' ya no sale en este evento.'); }
+      render(); openEv(oid); }catch(err){ jm.disabled=false; toast('No se pudo: '+err.message); } })(); return; }
   const k=e.target.closest('[data-evcanc]'), jn=e.target.closest('[data-evjoin]'), fu=e.target.closest('[data-evfull]'), dl=e.target.closest('[data-evdel]');
   if(!(k||jn||fu||dl)) return; const own=EVS.find(x=>x.id===((k&&k.dataset.evcanc)||(fu&&fu.dataset.evfull)||(dl&&dl.dataset.evdel)||'').split('@')[0]); if(!ADM&&!(own&&canEd(own)&&!jn)) return;
   (async()=>{ try{
@@ -2345,10 +2354,10 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
 const mins=h=>{ const [a,b]=String(h||'0:0').split(':'); return +a*60+(+b||0); };
 function dupOf(v){ const sitio=x=>x.pid||norm(x.lugar||''); if(!sitio(v)) return null;
   return EVS.find(x=>x.fid!==v.fid&&!(x.con||[]).includes(v.fid)&&sitio(x)===sitio(v)&&occurs(x,v.fecha)&&!(x.canc||[]).includes(v.fecha)&&Math.abs(mins(x.hora)-mins(v.hora))<=90)||null; }
-function showDup(m,v){ const F=byId(m.fid), P=m.pid?byId(m.pid):null, yo=byId(v.fid), suSitio=m.pid&&m.pid===v.fid;
-  EDUP={m,v}; $('#eDup').innerHTML=`<p><b>Ya hay algo ${P?'en '+esc(P.n):'ahí'} ese día:</b> «${esc(m.titulo)}» a las ${esc(m.hora)}, publicado por ${esc(F?F.n:'otro proyecto')}${(m.con||[]).length?' con '+esc(m.con.map(id=>(byId(id)||{}).n).filter(Boolean).join(', ')):''}. ¿Es lo mismo?</p>
-    <p class="hint">${suSitio?'Como es en tu espacio, ya sale en tu ficha: no hace falta crearlo otra vez.':'Si es lo mismo, te sumas a ese evento: saldrá también en la ficha de '+esc(yo?yo.n:'tu proyecto')+', sin duplicarlo en la agenda.'}</p>
-    <div class="acts"><button type="button" class="cta" data-dupyes="1">${suSitio?'Es lo mismo, no lo creo':'Es lo mismo: sumarme'}</button><button type="button" class="ghost" data-dupno="1">No, es otra cosa</button></div>`;
+function showDup(m,v){ const F=byId(m.fid), P=m.pid?byId(m.pid):null, yo=byId(v.fid), suSitio=m.pid&&m.pid===v.fid, part=isPart(m)&&!suSitio;
+  EDUP={m,v,part}; $('#eDup').innerHTML=`<p><b>Ya hay algo ${P?'en '+esc(P.n):'ahí'} ese día:</b> «${esc(m.titulo)}» a las ${esc(m.hora)}, publicado por ${esc(F?F.n:'otro proyecto')}${(m.con||[]).length?' con '+esc(m.con.map(id=>(byId(id)||{}).n).filter(Boolean).join(', ')):''}. ¿Es lo mismo?</p>
+    <p class="hint">${part?'En las jams y demás eventos de participar, solo quien lo publica añade a quien participa. Si quieres salir en él, pídeselo a '+esc(F?F.n:'quien lo publicó')+'.':suSitio?'Como es en tu espacio, ya sale en tu ficha: no hace falta crearlo otra vez.':'Si es lo mismo, te sumas a ese evento: saldrá también en la ficha de '+esc(yo?yo.n:'tu proyecto')+', sin duplicarlo en la agenda.'}</p>
+    <div class="acts"><button type="button" class="cta" data-dupyes="1">${suSitio||part?'Es lo mismo, no lo creo':'Es lo mismo: sumarme'}</button><button type="button" class="ghost" data-dupno="1">No, es otra cosa</button></div>`;
   $('#eDup').hidden=false; $('#eDup').scrollIntoView({block:'nearest'}); }
 async function joinEv(m,fid,d){ if(m.fid===fid||m.pid===fid||(m.con||[]).includes(fid)) return false;
   if(LK()){ const ds=(d||[]).map((n,k)=>({disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id); await lk('enlace_agenda_sumarse',{p_evento:m.id,p_disciplinas:ds.length?ds:null}); await reloadEvs(); return true; }
@@ -2382,8 +2391,8 @@ dlgEvAdd.addEventListener('click',e=>{ const t=e.target;
   if(t.closest('#pAdd')){ addRow(); return; }
   if(t.closest('#pBack')){ PREV=false; syncProg(); return; }
   if(t.closest('[data-dupno]')){ EDUP='no'; $('#eDup').hidden=true; $('#evForm').requestSubmit(); return; }
-  if(t.closest('[data-dupyes]')&&EDUP&&EDUP.m){ const {m,v}=EDUP, f=v.fecha; joinEv(m,v.fid,v.d).then(ok=>{ EDUP=null; clearDraft(); EDIRTY=false; dlgEvAdd.close(); S.vista='agenda'; S.vUser=true; S.rango='dia'; S.day=f; render(); toList();
-    toast(ok?'Hecho: ahora sale como «con '+(byId(v.fid)||{}).n+'» en el mismo evento, y también en tu ficha.':'No se ha creado otra vez: ya salía en tu ficha.'); }).catch(ex=>{ $('#eErr').textContent='No se pudo: '+ex.message; $('#eErr').hidden=false; }); return; } });
+  if(t.closest('[data-dupyes]')&&EDUP&&EDUP.m){ const {m,v,part}=EDUP, f=v.fecha; (part?Promise.resolve(false):joinEv(m,v.fid,v.d)).then(ok=>{ EDUP=null; clearDraft(); EDIRTY=false; dlgEvAdd.close(); S.vista='agenda'; S.vUser=true; S.rango='dia'; S.day=f; render(); toList();
+    toast(ok?'Hecho: ahora sale como «con '+(byId(v.fid)||{}).n+'» en el mismo evento, y también en tu ficha.':part?'No se ha creado otra vez: ya está en la agenda.':'No se ha creado otra vez: ya salía en tu ficha.'); }).catch(ex=>{ $('#eErr').textContent='No se pudo: '+ex.message; $('#eErr').hidden=false; }); return; } });
 dlgEvAdd.addEventListener('input',markDirty);
 dlgEvAdd.addEventListener('change',markDirty);
 dlgEvAdd.addEventListener('click',e=>{ if(e.target.closest('button')&&!e.target.closest('[data-drok],[data-drno],#eCancel')) markDirty(); });
@@ -2603,7 +2612,7 @@ let rsz; window.addEventListener('resize',()=>{ clearTimeout(rsz); rsz=setTimeou
 const dlg=$('#dlg');
 function fillForm(){
   $('#fFams').innerHTML=FAMS.map(f=>`<button type="button" data-ffam="${esc(f)}" aria-pressed="false">${esc(f)}</button>`).join('');
-  $('#fCity').innerHTML=S.cities.map(c=>`<option>${esc(c.nombre)}</option>`).join('');
+  $('#fCity').innerHTML='<option value="">Elige…</option>'+S.cities.map(c=>`<option>${esc(c.nombre)}</option>`).join('');
   $('#fActs').innerHTML=DOORS.map(([p,l])=>{ const as=Object.entries(S.acts).filter(([id,a])=>a.p===p); return as.length?`<details class="fgrp" data-door="${p}"><summary>${esc(l)}<span class="n"></span></summary><div class="checks">${as.map(([id,a])=>`<label><input type="checkbox" value="${esc(id)}" id="act-${esc(id)}">${esc(a.n)}</label>`).join('')}</div></details>`:''; }).join('');
   // Cada disciplina se abre en sus categorías; al marcar una con subcategorías, aparecen debajo para concretar
   let k=0;
@@ -2618,7 +2627,7 @@ function syncForm(){
   $('#igHint').textContent=amb?'Si el proyecto tiene Instagram, ponlo: nos ayuda a encontrarlo.':'Al menos uno: es como os encuentra la gente y como verificamos la ficha.';
   $('#s1t').textContent=amb?'¿Qué proyecto recomiendas?':'¿Quiénes sois?'; $('#s5t').textContent=amb?'Cuéntanos':'¿Cómo os presentáis?';
   $('#dlgLead').textContent=amb?'¿Conoces un proyecto o un espacio que tiene que estar en la escena? Dínoslo y le escribimos nosotros. No hace falta que lo conozcas a fondo.':'Es gratis. Revisamos cada ficha a mano y te escribimos para confirmarla.';
-  $('#s4t').textContent=amb?'¿Dónde está?':'¿Dónde os encuentra la gente?';
+  $('#s4t').textContent=amb?'¿Dónde está?':'¿Dónde os encuentra la gente?'; $('#fCityTxt').textContent=amb?'Ciudad':'¿Dónde sueles estar?'; $('#cityHint').hidden=amb;
   $('#nameHint').hidden=!amb; $('#fName').maxLength=amb?200:80; $('#fName').placeholder=amb?'Ej. La Fresca, Club de Lectura Murcia':'';
   $('#lContactTxt').textContent=amb?'Tu contacto':'Contacto para verificar'; $('#contactHint').textContent=amb?'opcional · solo si quieres que te avisemos; no se publica':'opcional, no se publica';
   $('#lDescTxt').textContent=amb?'¿A qué se dedican?':'Cuéntalo en una frase';
@@ -2638,7 +2647,7 @@ function syncForm(){
   $('#lNameTxt').textContent=amb?'Proyecto o espacio':'Nombre del proyecto';
   $('#dlgTitle').textContent=amb?'Recomendar un proyecto':'Únete a la escena local';
   $('#fDesc').placeholder=amb?'Qué hacen y dónde (clases de cerámica en el Carmen…)':'Qué hacéis y dónde'; $('#descHint').hidden=amb;
-  editUi();
+  editUi(); syncOtras();
 }
 $('#fType').addEventListener('change',syncForm);
 document.querySelectorAll('input[name="fmt"]').forEach(r=>r.addEventListener('change',()=>{ $('#fFormat').value=r.value; syncForm(); }));
@@ -2729,10 +2738,20 @@ function editUi(){ const on=!!EDIT;
   $('#igHint').textContent='Al menos uno: es como os encuentra la gente.';
   $('#legalNote').firstChild.textContent='Usamos estos datos para actualizar vuestra ficha. Podéis pedir que los cambiemos o los borremos cuando queráis. Más información en la ';
   $('#consentTxt').textContent='He leído la política de privacidad y acepto que se traten estos datos para actualizar nuestra ficha.'; }
+// Sedes: hasta 2 zonas más donde hace algo con frecuencia. Se eligen una vez (al unirse, o la primera vez que se edita con enlace)
+function syncOtras(){ const box=$('#lOtras'); if(!box) return; const amb=$('#fType').value==='sugerencia';
+  const show=!amb&&(!EDIT||(!!EDIT.sedes&&!EDIT.sedes.fijadas)); box.hidden=!show; if(!show) return;
+  const base=EDIT?EDIT.sedes.ciudad_id:(cityObj($('#fCity').value)||{}).id;
+  ['#fOtra1','#fOtra2'].forEach(q=>{ const s=$(q), v=s.value; s.innerHTML='<option value="">—</option>'+S.cities.filter(c=>c.id!==base).map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join(''); s.value=v; }); }
+function otrasSel(base){ return [...new Set([$('#fOtra1').value,$('#fOtra2').value].filter(Boolean).map(Number))].filter(id=>id!==base); }
+$('#fCity').addEventListener('change',syncOtras);
+async function enviarFicha(body){ try{ return await api('rpc/enviar_ficha_v2',{method:'POST',body:JSON.stringify(body)}); }
+  catch(e){ if(/enviar_ficha_v2|PGRST202/.test(String(e&&e.message))){ const b={p:{...body.p}}; delete b.p.otras_ciudades; return api('rpc/enviar_ficha',{method:'POST',body:JSON.stringify(b)}); } throw e; } }
 const pubSel=()=>[$('#fPubInf').checked&&'infantil',$('#fPubFam').checked&&'familia'].filter(Boolean);
 function openEdit(tok,d){
   openAdd('ficha');
-  EDIT={t:tok,id:d.id,nombre:d.nombre,ciudad:d.ciudad,quitar:false,img:d.imagen||null};
+  EDIT={t:tok,id:d.id,nombre:d.nombre,ciudad:d.ciudad,quitar:false,img:d.imagen||null,sedes:null};
+  api('rpc/sedes_por_enlace',{method:'POST',body:JSON.stringify({t:tok})}).then(x=>{ if(!EDIT||EDIT.t!==tok||!x) return; EDIT.sedes=x; syncOtras(); const o=x.otras||[]; $('#fOtra1').value=o[0]||''; $('#fOtra2').value=o[1]||''; }).catch(()=>{});
   $('#fPubInf').checked=(d.publico||[]).includes('infantil'); $('#fPubFam').checked=(d.publico||[]).includes('familia');
   const fmt=d.formato||'persona'; $('#fFormat').value=fmt; const r=document.querySelector('input[name="fmt"][value="'+fmt+'"]'); if(r) r.checked=true;
   $('#fName').value=d.nombre||''; $('#fCity').value=d.ciudad||S.city;
@@ -2763,6 +2782,7 @@ async function saveEdit(){
   let img=null, sinFoto=false;
   if(foto){ try{ img=await uploadFoto(); }catch(e){ sinFoto=true; } }
   try{
+    if(EDIT.sedes&&!EDIT.sedes.fijadas){ const v=otrasSel(EDIT.sedes.ciudad_id); if(v.length){ try{ await api('rpc/sedes_con_enlace',{method:'POST',body:JSON.stringify({t:EDIT.t,p_otras:v})}); }catch(e){ if(!/sedes_con_enlace|PGRST202|ya están elegidas/.test(String(e&&e.message))) throw e; } } }
     const r=await api('rpc/editar_con_enlace',{method:'POST',body:JSON.stringify({t:EDIT.t,p:{descripcion:$('#fDesc').value.trim()||null,instagram:ig||null,facebook:fb||null,web:site||null,
       actividades:acts,disciplinas:discs,familias:fams,publico:pubSel(),imagen:img,quitar_imagen:!!EDIT.quitar&&!img}})});
     const id=EDIT.id, city=EDIT.ciudad; EDIT=null; dlg.close();
@@ -2792,7 +2812,7 @@ $('#addForm').addEventListener('submit',async ev=>{
   const isEsp=$('#fFormat').value==='espacio';
   if(!amb&&!discs.length&&!fams.length) return err($('#fFormat').value==='espacio'?'Marca al menos una disciplina entera o una categoría de lo que acoge el espacio.':'Marca al menos una categoría o una disciplina entera.');
   if(amb&&!ig&&!$('#fDesc').value.trim()) return err('Cuéntanos a qué se dedica o pon su Instagram: así podemos encontrarlo.');
-  if(amb&&!$('#fCity').value) return err('Elige la ciudad.');
+  if(!$('#fCity').value){ $('#fCity').focus(); return err(amb?'Elige la ciudad.':'Elige dónde sueles estar: la zona donde más actúas, das clases o tienes tu espacio.'); }
   if(Date.now()-lastSend<30000) return err('Acabas de enviar una propuesta. Espera unos segundos para la siguiente.');
   const row={tipo:amb?'sugerencia':'ficha',ciudad:$('#fCity').value,nombre:n,instagram:ig||null,
     formato:amb?null:$('#fFormat').value, puertas:amb?null:doors.join(','), actividades:amb?null:acts.join(','), disciplinas:amb?null:(discs.join('|')||null),
@@ -2804,8 +2824,8 @@ $('#addForm').addEventListener('submit',async ev=>{
   if(!amb&&foto){ try{ row.imagen=await uploadFoto(); }catch(e){ sinFoto=true; } }
   try{
     if(amb) await api('propuestas',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)});
-    else await api('rpc/enviar_ficha',{method:'POST',body:JSON.stringify({p:{ciudad:row.ciudad,nombre:n,instagram:ig,formato:row.formato,disciplinas:discs,actividades:acts,puertas:doors,
-      descripcion:row.descripcion,contacto:row.contacto,imagen:row.imagen||null,web:site||null,familias:fams,publico:pubSel()}})});
+    else await enviarFicha({p:{otras_ciudades:otrasSel((cityObj(row.ciudad)||{}).id),ciudad:row.ciudad,nombre:n,instagram:ig,formato:row.formato,disciplinas:discs,actividades:acts,puertas:doors,
+      descripcion:row.descripcion,contacto:row.contacto,imagen:row.imagen||null,web:site||null,familias:fams,publico:pubSel()}});
     finish(amb?'Gracias por la recomendación. La revisamos y escribimos al proyecto.':'Recibido'+(sinFoto?' (la foto no se pudo subir; nos la puedes mandar por Instagram)':'')+'. Lo revisamos a mano y te escribimos para confirmarlo.'); }
   catch(e){ err(/Demasiad|cola/.test(String(e&&e.message))?'Ahora mismo hay muchos envíos. Prueba en un rato o escríbenos por Instagram.':'No se pudo enviar. Revisa la conexión y prueba otra vez.'); }
   finally{ $('#sendAdd').disabled=false; }
