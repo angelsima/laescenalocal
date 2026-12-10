@@ -635,6 +635,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 @media (prefers-reduced-motion:no-preference){.card{animation:in .25s ease both}@keyframes in{from{transform:translateY(4px)}to{transform:none}}}
 /* ---- Prueba v2: favoritos («Tu escena») ---- */
 .testbar{background:var(--amarillo);color:var(--amarillo-ink);font-size:13px;text-align:center;padding:6px 12px;font-weight:500}
+.lnkbar{font-size:14px;line-height:1.4;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center}.lnkbar p{margin:0;max-width:640px}.lnkbar .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.lnkbar button{font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:7px 14px;border:1.5px solid var(--amarillo-ink);background:transparent;color:var(--amarillo-ink);cursor:pointer}.lnkbar button.cta{background:var(--amarillo-ink);color:var(--amarillo)}
 .favbtn{display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;padding:0;flex:none}
 .favbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
 .favbtn:hover{border-color:var(--ink)}
@@ -875,6 +876,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 </head>
 <body>
 <button type="button" class="totop" id="toTop" hidden aria-label="Volver a la semana y los filtros" title="Volver a la semana y los filtros">↑</button>
+<div class="testbar lnkbar" id="lnkBar" hidden></div>
 <div class="testbar" id="admBar" hidden>Modo admin · lo que añadas o cambies aquí se guarda en la agenda real · <a href="admin.html">ir a admin</a></div>
 
 <header class="wrap">
@@ -1237,6 +1239,7 @@ async function boot(){
   // Enlace de edición que mandamos a cada proyecto: ?editar=<clave>
   let editTok=null, editData=null, editErr=false; try{ editTok=new URL(location.href).searchParams.get('editar'); }catch(e){}
   if(editTok&&S.mode==='live'){ try{ editData=await api('rpc/ficha_por_enlace',{method:'POST',body:JSON.stringify({t:editTok})}); if(editData&&editData.ciudad&&cityObj(editData.ciudad)) S.city=editData.ciudad; }catch(e){ editErr=true; } }
+  if(!editTok) await lnkInit();
   if(!cityObj(S.city)) S.city='Murcia';
   fillForm();
   if(FIRST) startPick();
@@ -1830,7 +1833,7 @@ function fichaHTML(e){
     ${genHit(e,resolve(S.q))?genNote(e,resolve(S.q)):''}
     ${info.length?`<dl class="fs-info">${info.join('')}</dl>`:''}
     ${e.info?`<div class="fs-sec"><h3>Más información</h3><p class="fs-more">${esc(e.info)}</p></div>`:''}
-    <div class="fs-foot"><button type="button" class="ghost" id="fsShare">Compartir</button>${ADM?`<button type="button" class="ghost" data-fvac="${esc(e.id)}">Vacaciones</button>`:''}<button type="button" class="report" data-report="${esc(e.id)}" data-rname="${esc(e.n)}">Avisar de un error</button></div>`;
+    <div class="fs-foot"><button type="button" class="ghost" id="fsShare">Compartir</button>${ADM||(LK()&&e.id===LNK.fid)?`<button type="button" class="ghost" data-fvac="${esc(e.id)}">Vacaciones</button>`:''}<button type="button" class="report" data-report="${esc(e.id)}" data-rname="${esc(e.n)}">Avisar de un error</button></div>`;
 }
 // Ficha ↔ agenda: lo que organiza este proyecto y, si es un espacio, lo que pasa en él (próximos 30 días)
 function fichaEvs(e){ if(!EVS.length) return '';
@@ -1863,7 +1866,7 @@ dlgF.addEventListener('click',e=>{ if(e.target===dlgF) closeFicha(); }); // puls
 window.addEventListener('popstate',()=>{ let f=null; try{ f=new URL(location.href).searchParams.get('f'); }catch(err){}
   if(f&&S.cur&&byId(f)) openFicha(f,false); else if(dlgF.open){ FOPEN=null; dlgF.close(); } });
 dlgF.addEventListener('click',async e=>{
-  const fv=e.target.closest('[data-fvac]'); if(fv&&ADM){ openVac([fv.dataset.fvac]); return; }
+  const fv=e.target.closest('[data-fvac]'); if(fv&&(ADM||LK())){ openVac([fv.dataset.fvac]); return; }
   if(!e.target.closest('#fsShare')) return;
   const ent=byId(FOPEN), url=location.href;
   try{ if(navigator.share){ await navigator.share({title:ent.n+' · La Escena Local',url}); return; } await navigator.clipboard.writeText(url); toast('Enlace copiado.'); }catch(err){ if(err&&err.name!=='AbortError') toast('Copia el enlace de la barra del navegador.'); }
@@ -1888,6 +1891,22 @@ async function loadCierres(){ try{ CIERRES=(await api(`cierres?select=id,ficha_i
 const cierreDe=(ids,d)=>CIERRES.find(c=>ids.includes(c.ficha_id)&&d>=c.desde&&d<=c.hasta)||null;
 const cierresDe=(ids,hasta)=>CIERRES.filter(c=>ids.includes(c.ficha_id)&&c.hasta>=HOY&&c.desde<=hasta);
 const rango=c=>c.desde===c.hasta?fechaCorta(c.desde):'del '+fechaCorta(c.desde)+' al '+fechaCorta(c.hasta);
+// Enlace de agenda de un proyecto (?agenda=<clave>): mete y cambia SOLO sus eventos, sin cuenta. Si además hay sesión de admin, manda admin.
+let LNK=null; const LKK='les-enlace-agenda';
+const LK=()=>!!LNK&&!ADM;
+const canEd=b=>!!b&&(!!ADM||(LK()&&b.fid===LNK.fid));
+async function lk(fn,args={}){ const r=await fetch(CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({t:LNK.t,...args})});
+  const txt=await r.text(); if(!r.ok){ let m=txt; try{ m=JSON.parse(txt).message||txt; }catch(e){} if(/caducado|ya no vale/.test(m)) lnkOut(true); throw new Error(m||('HTTP '+r.status)); } return txt?JSON.parse(txt):null; }
+async function lnkInit(){ let t=null, fromUrl=false; try{ const u=new URL(location.href); t=u.searchParams.get('agenda'); if(t){ fromUrl=true; u.searchParams.delete('agenda'); history.replaceState(history.state,'',u); } }catch(e){}
+  if(!t){ try{ t=localStorage.getItem(LKK); }catch(e){} } if(!t||S.mode!=='live') return;
+  try{ const i=await api('rpc/enlace_agenda_info',{method:'POST',body:JSON.stringify({t})}); LNK={t,fid:i.id,nombre:i.nombre,ciudad:i.ciudad,caduca:i.caduca}; try{ localStorage.setItem(LKK,t); }catch(e){}
+    if(cityObj(i.ciudad)) S.city=i.ciudad; S.vista='agenda'; S.vUser=true; lnkBar(); }
+  catch(e){ try{ localStorage.removeItem(LKK); }catch(x){} if(fromUrl) setTimeout(()=>alert('Este enlace para la agenda ha caducado o ya no vale. Pide uno nuevo a La Escena Local por Instagram.'),300); } }
+function lnkBar(){ const b=$('#lnkBar'); if(!LK()){ b.hidden=true; return; } const hasta=LNK.caduca?fechaLarga(String(LNK.caduca).slice(0,10)):'';
+  b.innerHTML=`<p>Agenda de <b>${esc(LNK.nombre)}</b>. Lo que publiques sale al momento y solo puedes cambiar lo vuestro.${hasta?` El enlace vale hasta el ${esc(hasta)}.`:''}</p><div class="acts"><button type="button" class="cta" data-evadd="1">+ Añadir a la agenda</button><button type="button" data-lnkvac="1">Vacaciones</button><button type="button" data-lnkout="1">Salir</button></div>`; b.hidden=false; }
+function lnkOut(gone){ LNK=null; try{ localStorage.removeItem(LKK); }catch(e){} $('#lnkBar').hidden=true; render(); if(gone) toast('El enlace ha caducado o ya no vale: pide uno nuevo.'); }
+document.addEventListener('click',e=>{ if(e.target.closest('[data-lnkout]')){ if(confirm('¿Salir? Para volver a meter eventos tendrás que abrir otra vez el enlace que te mandamos.')) lnkOut(); return; }
+  if(e.target.closest('[data-lnkvac]')&&LK()) openVac([LNK.fid]); });
 // Modo admin: si en este navegador has entrado en admin.html, puedes añadir y cambiar desde aquí (misma sesión)
 let ADM=null;
 async function admToken(){ if(!ADM) throw new Error('Sin sesión de admin');
@@ -1900,7 +1919,7 @@ async function wr(path,opts={}){ const t=await admToken(); const conNErr=m=>/con
   const txt=await r.text(); if(!r.ok) throw new Error(conNErr((()=>{ try{ return JSON.parse(txt).message||txt; }catch(e){ return txt||('HTTP '+r.status); } })())); return txt?JSON.parse(txt):null; }
 (async()=>{ try{ const s=JSON.parse(localStorage.getItem('esc_admin')||'null'); if(!s||!s.refresh) return; ADM=s; const t=await admToken();
   const ok=await fetch(CFG.url+'/rest/v1/rpc/es_admin',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'}).then(r=>r.json());
-  if(ok!==true){ ADM=null; return; } $('#admBar').hidden=false; render(); }catch(e){ ADM=null; } })();
+  if(ok!==true){ ADM=null; return; } $('#admBar').hidden=false; lnkBar(); render(); }catch(e){ ADM=null; } })();
 const discIdOf=n=>(S.disc[n]||{}).id;
 function evToRow(v){ const r=v.rep, cl=isClase(v); return {ficha_id:v.fid,espacio_id:v.pid||null,lugar:v.pid?null:(v.lugar||null),fecha:r?r.desde:v.fecha,hora:v.hora,hora_fin:v.fin||null,titulo:v.titulo,actividad_id:v.act,
   repite:r?r.tipo:null,dias:r&&r.tipo!=='mensual'?r.dias:null,modo_mes:r&&r.tipo==='mensual'?(r.modo||'dia'):null,hasta:r?r.hasta:null,renovable:!!(r&&r.auto),canceladas:v.canc||[],
@@ -1912,7 +1931,7 @@ function vacPre(k){ const y=+HOY.slice(0,4);
   if(k==='ssanta'){ let p=pascua(y); if(addD(p,1)<HOY) p=pascua(y+1); return [addD(p,-7),addD(p,1),'Semana Santa']; }
   const yy=HOY>y+'-08-31'?y+1:y; if(k==='verano') return [yy+'-07-01',yy+'-08-31','Verano']; return [yy+'-08-01',yy+'-08-31','Agosto']; }
 const dlgVac=$('#dlgVac');
-function openVac(ids){ const fs=[...new Set(ids)].map(byId).filter(Boolean); if(!fs.length) return;
+function openVac(ids){ if(LK()) ids=[LNK.fid]; const fs=[...new Set(ids)].map(byId).filter(Boolean); if(!fs.length) return;
   $('#vFid').innerHTML=fs.map(f=>`<option value="${esc(f.id)}">${esc(f.n)}${f.fmt==='espacio'?' (el espacio)':''}</option>`).join('');
   ['vDesde','vHasta','vMot'].forEach(i=>$('#'+i).value=''); $('#vErr').hidden=true; vacList(); dlgVac.showModal(); }
 function vacList(){ const fid=$('#vFid').value, L=CIERRES.filter(c=>c.ficha_id===fid);
@@ -1921,19 +1940,22 @@ $('#vFid').addEventListener('change',vacList);
 $('#vClose').addEventListener('click',()=>dlgVac.close());
 dlgVac.addEventListener('close',()=>{ if(dlgF.open&&FOPEN&&byId(FOPEN)) $('#fsBody').innerHTML=fichaHTML(byId(FOPEN)); }); // la ficha de detrás se actualiza
 dlgVac.addEventListener('click',async e=>{ const pr=e.target.closest('[data-vpre]'); if(pr){ const [a,b,m]=vacPre(pr.dataset.vpre); $('#vDesde').value=a; $('#vHasta').value=b; if(!$('#vMot').value||['Navidad','Semana Santa','Verano','Agosto'].includes($('#vMot').value)) $('#vMot').value=m; return; }
-  const dl=e.target.closest('[data-vdel]'); if(dl){ try{ await wr('cierres?id=eq.'+dl.dataset.vdel,{method:'DELETE'}); await loadCierres(); vacList(); render(); toast('Vacaciones quitadas: vuelven a salir sus clases esos días.'); }catch(err){ toast('No se pudo: '+err.message); } } });
+  const dl=e.target.closest('[data-vdel]'); if(dl){ try{ if(LK()) await lk('enlace_agenda_quitar_cierre',{p_id:dl.dataset.vdel}); else await wr('cierres?id=eq.'+dl.dataset.vdel,{method:'DELETE'}); await loadCierres(); vacList(); render(); toast('Vacaciones quitadas: vuelven a salir sus clases esos días.'); }catch(err){ toast('No se pudo: '+err.message); } } });
 $('#vacForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=m=>{ $('#vErr').textContent=m; $('#vErr').hidden=false; }; $('#vErr').hidden=true;
   const a=$('#vDesde').value, b=$('#vHasta').value; if(!a||!b) return err('Pon desde y hasta (o usa un atajo).'); if(b<a) return err('«Hasta» tiene que ser después de «Desde».'); if(b>addD(a,120)) return err('Como mucho cuatro meses seguidos.');
-  try{ await wr('cierres',{method:'POST',body:JSON.stringify({ficha_id:$('#vFid').value,desde:a,hasta:b,motivo:$('#vMot').value.trim()||null})}); await loadCierres(); vacList(); render();
+  try{ if(LK()) await lk('enlace_agenda_cierre',{p_desde:a,p_hasta:b,p_motivo:$('#vMot').value.trim()||null}); else await wr('cierres',{method:'POST',body:JSON.stringify({ficha_id:$('#vFid').value,desde:a,hasta:b,motivo:$('#vMot').value.trim()||null})}); await loadCierres(); vacList(); render();
     ['vDesde','vHasta','vMot'].forEach(i=>$('#'+i).value=''); toast('Hecho: esos días no salen sus clases ni citas fijas.'); }
   catch(ex){ err(/cierres/.test(ex.message)?'Falta lanzar agenda-vacaciones.sql en Supabase.':'No se pudo: '+ex.message); } });
-async function evSaveEdit(id,v){ const old=EVS.find(x=>x.id===id)||{}; v.hadN=!!(old.conN||[]).length; v.hadF=!!(old.fam||[]).length; v.hadO=!!old.otra; await wr('eventos?id=eq.'+id,{method:'PATCH',body:JSON.stringify(evToRow(v))});
+async function evSaveEdit(id,v){ const old=EVS.find(x=>x.id===id)||{}; v.hadN=!!(old.conN||[]).length; v.hadF=!!(old.fam||[]).length; v.hadO=!!old.otra;
+  if(LK()){ await lk('enlace_agenda_guardar',{p_id:id,p_evento:evToRow(v),p_disciplinas:(v.d||[]).map((n,k)=>({disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id),p_con:v.con||[]}); await reloadEvs(); return; }
+  await wr('eventos?id=eq.'+id,{method:'PATCH',body:JSON.stringify(evToRow(v))});
   await wr('evento_disciplina?evento_id=eq.'+id,{method:'DELETE'}); await wr('evento_con?evento_id=eq.'+id,{method:'DELETE'});
   const ds=(v.d||[]).map((n,k)=>({evento_id:id,disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id), cs=(v.con||[]).map(fid=>({evento_id:id,ficha_id:fid}));
   if(ds.length) await wr('evento_disciplina',{method:'POST',body:JSON.stringify(ds)}); if(cs.length) await wr('evento_con',{method:'POST',body:JSON.stringify(cs)});
   await reloadEvs(); }
 const sameKeys=rows=>{ const ks=[...new Set(rows.flatMap(r=>Object.keys(r)))]; return rows.map(r=>{ const o={...r}; ks.forEach(k=>{ if(!(k in o)) o[k]=k==='con_nombres'||k==='familias'?[]:null; }); return o; }); }; // Supabase exige las mismas columnas en todas las filas
-async function saveNew(vs){ const res=await wr('eventos?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(sameKeys(vs.map(evToRow)))});
+async function saveNew(vs){ if(LK()){ for(const v of vs) await lk('enlace_agenda_guardar',{p_id:null,p_evento:evToRow(v),p_disciplinas:(v.d||[]).map((n,k)=>({disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id),p_con:v.con||[]}); await reloadEvs(); return; }
+  const res=await wr('eventos?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(sameKeys(vs.map(evToRow)))});
   const ds=[], cs=[]; res.forEach((r,i)=>{ (vs[i].d||[]).forEach((n,k)=>{ const id=discIdOf(n); if(id) ds.push({evento_id:r.id,disciplina_id:id,orden:k}); }); (vs[i].con||[]).forEach(fid=>cs.push({evento_id:r.id,ficha_id:fid})); });
   if(ds.length) await wr('evento_disciplina',{method:'POST',body:JSON.stringify(ds)}); if(cs.length) await wr('evento_con',{method:'POST',body:JSON.stringify(cs)});
   await reloadEvs(); }
@@ -1985,7 +2007,7 @@ function agendaHTML(res){
   const nav=''; // «Lo que más hay» quitado de la agenda: acababa siendo siempre baile y música
   const l=res.slice().sort(byT), n=l.length, nn=`${n} ${n===1?'cosa':'cosas'}`;
   let body;
-  if(!EVS.length) body=`<div class="invite"><h3>Aún no hay nada en la agenda de ${esc(S.city)}</h3><p>Aquí saldrán los eventos y las clases de los proyectos y espacios de la escena. Mientras tanto, explora quién hace qué en La Escena.</p><div class="acts"><button type="button" class="cta" data-vista="dir">Ver La Escena</button>${ADM?'<button type="button" class="ghost" data-evadd="1">+ Añadir a la agenda</button>':''}</div></div>`;
+  if(!EVS.length) body=`<div class="invite"><h3>Aún no hay nada en la agenda de ${esc(S.city)}</h3><p>Aquí saldrán los eventos y las clases de los proyectos y espacios de la escena. Mientras tanto, explora quién hace qué en La Escena.</p><div class="acts"><button type="button" class="cta" data-vista="dir">Ver La Escena</button>${ADM||LK()?'<button type="button" class="ghost" data-evadd="1">+ Añadir a la agenda</button>':''}</div></div>`;
   else { const d=d0; body=`<h2 class="ag-title">${esc(diaTxt(d))}<span>${nn}</span></h2>`+(n?dayBlocks(d,l):noEv()); }
   const aviso=EVS.length?'<p class="ag-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>':'';
   return `<div class="ag">${nav}${body}${aviso}${tools}</div>`; // el aviso, al final: arriba empujaba los eventos fuera de la pantalla
@@ -2085,8 +2107,8 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
     <dl class="fs-info">${(()=>{ const qs=[F,...(b.con||[]).map(byId).filter(Boolean)].filter((x,i,a)=>a.indexOf(x)===i&&(!P||x.id!==P.id)); const ns=(b.conN||[]).map(nameHTML); return qs.length||ns.length?`<dt>Quién</dt><dd>${[...qs.map(c=>`<button type="button" class="linkbtn" data-evficha="${esc(c.id)}">${esc(c.n)}</button>`),...ns].join(', ')}</dd>`:''; })()}${donde?`<dt>Dónde</dt><dd>${donde}</dd>`:''}${precioTxt(v)?`<dt>Precio</dt><dd>${esc(precioTxt(v))}</dd>`:''}</dl>
     ${v.desc?`<p class="fs-text">${esc(v.desc)}</p>`:''}
     
-    ${ADM?`<div class="ag-test"><span>Admin</span><button type="button" class="cta" data-evedit="${esc(id)}">Editar</button><button type="button" class="ghost" data-evvac="${esc(id)}">Vacaciones</button>${isClase(v)?`<button type="button" class="ghost" data-evfull="${esc(oid)}">${v.completo?'Vuelve a haber plazas':'Marcar grupo completo'}</button>`:''}<button type="button" class="ghost" data-evcanc="${esc(oid)}">${canc?'Recuperar esta fecha':v.rep?'Cancelar solo esta fecha':'Marcar como cancelado'}</button><button type="button" class="linkbtn" data-evdel="${esc(id)}">Borrar ${v.rep?'toda la serie':'este evento'}</button></div>
-    <div class="ag-test"><span>Admin · un proyecto se suma</span><select id="evJoinSel" aria-label="Proyecto que se suma">${S.cur.items.filter(x=>x.id!==b.fid&&x.id!==b.pid&&!(b.con||[]).includes(x.id)).sort((a,c)=>a.n.localeCompare(c.n,'es')).map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('')}</select><button type="button" class="ghost" data-evjoin="${esc(oid)}">Sumarlo a este evento</button></div>`:''}</div>`;
+    ${canEd(b)?`<div class="ag-test"><span>${ADM?'Admin':'Vuestro evento'}</span><button type="button" class="cta" data-evedit="${esc(id)}">Editar</button><button type="button" class="ghost" data-evvac="${esc(id)}">Vacaciones</button>${isClase(v)?`<button type="button" class="ghost" data-evfull="${esc(oid)}">${v.completo?'Vuelve a haber plazas':'Marcar grupo completo'}</button>`:''}<button type="button" class="ghost" data-evcanc="${esc(oid)}">${canc?'Recuperar esta fecha':v.rep?'Cancelar solo esta fecha':'Marcar como cancelado'}</button><button type="button" class="linkbtn" data-evdel="${esc(id)}">Borrar ${v.rep?'toda la serie':'este evento'}</button></div>`:''}
+    ${ADM?`<div class="ag-test"><span>Admin · un proyecto se suma</span><select id="evJoinSel" aria-label="Proyecto que se suma">${S.cur.items.filter(x=>x.id!==b.fid&&x.id!==b.pid&&!(b.con||[]).includes(x.id)).sort((a,c)=>a.n.localeCompare(c.n,'es')).map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('')}</select><button type="button" class="ghost" data-evjoin="${esc(oid)}">Sumarlo a este evento</button></div>`:''}</div>`;
   if(!dlgEv.open){ if(dlgEv.showModal) dlgEv.showModal(); else dlgEv.setAttribute('open',''); } dlgEv.scrollTop=0; }
 $('#evClose').addEventListener('click',()=>dlgEv.close());
 dlgEv.addEventListener('click',e=>{ if(e.target===dlgEv){ dlgEv.close(); return; }
@@ -2094,16 +2116,16 @@ dlgEv.addEventListener('click',e=>{ if(e.target===dlgEv){ dlgEv.close(); return;
   const sb=e.target.closest('[data-evsave]'); if(sb){ const i=sb.dataset.evsave.split('@')[0], b=EVS.find(x=>x.id===i); if(!b) return; const on=!EVSV.has(i); if(on) EVSV.add(i); else EVSV.delete(i); saveEvsv(); render(); openEv(sb.dataset.evsave);
     toast(on?(b.rep?'Guardada en Tu escena: te saldrá '+repTxt(b.rep).toLowerCase()+'.':'Guardado en Tu escena.'):'Quitado de Tu escena.'); return; }
   const c=e.target.closest('[data-evics]'); if(c){ const [i,d]=c.dataset.evics.split('@'), b=EVS.find(x=>x.id===i); if(b) icsDown(Object.assign({},b,{fecha:d||b.fecha})); return; }
-  const vc=e.target.closest('[data-evvac]'); if(vc&&ADM){ const b=EVS.find(x=>x.id===vc.dataset.evvac); if(b){ dlgEv.close(); openVac([b.pid,b.fid].filter(Boolean)); } return; }
-  const ed=e.target.closest('[data-evedit]'); if(ed&&ADM){ const b=EVS.find(x=>x.id===ed.dataset.evedit); if(b){ dlgEv.close(); openEvAdd(b); } return; }
+  const vc=e.target.closest('[data-evvac]'); if(vc&&(ADM||LK())){ const b=EVS.find(x=>x.id===vc.dataset.evvac); if(b){ dlgEv.close(); openVac([b.pid,b.fid].filter(Boolean)); } return; }
+  const ed=e.target.closest('[data-evedit]'); if(ed){ const b=EVS.find(x=>x.id===ed.dataset.evedit); if(b&&canEd(b)){ dlgEv.close(); openEvAdd(b); } return; }
   const k=e.target.closest('[data-evcanc]'), jn=e.target.closest('[data-evjoin]'), fu=e.target.closest('[data-evfull]'), dl=e.target.closest('[data-evdel]');
-  if(!(k||jn||fu||dl)||!ADM) return;
+  if(!(k||jn||fu||dl)) return; const own=EVS.find(x=>x.id===((k&&k.dataset.evcanc)||(fu&&fu.dataset.evfull)||(dl&&dl.dataset.evdel)||'').split('@')[0]); if(!ADM&&!(own&&canEd(own)&&!jn)) return;
   (async()=>{ try{
     if(k){ const [i,d]=k.dataset.evcanc.split('@'), b=EVS.find(x=>x.id===i); if(!b) return; const cs=new Set(b.canc||[]), was=cs.has(d); if(was) cs.delete(d); else cs.add(d);
-      await wr('eventos?id=eq.'+i,{method:'PATCH',body:JSON.stringify({canceladas:[...cs].sort()})}); await reloadEvs(); render(); openEv(k.dataset.evcanc); toast(was?'Fecha recuperada.':'Marcado como cancelado. Sigue saliendo en la agenda, tachado, para que se entere quien lo tenía apuntado.'); return; }
+      if(LK()) await lk('enlace_agenda_guardar',{p_id:i,p_evento:{canceladas:[...cs].sort()}}); else await wr('eventos?id=eq.'+i,{method:'PATCH',body:JSON.stringify({canceladas:[...cs].sort()})}); await reloadEvs(); render(); openEv(k.dataset.evcanc); toast(was?'Fecha recuperada.':'Marcado como cancelado. Sigue saliendo en la agenda, tachado, para que se entere quien lo tenía apuntado.'); return; }
     if(jn){ const b=EVS.find(x=>x.id===jn.dataset.evjoin.split('@')[0]), fid=$('#evJoinSel').value; if(!b||!fid) return; await joinEv(b,fid); render(); openEv(jn.dataset.evjoin); toast((byId(fid)||{}).n+' se ha sumado: el evento sale ahora también en su ficha.'); return; }
-    if(fu){ const b=EVS.find(x=>x.id===fu.dataset.evfull.split('@')[0]); if(!b) return; await wr('eventos?id=eq.'+b.id,{method:'PATCH',body:JSON.stringify({completo:!b.completo})}); await reloadEvs(); render(); openEv(fu.dataset.evfull); toast(!b.completo?'Marcado como completo: sale atenuado.':'Vuelve a salir con plazas.'); return; }
-    if(dl){ const b=EVS.find(x=>x.id===dl.dataset.evdel); if(!b||!confirm(`¿Borrar «${b.titulo}»${b.rep?' y toda la serie':''}? No se puede deshacer.`)) return; await wr('eventos?id=eq.'+b.id,{method:'DELETE'}); await reloadEvs(); dlgEv.close(); render(); toast('Evento borrado.'); }
+    if(fu){ const b=EVS.find(x=>x.id===fu.dataset.evfull.split('@')[0]); if(!b) return; if(LK()) await lk('enlace_agenda_guardar',{p_id:b.id,p_evento:{completo:!b.completo}}); else await wr('eventos?id=eq.'+b.id,{method:'PATCH',body:JSON.stringify({completo:!b.completo})}); await reloadEvs(); render(); openEv(fu.dataset.evfull); toast(!b.completo?'Marcado como completo: sale atenuado.':'Vuelve a salir con plazas.'); return; }
+    if(dl){ const b=EVS.find(x=>x.id===dl.dataset.evdel); if(!b||!confirm(`¿Borrar «${b.titulo}»${b.rep?' y toda la serie':''}? No se puede deshacer.`)) return; if(LK()) await lk('enlace_agenda_borrar',{p_id:b.id}); else await wr('eventos?id=eq.'+b.id,{method:'DELETE'}); await reloadEvs(); dlgEv.close(); render(); toast('Evento borrado.'); }
   }catch(err){ toast('No se pudo: '+err.message); } })(); });
 const icsEsc=s=>String(s||'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
 function icsDown(v){ if(!v) return; const F=byId(v.fid), P=v.pid?byId(v.pid):null, dt=(d,t)=>d.replace(/-/g,'')+'T'+t.replace(':','')+'00';
@@ -2190,7 +2212,8 @@ document.addEventListener('click',e=>{ const g=e.target.closest('.prc-g'); if(!g
 document.addEventListener('input',e=>{ const i=e.target.closest('.prc input'); if(i&&i.value) i.parentNode.querySelector('.prc-g').setAttribute('aria-pressed','false'); });
 let EEDIT=null;
 function openEvAdd(v){ if(!S.cur||!S.cur.items.length){ toast('Elige una ciudad con fichas.'); return; } EEDIT=v||null;
-  $('#eFid').innerHTML=S.cur.items.slice().sort((a,b)=>a.n.localeCompare(b.n,'es')).map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join('');
+  if(LK()&&!byId(LNK.fid)){ toast('Vuestra ficha no está en '+S.city+': cambia a vuestra ciudad.'); return; }
+  $('#eFid').innerHTML=(LK()?[byId(LNK.fid)]:S.cur.items.slice().sort((a,b)=>a.n.localeCompare(b.n,'es'))).map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join(''); $('#eFid').disabled=LK(); $('#eDestL').hidden=LK();
   $('#eAct').innerHTML=HOWS.filter(([k])=>k!=='espacio').map(([k,l])=>{ const o=Object.entries(S.acts).filter(([id,a])=>a.p===k&&EVACTS.includes(id)); return o.length?`<optgroup label="${esc(l)}">${o.map(([id,a])=>`<option value="${id}">${esc(a.n)}</option>`).join('')}</optgroup>`:''; }).join('');
   $('#eIniW').innerHTML=hmHTML(false,'','eIni'); $('#eFinW').innerHTML=hmHTML(true,'','eFin'); ['eTit','eOtro','ePre','eDes','eUrl','eHasta','eNiv'].forEach(i=>$('#'+i).value=''); ['ePeq','ePru','eFull','eDest'].forEach(i=>$('#'+i).checked=false); ['eGratis','pGratis'].forEach(i=>$('#'+i).setAttribute('aria-pressed','false')); $('#eDonde').value=''; $('#eDonde')._own=''; dndSet(null,''); dndClose(); $('#eRep').value='';
   document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=false); document.querySelector('input[name="eMes"][value="dia"]').checked=true;
@@ -2328,6 +2351,7 @@ function showDup(m,v){ const F=byId(m.fid), P=m.pid?byId(m.pid):null, yo=byId(v.
     <div class="acts"><button type="button" class="cta" data-dupyes="1">${suSitio?'Es lo mismo, no lo creo':'Es lo mismo: sumarme'}</button><button type="button" class="ghost" data-dupno="1">No, es otra cosa</button></div>`;
   $('#eDup').hidden=false; $('#eDup').scrollIntoView({block:'nearest'}); }
 async function joinEv(m,fid,d){ if(m.fid===fid||m.pid===fid||(m.con||[]).includes(fid)) return false;
+  if(LK()){ const ds=(d||[]).map((n,k)=>({disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id); await lk('enlace_agenda_sumarse',{p_evento:m.id,p_disciplinas:ds.length?ds:null}); await reloadEvs(); return true; }
   await wr('evento_con',{method:'POST',body:JSON.stringify({evento_id:m.id,ficha_id:fid})});
   if(d&&d.length&&!(m.d||[]).length){ const ds=d.map((n,k)=>({evento_id:m.id,disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id); if(ds.length) await wr('evento_disciplina',{method:'POST',body:JSON.stringify(ds)}); }
   await reloadEvs(); return true; }
@@ -2429,7 +2453,7 @@ document.addEventListener('click',ev=>{
   const mx=ev.target.closest('[data-agx]'); if(mx){ AGX.add(mx.dataset.agx); render(); return; }
   const hg=ev.target.closest('[data-agh]'); if(hg){ const k=hg.dataset.agh, y=hg.getBoundingClientRect().top; if(AGX.has(k)) AGX.delete(k); else AGX.add(k); render();
     const nb=document.querySelector(`.tg-h[data-agh="${CSS.escape(k)}"]`); if(nb){ const dy=nb.getBoundingClientRect().top-y; if(hg.classList.contains('tg-h')&&Math.abs(dy)>2) window.scrollBy(0,dy); } return; }
-  if(ev.target.closest('[data-evadd]')){ if(ADM) openEvAdd(null); return; }
+  if(ev.target.closest('[data-evadd]')){ if(ADM||LK()) openEvAdd(null); return; }
   if(ev.target.closest('#fMore')){ S.fx=!S.fx; render(); return; }
   const er=ev.target.closest('[data-ev]'); if(er&&!ev.target.closest('[data-open-ficha],a')){ openEv(er.dataset.ev); return; }
   if(ev.target.closest('[data-openmap]')){ openMap(); return; }
