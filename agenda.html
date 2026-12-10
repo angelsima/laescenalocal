@@ -1027,6 +1027,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
     </div>
     <div id="eProg" class="eblk" hidden>
       <div class="ev2 ev2b"><div class="field"><span>Precio habitual <span class="opt">(opcional)</span></span> <span class="hint">vale para todas las filas que no digan otro</span><div class="prc"><button type="button" class="prc-g" id="pGratis" aria-pressed="false">Gratis</button><input id="pPre" maxlength="30" aria-label="Precio habitual" placeholder="o escribe: 8 €, 35 € al mes…"></div></div><label for="pHasta">Lo que se repite, hasta<input id="pHasta" type="date"></label></div>
+      <label for="pUrl" id="pUrlL">Enlace habitual a entradas o más información <span class="hint">opcional · vale para las filas que no lleven el suyo (la web de entradas de la sala, por ejemplo)</span><input id="pUrl" type="url" inputmode="url" placeholder="https://"></label>
       <div id="pRows"></div>
       <button type="button" class="ghost padd" id="pAdd">+ Añadir otra fila</button>
       <div id="pRev" hidden></div>
@@ -2227,7 +2228,7 @@ function openEvAdd(v){ if(!S.cur||!S.cur.items.length){ toast('Elige una ciudad 
   $('#eIniW').innerHTML=hmHTML(false,'','eIni'); $('#eFinW').innerHTML=hmHTML(true,'','eFin'); ['eTit','eOtro','ePre','eDes','eUrl','eHasta','eNiv'].forEach(i=>$('#'+i).value=''); ['ePeq','ePru','eFull','eDest'].forEach(i=>$('#'+i).checked=false); ['eGratis','pGratis'].forEach(i=>$('#'+i).setAttribute('aria-pressed','false')); $('#eDonde').value=''; $('#eDonde')._own=''; dndSet(null,''); dndClose(); $('#eRep').value='';
   document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=false); document.querySelector('input[name="eMes"][value="dia"]').checked=true;
   $('#eDia').value=S.vista==='agenda'&&S.rango==='dia'&&S.day&&S.day>=HOY?S.day:HOY; $('#eDia').min=HOY; $('#eErr').hidden=true;
-  $('#pRows').innerHTML=''; $('#pPre').value=''; $('#pHasta').value=finCurso(HOY); $('#pHasta').min=HOY; $('#pHasta').max=addD(HOY,366); EDUP=null; $('#eDup').hidden=true; PREV=false;
+  $('#pRows').innerHTML=''; $('#pPre').value=''; $('#pUrl').value=''; $('#pHasta').value=finCurso(HOY); $('#pHasta').min=HOY; $('#pHasta').max=addD(HOY,366); EDUP=null; $('#eDup').hidden=true; PREV=false;
   fillDonde();
   $('#eTitle').textContent=v?'Editar':'Añadir a la agenda'; $('#eModo').hidden=!!v; $('#eModoH').hidden=!!v;
   if(v){ // el formulario, con lo que ya tiene el evento
@@ -2248,6 +2249,7 @@ function setModo(m){ EMODO=m; PREV=false; document.querySelectorAll('[data-emodo
   $('#eModoH').textContent=m==='prog'?'Para meter de una vez la programación del mes o los horarios del curso: una fila por concierto, clase o cita. Lo que surja luego se añade como evento suelto.':'Un evento, o una cita que se repite.';
   if(m==='prog'&&!$('#pRows').children.length) addRow(); syncProg(); }
 const PDIAS=[[1,'L'],[2,'M'],[3,'X'],[4,'J'],[5,'V'],[6,'S'],[0,'D']];
+const normUrl=u=>{ u=(u||'').trim(); if(u&&!/^https?:\/\//i.test(u)&&/^[\w-]+(\.[\w-]+)+(\/|\?|$)/.test(u)) u='https://'+u; return u; }; // «www.entradas.com» → https://www.entradas.com
 function rowHTML(){ return `<div class="prow open"><button type="button" class="prow-h" data-prtog="1"><b></b><span class="prow-s empty">Nueva fila</span><i aria-hidden="true">▾</i></button><div class="prow-b">
   <div class="vsw" role="group" aria-label="Cuándo"><button type="button" data-pk1="dia" aria-pressed="true">Un día</button><button type="button" data-pk1="sem" aria-pressed="false">Cada semana</button></div>
   <div class="ev2"><label class="p-dia">Día<input type="date" class="pDia" min="${HOY}"></label><div class="field p-sem" hidden>Qué días<div class="edias">${PDIAS.map(([v,l])=>`<label class="dchk"><input type="checkbox" class="pD" value="${v}"><span>${l}</span></label>`).join('')}</div></div><div class="field">Empieza<span class="hm">${hmHTML(false,'pIni')}</span></div><div class="field"><span>Termina <span class="opt">(opcional)</span></span><span class="hm">${hmHTML(true,'pFin')}</span></div></div>
@@ -2256,11 +2258,12 @@ function rowHTML(){ return `<div class="prow open"><button type="button" class="
   <div class="field"><span>Precio <span class="opt">(opcional, solo si cambia)</span></span><div class="prc"><button type="button" class="prc-g pG" aria-pressed="false">Gratis</button><input class="pPre" maxlength="30" aria-label="Precio de esta fila" placeholder="o escribe el precio"></div></div>
   <div class="field">De qué va<div class="pk pDs" data-pk="d"></div></div>
   <div class="field">Con quién <span class="hint">opcional</span><div class="pk pCon" data-pk="f"></div></div>
+  <label>Entradas o más información <span class="opt">(opcional)</span><input class="pUrl" type="url" inputmode="url" placeholder="https://" aria-label="Enlace a entradas de esta fila"></label>
   <div class="prow-a"><button type="button" class="linkbtn" data-prdup="1">Duplicar fila</button><button type="button" class="linkbtn" data-prdel="1">Quitar</button></div></div></div>`; }
 function defAct(sem){ const F=byId($('#eFid').value)||{acts:[]}; if(sem) return S.acts.clases?'clases':(F.acts.find(x=>EVACTS.includes(x)&&isClase({act:x}))||'taller');
   return F.acts.find(x=>EVACTS.includes(x)&&!isClase({act:x}))||'concierto'; }
-function readRow(r){ return {sem:r.querySelector('[data-pk1="sem"]').getAttribute('aria-pressed')==='true', dia:r.querySelector('.pDia').value, dias:[...r.querySelectorAll('.pD:checked')].map(x=>+x.value), ini:r.querySelector('.pIni').value, fin:r.querySelector('.pFin').value, tit:r.querySelector('.pTit').value.trim(), act:r.querySelector('.pAct').value, niv:r.querySelector('.pNiv').value, pre:r.querySelector('.pPre').value.trim(), g:r.querySelector('.pG').getAttribute('aria-pressed')==='true', d:pkGet(r.querySelector('.pDs')).slice(), con:pkGet(r.querySelector('.pCon')).slice(), touched:!!r._act}; }
-function fillRow(r,o){ setSem(r,o.sem); r.querySelector('.pDia').value=o.dia||''; r.querySelectorAll('.pD').forEach(x=>x.checked=(o.dias||[]).includes(+x.value)); hmSet(r.querySelector('.pIni'),o.ini||'20:00'); hmSet(r.querySelector('.pFin'),o.fin||''); r.querySelector('.pTit').value=o.tit||''; r.querySelector('.pAct').value=o.act||defAct(o.sem); r.querySelector('.pNiv').value=o.niv||''; r.querySelector('.pPre').value=o.pre||''; r.querySelector('.pG').setAttribute('aria-pressed',String(!!o.g)); r._act=o.touched;
+function readRow(r){ return {sem:r.querySelector('[data-pk1="sem"]').getAttribute('aria-pressed')==='true', dia:r.querySelector('.pDia').value, dias:[...r.querySelectorAll('.pD:checked')].map(x=>+x.value), ini:r.querySelector('.pIni').value, fin:r.querySelector('.pFin').value, tit:r.querySelector('.pTit').value.trim(), act:r.querySelector('.pAct').value, niv:r.querySelector('.pNiv').value, pre:r.querySelector('.pPre').value.trim(), g:r.querySelector('.pG').getAttribute('aria-pressed')==='true', d:pkGet(r.querySelector('.pDs')).slice(), con:pkGet(r.querySelector('.pCon')).slice(), url:r.querySelector('.pUrl').value.trim(), touched:!!r._act}; }
+function fillRow(r,o){ setSem(r,o.sem); r.querySelector('.pDia').value=o.dia||''; r.querySelectorAll('.pD').forEach(x=>x.checked=(o.dias||[]).includes(+x.value)); hmSet(r.querySelector('.pIni'),o.ini||'20:00'); hmSet(r.querySelector('.pFin'),o.fin||''); r.querySelector('.pTit').value=o.tit||''; r.querySelector('.pAct').value=o.act||defAct(o.sem); r.querySelector('.pNiv').value=o.niv||''; r.querySelector('.pPre').value=o.pre||''; r.querySelector('.pG').setAttribute('aria-pressed',String(!!o.g)); r.querySelector('.pUrl').value=o.url||''; r._act=o.touched;
   pkInit(r.querySelector('.pDs'),o.d); pkInit(r.querySelector('.pCon'),o.con); syncRow(r); }
 function setSem(r,sem){ r.querySelector('[data-pk1="sem"]').setAttribute('aria-pressed',String(!!sem)); r.querySelector('[data-pk1="dia"]').setAttribute('aria-pressed',String(!sem));
   r.querySelector('.p-dia').hidden=!!sem; r.querySelector('.p-sem').hidden=!sem; if(!r._act) r.querySelector('.pAct').value=defAct(sem); syncRow(r); }
@@ -2274,7 +2277,7 @@ function addRow(from){ const w=document.createElement('div'); w.innerHTML=rowHTM
   numRows(); syncProg(); const t=r.querySelector('.pTit'); if(from) t.select(); r.scrollIntoView({block:'nearest'}); }
 function numRows(){ document.querySelectorAll('#pRows .prow').forEach((r,i)=>r.querySelector('.prow-h b').textContent=String(i+1).padStart(2,'0')); }
 function syncProg(){ const n=document.querySelectorAll('#pRows .prow').length; $('#pBack').hidden=!(EMODO==='prog'&&PREV); $('#eCancel').hidden=EMODO==='prog'&&PREV;
-  $('#pRows').hidden=$('#pAdd').hidden=PREV; $('#pRev').hidden=!PREV; document.querySelectorAll('#eProg .ev2b').forEach(x=>x.hidden=PREV);
+  $('#pRows').hidden=$('#pAdd').hidden=PREV; $('#pRev').hidden=!PREV; document.querySelectorAll('#eProg .ev2b').forEach(x=>x.hidden=PREV); $('#pUrlL').hidden=PREV;
   $('#eGo').textContent=EEDIT?'Guardar cambios':EMODO==='suelto'?'Publicar evento':PREV?`Publicar ${PREV.length} ${PREV.length===1?'cosa':'cosas'}`:`Revisar ${n} ${n===1?'fila':'filas'}`; }
 // De una fila, el evento que se guardaría (o el error que lo impide)
 function rowEv(o,base){ const hasta=$('#pHasta').value||finCurso(HOY);
@@ -2282,8 +2285,9 @@ function rowEv(o,base){ const hasta=$('#pHasta').value||finCurso(HOY);
   if(!o.sem&&(!o.dia||o.dia<HOY)) return 'Elige un día de hoy en adelante.'; if(o.sem&&!o.dias.length) return 'Marca qué días de la semana.';
   if(o.sem&&hasta<=HOY) return '«Hasta» tiene que ser después de hoy.';
   const F=base.F, cn=splitCon(o.con), sd=splitDs(o.d); if(sd.otra&&!sd.d.length&&!sd.fam.length) return `Elige también en qué familia encaja «${sd.otra}».`; if(!sd.d.length&&!sd.fam.length&&!cn.ids.length&&discsOf(F).length!==1) return 'Marca de qué va (una disciplina, o al menos la familia).';
+  const url=normUrl(o.url||$('#pUrl').value); if(url&&!/^https?:\/\/\S+\.\S+/.test(url)) return 'El enlace tiene que empezar por https://';
   const rep=o.sem?{tipo:'semanal',dias:o.dias,modo:'',desde:HOY,hasta,auto:false}:null;
-  const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fid:F.id,pid:base.pid,lugar:base.lugar,fecha:o.sem?HOY:o.dia,hora:o.ini,fin:o.fin||'',titulo:o.tit,act:o.act,precio:o.g?'':(o.pre||(o.pre?'':$('#pPre').value.trim())),gratis:o.g||(!o.pre&&$('#pGratis').getAttribute('aria-pressed')==='true'),peques:false,desc:'',url:'',demo:false,rep,canc:[]};
+  const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fid:F.id,pid:base.pid,lugar:base.lugar,fecha:o.sem?HOY:o.dia,hora:o.ini,fin:o.fin||'',titulo:o.tit,act:o.act,precio:o.g?'':(o.pre||(o.pre?'':$('#pPre').value.trim())),gratis:o.g||(!o.pre&&$('#pGratis').getAttribute('aria-pressed')==='true'),peques:false,desc:'',url,demo:false,rep,canc:[]};
   v.d=sd.d; v.fam=sd.fam; v.otra=sd.otra; v.con=cn.ids; v.conN=cn.names; if(isClase(v)) v.nivel=o.niv;
   if(rep&&firstOcc(v)>rep.hasta) return 'Con esos días no cae ninguna fecha antes del fin.'; return v; }
 // ¿Se repite?: días de la semana, o qué día de cada mes; «Hasta» opcional
@@ -2305,7 +2309,7 @@ function markDirty(){ EDIRTY=true; if(EEDIT) return; clearTimeout(DRT); DRT=setT
 function draftData(){ const g=i=>$('#'+i).value, pr=el=>el.getAttribute('aria-pressed')==='true';
   return {t:Date.now(),city:S.city,modo:EMODO,fid:g('eFid'),donde:g('eDonde'),otro:g('eOtro'),q:g('eDondeQ'),
     s:{tit:g('eTit'),rep:g('eRep'),dia:g('eDia'),ini:g('eIni'),fin:g('eFin'),dias:[...document.querySelectorAll('#eDiasF input:checked')].map(x=>+x.value),mes:(document.querySelector('input[name="eMes"]:checked')||{}).value||'dia',hasta:g('eHasta'),act:g('eAct'),d:pkGet($('#eDs')),con:pkGet($('#eCon')),niv:g('eNiv'),pru:$('#ePru').checked,full:$('#eFull').checked,gratis:pr($('#eGratis')),pre:g('ePre'),peq:$('#ePeq').checked,dest:$('#eDest').checked,des:g('eDes'),url:g('eUrl')},
-    p:{pre:g('pPre'),gratis:pr($('#pGratis')),hasta:g('pHasta'),rows:[...document.querySelectorAll('#pRows .prow')].map(readRow)}}; }
+    p:{pre:g('pPre'),url:g('pUrl'),gratis:pr($('#pGratis')),hasta:g('pHasta'),rows:[...document.querySelectorAll('#pRows .prow')].map(readRow)}}; }
 function saveDraft(){ if(EEDIT||!dlgEvAdd.open) return; try{ localStorage.setItem(DRK,JSON.stringify(draftData())); }catch(e){} }
 // también al cambiar de app o cerrar la pestaña, sin esperar
 window.addEventListener('pagehide',()=>{ if(dlgEvAdd.open&&EDIRTY) saveDraft(); }); document.addEventListener('visibilitychange',()=>{ if(document.hidden&&dlgEvAdd.open&&EDIRTY) saveDraft(); });
@@ -2320,7 +2324,7 @@ function restoreDraft(d){ const s=d.s, p=d.p;
   document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=(s.dias||[]).includes(+x.value)); const m=document.querySelector(`input[name="eMes"][value="${s.mes||'dia'}"]`); if(m) m.checked=true;
   $('#eHasta').value=s.hasta||''; if(s.act) $('#eAct').value=s.act; pkInit($('#eDs'),s.d||[]); pkInit($('#eCon'),s.con||[]);
   $('#eNiv').value=s.niv||''; $('#ePru').checked=!!s.pru; $('#eFull').checked=!!s.full; $('#eGratis').setAttribute('aria-pressed',String(!!s.gratis)); $('#ePre').value=s.pre||''; $('#ePeq').checked=!!s.peq; $('#eDest').checked=!!s.dest; $('#eDes').value=s.des||''; $('#eUrl').value=s.url||'';
-  $('#pPre').value=p.pre||''; $('#pGratis').setAttribute('aria-pressed',String(!!p.gratis)); if(p.hasta) $('#pHasta').value=p.hasta;
+  $('#pPre').value=p.pre||''; $('#pUrl').value=p.url||''; $('#pGratis').setAttribute('aria-pressed',String(!!p.gratis)); if(p.hasta) $('#pHasta').value=p.hasta;
   $('#pRows').innerHTML=''; (p.rows||[]).forEach(o=>{ addRow(); const rs=document.querySelectorAll('#pRows .prow'); fillRow(rs[rs.length-1],o); });
   syncRep(); syncClase(); setModo(d.modo==='prog'?'prog':'suelto'); document.querySelectorAll('#pRows .prow').forEach((r,i,a)=>r.classList.toggle('open',i===a.length-1)); EDIRTY=true; }
 // No se cierra al pulsar fuera: se perdía lo escrito sin querer. Solo con «Cancelar» (y pregunta si hay algo escrito)
@@ -2328,7 +2332,7 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
   const err=m=>{ $('#eErr').textContent=m; $('#eErr').hidden=false; }; $('#eErr').hidden=true;
   document.querySelectorAll('#dlgEvAdd [data-pk="f"]').forEach(pkCommit);
   if(EMODO==='prog') return submitProg(err);
-  const tit=$('#eTit').value.trim(), dia=$('#eDia').value, ini=$('#eIni').value, fin=$('#eFin').value, don=$('#eDonde').value, otro=$('#eOtro').value.trim(), url=$('#eUrl').value.trim(), con=pkGet($('#eCon'));
+  const tit=$('#eTit').value.trim(), dia=$('#eDia').value, ini=$('#eIni').value, fin=$('#eFin').value, don=$('#eDonde').value, otro=$('#eOtro').value.trim(), url=normUrl($('#eUrl').value), con=pkGet($('#eCon'));
   if(!tit) return err('Ponle un título al evento.'); if(!dia||(!EEDIT&&dia<HOY)) return err('Elige un día de hoy en adelante.'); if(!ini) return err('Pon la hora a la que empieza.');
   if(!finOk(ini,fin)) return err('La hora de fin no puede ser la misma que la de inicio.'); if(!don) return err('Escribe o elige dónde es.');
   if(url&&!/^https?:\/\/\S+\.\S+/.test(url)) return err('El enlace tiene que empezar por https://');
