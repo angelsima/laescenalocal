@@ -637,6 +637,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 /* ---- Prueba v2: favoritos («Tu escena») ---- */
 .testbar{background:var(--amarillo);color:var(--amarillo-ink);font-size:13px;text-align:center;padding:6px 12px;font-weight:500}
 .ag-test .ult{flex-basis:100%;font-size:12px;color:var(--muted)}
+.ag-hint{margin:-6px 0 10px;font-size:13px;color:var(--muted)}.ag-pmore{display:block;margin:8px auto 18px}.ag-alld{margin:0 0 10px}.ag-fijo{margin-top:18px}
 .lnkbar{font-size:14px;line-height:1.4;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center}.lnkbar p{margin:0;max-width:640px}.lnkbar .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.lnkbar button{font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:7px 14px;border:1.5px solid var(--amarillo-ink);background:transparent;color:var(--amarillo-ink);cursor:pointer}.lnkbar button.cta{background:var(--amarillo-ink);color:var(--amarillo)}
 .favbtn{display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;padding:0;flex:none}
 .favbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
@@ -1423,7 +1424,8 @@ function render(){
   if(S.off){ $('#count').textContent=''; $('#out').innerHTML='<div class="offline"><h3>No se ha podido cargar la escena</h3><p>Puede que no haya conexión a internet o que el servidor no responda ahora mismo.</p><button type="button" class="cta" onclick="location.reload()">Volver a intentarlo</button></div>'; return; }
   if(S.loading||!S.cur){ $('#count').textContent=''; $('#out').innerHTML='<div class="loading">Cargando la escena…</div>'; return; }
   if(!S.vUser&&S.vFor!==S.city){ S.vFor=S.city; S.vista=evPool([0,1,2,3,4,5,6].map(i=>addD(HOY,i))).length>=AG_MIN?'agenda':'dir'; }
-  const all=S.vista==='agenda'?evPool(agDays()):S.cur.items; POOL=all;
+  const wk=[S.q,S.open,S.fa,S.door,S.favs,S.t].join('|'); if(wk!==S.wk){ S.wk=wk; S.dayOnly=false; S.pd=PD; } // al cambiar qué se busca, vuelve a «todos los días»
+  const all=S.vista==='agenda'?monthPool():S.cur.items; POOL=all;
   document.querySelectorAll('[data-vista]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vista===S.vista)));
   $('#kinds').hidden=S.vista==='agenda';
   // En La Agenda: sin «Únete a la escena» arriba y con los filtros secundarios plegados, para llegar antes a los eventos
@@ -1997,7 +1999,26 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const rel=s=>s===HOY?'hoy':s===addD(HOY,1)?'mañana':'';
 const diaTxt=s=>rel(s)?cap(rel(s))+', '+fechaLarga(s):cap(fechaLarga(s));
 function findeDays(){ const w=dow(HOY); if(w===6) return [HOY,addD(HOY,1)]; if(w===0) return [HOY]; const f=addD(HOY,5-w); return [f,addD(f,1),addD(f,2)]; }
-function agDays(){ return [S.day&&S.day>=HOY?S.day:HOY]; } // la agenda enseña siempre un día
+function agDays(){ return [S.day&&S.day>=HOY?S.day:HOY]; } // la vista de un día
+// «Próximos»: con un filtro de qué buscar (formato, disciplina, búsqueda, Tu escena), la agenda enseña los próximos 30 días seguidos.
+// Sin filtro, un día. Los filtros cuentan siempre sobre el mes, para que «Concierto» exista aunque hoy no haya.
+// Las clases que se repiten no se repiten día a día: salen una vez, en «Clases y citas fijas».
+const PROX=30, PD=7;
+const whatOn=()=>!!(S.q||S.open||S.fa||S.door||S.favs||S.t);
+const upMode=()=>S.vista==='agenda'&&whatOn()&&!S.dayOnly;
+const isFijo=v=>!!v&&!!v.rep&&isClase(v);
+function monthPool(){ const seen=new Set();
+  return evPool([...Array(PROX)].map((_,i)=>addD(HOY,i))).filter(e=>{ if(!isFijo(e.ev)) return true; if(e.ev.cancelado||seen.has(e.ev.id)) return false; seen.add(e.ev.id); return true; }); }
+function proxHTML(l){
+  const fijo=l.filter(e=>isFijo(e.ev)), rest=l.filter(e=>!isFijo(e.ev)).sort(byT), by=new Map();
+  rest.forEach(e=>{ const d=e.ev.fecha; if(!by.has(d)) by.set(d,[]); by.get(d).push(e); });
+  const ds=[...by.keys()], show=ds.slice(0,S.pd||PD), more=ds.length-show.length;
+  const dias=show.map(d=>{ const x=by.get(d); return `<section class="ag-dsec"><h3><button type="button" class="linkbtn" data-day="${d}">${esc(cap(diaTxt(d)))}</button><span>${x.length} ${x.length===1?'cosa':'cosas'}</span></h3>${evList(x)}</section>`; }).join('');
+  const who=v=>{ const F=byId(v.fid), P=v.pid?byId(v.pid):null; return [F?F.n:'', P&&P.id!==v.fid?'en '+P.n:!P&&v.lugar?'en '+v.lugar:''].filter(Boolean).join(' · '); };
+  const wd=v=>Math.min(...(v.rep.dias||[dow(v.rep.desde)]).map(x=>(x+6)%7));
+  const fx=fijo.map(e=>e.ev).sort((a,b)=>wd(a)-wd(b)||a.hora.localeCompare(b.hora)).map(v=>`<button type="button" class="fev${v.completo?' full':''}" data-ev="${esc(v.oid||v.id+'@'+v.fecha)}"><span class="fev-w">${esc(repTxt(v.rep))}</span><span class="fev-h">${esc(v.hora)}</span><span class="fev-t">${esc(v.titulo)}${v.completo?' <em>· grupo completo</em>':''}<small>${esc(who(v))}</small></span></button>`).join('');
+  return (ds.length?`<h2 class="ag-title">Próximos días<span>${rest.length} ${rest.length===1?'cosa':'cosas'} en ${ds.length} ${ds.length===1?'día':'días'}</span></h2><p class="ag-hint">Toca un día de la semana para ver solo ese día.</p>${dias}${more>0?`<button type="button" class="ghost ag-pmore" data-pmore="1">Ver más días · ${more} ${more===1?'día':'días'} más</button>`:''}`:'')
+    +(fijo.length?`<section class="ag-fr ag-fijo"><h3>Clases y citas fijas<span>${fijo.length} · cada semana</span></h3><div class="fev-l fx">${fx}</div></section>`:''); }
 // Cada evento hereda de su ficha lo que hace (disciplinas) para que «¿Qué te apetece?» funcione igual;
 // su formato, si es con peques y dónde es, son los del propio evento
 // Eventos que se repiten: cada semana o cada dos semanas (uno o varios días) o una vez al mes, entre dos fechas.
@@ -2035,7 +2056,8 @@ function agendaHTML(res){
   const l=res.slice().sort(byT), n=l.length, nn=`${n} ${n===1?'cosa':'cosas'}`;
   let body;
   if(!EVS.length) body=`<div class="invite"><h3>Aún no hay nada en la agenda de ${esc(S.city)}</h3><p>Aquí saldrán los eventos y las clases de los proyectos y espacios de la escena. Mientras tanto, explora quién hace qué en La Escena.</p><div class="acts"><button type="button" class="cta" data-vista="dir">Ver La Escena</button>${ADM||LK()?'<button type="button" class="ghost" data-evadd="1">+ Añadir a la agenda</button>':''}</div></div>`;
-  else { const d=d0; body=`<h2 class="ag-title">${esc(diaTxt(d))}<span>${nn}</span></h2>`+(n?dayBlocks(d,l):noEv()); }
+  else if(upMode()) body=n?proxHTML(res):`<div class="invite"><h3>Nada así en los próximos ${PROX} días</h3><p>Prueba a quitar algún filtro.</p><div class="acts"><button type="button" class="ghost" data-unset="all">Quitar los filtros</button></div></div>`;
+  else { const d=d0, ld=computeRes(evPool([d])).sort(byT), m=ld.length; body=(whatOn()?`<button type="button" class="ghost ag-alld" data-alldays="1">← Ver todos los días</button>`:'')+`<h2 class="ag-title">${esc(diaTxt(d))}<span>${m} ${m===1?'cosa':'cosas'}</span></h2>`+(m?dayBlocks(d,ld):noEv()); }
   const aviso=EVS.length?'<p class="ag-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>':'';
   return `<div class="ag">${nav}${body}${aviso}${tools}</div>`; // el aviso, al final: arriba empujaba los eventos fuera de la pantalla
 }
@@ -2046,7 +2068,7 @@ document.addEventListener('click',e=>{ if(e.target.closest('#toTop')){ const w=$
 function weekHTML(){
   const d0=S.day&&S.day>=HOY?S.day:HOY, lun=addD(d0,-((dow(d0)+6)%7)), days=[...Array(7)].map((_,i)=>addD(lun,i)), cnt=d=>d<HOY?0:computeRes(evPool([d])).length, esta=lun<=HOY;
   const strip=days.map(d=>{ const past=d<HOY, n=cnt(d), dd=new Date(d+'T12:00:00'), on=d0===d;
-    return `<button type="button" class="agd${[0,6].includes(dd.getDay())?' we':''}${d===HOY?' hoy':''}" data-day="${d}" aria-pressed="${on}"${past?' disabled':''}${n||past?'':' data-empty="1"'} aria-label="${esc(diaTxt(d))}: ${n} eventos"><small>${d===HOY?'hoy':DIA3[dd.getDay()]}</small><b>${dd.getDate()}</b><i>${past?'':n||'–'}</i></button>`; }).join('');
+    return `<button type="button" class="agd${[0,6].includes(dd.getDay())?' we':''}${d===HOY?' hoy':''}" data-day="${d}" aria-pressed="${on&&!upMode()}"${past?' disabled':''}${n||past?'':' data-empty="1"'} aria-label="${esc(diaTxt(d))}: ${n} eventos"><small>${d===HOY?'hoy':DIA3[dd.getDay()]}</small><b>${dd.getDate()}</b><i>${past?'':n||'–'}</i></button>`; }).join('');
   const m1=MESES[+lun.slice(5,7)-1], m2=MESES[+addD(lun,6).slice(5,7)-1], wk=dnum(lun)+(m1!==m2?' de '+m1:'')+' al '+dnum(addD(lun,6))+' de '+m2;
   return `<div class="ag-wk"><button type="button" class="ag-arr" data-agwk="-1" aria-label="Semana anterior"${esta?' disabled':''}>‹</button><span>Semana del ${esc(wk)}</span><button type="button" class="ag-arr" data-agwk="1" aria-label="Semana siguiente">›</button></div><div class="ag-days" role="group" aria-label="Días">${strip}</div>`; }
 // Atajos: las categorías con más cosas en estos días (con el resto de filtros puestos)
@@ -2484,7 +2506,9 @@ document.addEventListener('click',ev=>{
   if(ev.target.closest('[data-favs]')){ S.favs=!S.favs; render(); return; }
   const vb=ev.target.closest('[data-vista]'); if(vb){ setVista(vb.dataset.vista); return; }
   const wkb=ev.target.closest('[data-agwk]'); if(wkb){ const d0=S.day&&S.day>=HOY?S.day:HOY, lun=addD(d0,-((dow(d0)+6)%7)), nl=addD(lun,7*(+wkb.dataset.agwk)); S.day=nl<=HOY&&HOY<=addD(nl,6)?HOY:(nl<HOY?HOY:nl); S.rango='dia'; render(); return; }
-  const dy=ev.target.closest('[data-day]'); if(dy){ S.day=dy.dataset.day; S.rango='dia'; render(); if(!dy.classList.contains('agd')) toList(); return; }
+  if(ev.target.closest('[data-alldays]')){ S.dayOnly=false; render(); toList(); return; }
+  if(ev.target.closest('[data-pmore]')){ S.pd=(S.pd||PD)+PD; render(); return; }
+  const dy=ev.target.closest('[data-day]'); if(dy){ S.day=dy.dataset.day; S.rango='dia'; S.dayOnly=whatOn(); render(); if(!dy.classList.contains('agd')) toList(); return; }
   const rg=ev.target.closest('[data-rango]'); if(rg){ S.rango=rg.dataset.rango; render(); return; }
   const mx=ev.target.closest('[data-agx]'); if(mx){ AGX.add(mx.dataset.agx); render(); return; }
   const hg=ev.target.closest('[data-agh]'); if(hg){ const k=hg.dataset.agh, y=hg.getBoundingClientRect().top; if(AGX.has(k)) AGX.delete(k); else AGX.add(k); render();
