@@ -637,7 +637,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 /* ---- Prueba v2: favoritos («Tu escena») ---- */
 .testbar{background:var(--amarillo);color:var(--amarillo-ink);font-size:13px;text-align:center;padding:6px 12px;font-weight:500}
 .ag-test .ult{flex-basis:100%;font-size:12px;color:var(--muted)}
-.ag-hint{margin:-6px 0 10px;font-size:13px;color:var(--muted)}.ag-pmore{display:block;margin:8px auto 18px}.ag-alld{margin:0 0 10px}.ag-fijo{margin-top:18px}.ag-fijo:first-child{margin-top:0}.ag-fxl{display:grid}.ag-tofijo{display:block;margin:-4px 0 12px;font-size:14px}
+.ag-hint{margin:-6px 0 10px;font-size:13px;color:var(--muted)}.ag-pmore{display:block;margin:8px auto 18px}.ag-alld{margin:0 0 10px}.ag-fijo{margin-top:18px}.ag-fijo:first-child{margin-top:0}.ag-fxl{display:grid}.ag-hint .ag-tofijo{font-size:inherit;color:inherit;text-decoration:underline;text-underline-offset:2px;padding:0}
 .lnkbar{font-size:14px;line-height:1.4;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center}.lnkbar p{margin:0;max-width:640px}.lnkbar .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.lnkbar button{font:inherit;font-size:14px;font-weight:600;border-radius:999px;padding:7px 14px;border:1.5px solid var(--amarillo-ink);background:transparent;color:var(--amarillo-ink);cursor:pointer}.lnkbar button.cta{background:var(--amarillo-ink);color:var(--amarillo)}
 .favbtn{display:inline-grid;place-items:center;width:34px;height:34px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer;padding:0;flex:none}
 .favbtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
@@ -2020,8 +2020,8 @@ function proxHTML(l){
   const fx=fijo.slice().sort((a,b)=>wd(a.ev)-wd(b.ev)||a.ev.hora.localeCompare(b.ev.hora)).map(evLi).join('');
   const clFirst=S.door==='clases'||(!!S.fa&&isClase({act:S.fa}))||!ds.length;   // si se buscan clases, las clases primero
   const fixHTML=fijo.length?`<section class="ag-fr ag-fijo" id="agFijo"><h3>Clases y citas fijas<span>${fijo.length} · cada semana</span></h3><div class="ag-fxl">${fx}</div></section>`:'';
-  const salto=!clFirst&&fijo.length&&ds.length?`<button type="button" class="linkbtn ag-tofijo" data-tofijo="1">↓ Y ${fijo.length} ${fijo.length===1?'clase o cita fija':'clases y citas fijas'} cada semana</button>`:'';
-  const evHTML=ds.length?`<h2 class="ag-title">Próximos días<span>${rest.length} ${rest.length===1?'cosa':'cosas'} en ${ds.length} ${ds.length===1?'día':'días'}</span></h2><p class="ag-hint">Toca un día de la semana para ver solo ese día.</p>${salto}${dias}${more>0?`<button type="button" class="ghost ag-pmore" data-pmore="1">Ver más días · ${more} ${more===1?'día':'días'} más</button>`:''}`:'';
+  const salto=!clFirst&&fijo.length&&ds.length?` Al final, <button type="button" class="linkbtn ag-tofijo" data-tofijo="1">${fijo.length} ${fijo.length===1?'clase fija':'clases fijas'} de cada semana</button>.`:'';
+  const evHTML=ds.length?`<h2 class="ag-title">Próximos días<span>${rest.length} ${rest.length===1?'cosa':'cosas'} en ${ds.length} ${ds.length===1?'día':'días'}</span></h2><p class="ag-hint">Toca un día de la semana para ver solo ese día.${salto}</p>${dias}${more>0?`<button type="button" class="ghost ag-pmore" data-pmore="1">Ver más días · ${more} ${more===1?'día':'días'} más</button>`:''}`:'';
   return clFirst?fixHTML+evHTML:evHTML+fixHTML; }
 // Cada evento hereda de su ficha lo que hace (disciplinas) para que «¿Qué te apetece?» funcione igual;
 // su formato, si es con peques y dónde es, son los del propio evento
