@@ -1879,23 +1879,27 @@ function fichaEvs(e){ if(!EVS.length) return '';
   const vac=cierresDe([e.id],addD(HOY,60)).map(c=>`<p class="ev-vac">${c.desde<=HOY?'De vacaciones':'Vacaciones'} ${esc(rango(c))}${c.motivo?' ('+esc(c.motivo)+')':''}: sin clases ni citas fijas.</p>`).join('');
   return `<div class="fs-sec fs-ag">${vac}${sueltos.length?`<h3>${sp?'Próximamente aquí':'Próximamente'}</h3><div class="fev-l">${fold(sueltos,([v,d])=>line(v,d,diaCorto(d)),5)}</div>`:''}
     ${fijo.length?`<h3>${sp?'Clases y citas fijas aquí':'Clases y citas fijas'}</h3><div class="fev-l fx">${fold(fijo,([v,d])=>line(v,d,repTxt(v.rep)),6)}</div>`:''}</div>`; }
-// Ficha: eventos anteriores (últimos 6 meses, como mucho 5). Se piden al abrir la ficha; los pasados no se borran nunca
+// Ficha: eventos anteriores (últimos 6 meses, como mucho 5). Se piden al abrir la ficha; los pasados no se borran nunca.
+// Sueltos: su fecha. Series que siguen (jam semanal, show mensual): su última vez, salvo las clases. Series ya terminadas: una línea con «hasta el…»
 const PAST={}, PAST_N=5;
 function pastFor(id){ if(PAST[id]) return PAST[id]; if(S.mode!=='live'){ PAST[id]=Promise.resolve([]); return PAST[id]; }
-  const sel='id,ficha_id,espacio_id,lugar,fecha,hasta,hora,titulo,repite,dias,modo_mes,canceladas,evento_con(ficha_id)';
-  const lim=addD(HOY,-183), cut=r=>r.repite?(r.hasta&&r.hasta<HOY&&r.hasta>=lim):(r.fecha<HOY&&r.fecha>=lim&&!(r.canceladas||[]).includes(r.fecha));
+  const sel='*,evento_con(ficha_id)', lim=addD(HOY,-183);
+  const item=r=>{ const v=evFromRow(r); if(!v.rep) return v.fecha<HOY&&v.fecha>=lim&&!v.canc.includes(v.fecha)?{v,d:v.fecha,fin:false}:null;
+    if(v.rep.hasta&&v.rep.hasta<HOY) return v.rep.hasta>=lim?{v,d:v.rep.hasta,fin:true}:null;
+    if(isClase(v)) return null;
+    for(let k=1;k<=62;k++){ const d=addD(HOY,-k); if(d<v.rep.desde||d<lim) break; if(occurs(v,d)&&!v.canc.includes(d)) return {v,d,fin:false}; } return null; };
   PAST[id]=Promise.all([api(`eventos?select=${sel}&fecha=lt.${HOY}&or=(ficha_id.eq.${id},espacio_id.eq.${id})&order=fecha.desc&limit=80`),
     api(`evento_con?select=eventos(${sel})&ficha_id=eq.${id}&limit=80`).catch(()=>[])])
-    .then(([a,b])=>{ const m=new Map(); (a||[]).concat((b||[]).map(x=>x.eventos).filter(Boolean)).forEach(r=>{ if(cut(r)) m.set(r.id,r); });
-      return [...m.values()].map(r=>({r,d:r.repite?r.hasta:r.fecha})).sort((x,y)=>(y.d+(y.r.hora||'')).localeCompare(x.d+(x.r.hora||''))); })
+    .then(([a,b])=>{ const m=new Map(); (a||[]).concat((b||[]).map(x=>x.eventos).filter(Boolean)).forEach(r=>{ if(r.fecha>=HOY||m.has(r.id)) return; const x=item(r); if(x) m.set(r.id,x); });
+      return [...m.values()].sort((x,y)=>(y.d+y.v.hora).localeCompare(x.d+x.v.hora)); })
     .catch(()=>{ delete PAST[id]; return []; });
   return PAST[id]; }
 function pastHTML(e,list,hayProx){ if(!list.length) return '';
-  const who=r=>{ const F=byId(r.ficha_id), P=r.espacio_id?byId(r.espacio_id):null, cs=(r.evento_con||[]).map(x=>x.ficha_id).filter(i=>i!==e.id).map(i=>(byId(i)||{}).n).filter(Boolean);
-    return [r.ficha_id!==e.id&&F?'de '+F.n:'', P&&P.id!==e.id?'en '+P.n:!P&&r.lugar?'en '+r.lugar:'', cs.length?'con '+cs.join(', '):''].filter(Boolean).join(' · '); };
-  const cuando=({r,d})=>r.repite?repTxt({tipo:r.repite,dias:r.dias||[],modo:r.modo_mes||'',desde:r.fecha,hasta:r.hasta})+', hasta el '+fechaCorta(d):d===addD(HOY,-1)?'Ayer':cap(DIA3[dow(d)].toLowerCase())+' '+dnum(d)+' '+MESES[+d.slice(5,7)-1].slice(0,3);
-  const fx=list.slice(0,PAST_N).some(x=>x.r.repite);
-  const rows=list.slice(0,PAST_N).map(x=>`<div class="fev past"><span class="fev-w">${esc(cuando(x))}</span><span class="fev-h">${esc((x.r.hora||'').slice(0,5))}</span><span class="fev-t">${esc(x.r.titulo)}${who(x.r)?`<small>${esc(who(x.r))}</small>`:''}</span></div>`).join('');
+  const who=v=>{ const F=byId(v.fid), P=v.pid?byId(v.pid):null, cs=(v.con||[]).filter(i=>i!==e.id).map(i=>(byId(i)||{}).n).filter(Boolean).concat(v.conN||[]);
+    return [v.fid!==e.id&&F?'de '+F.n:'', P&&P.id!==e.id?'en '+P.n:!P&&v.lugar?'en '+v.lugar:'', cs.length?'con '+cs.join(', '):''].filter(Boolean).join(' · '); };
+  const cuando=({v,d,fin})=>fin?repTxt(v.rep)+', hasta el '+fechaCorta(d):d===addD(HOY,-1)?'Ayer':cap(DIA3[dow(d)].toLowerCase())+' '+dnum(d)+' '+MESES[+d.slice(5,7)-1].slice(0,3);
+  const top=list.slice(0,PAST_N), fx=top.some(x=>x.fin);
+  const rows=top.map(x=>`<div class="fev past"><span class="fev-w">${esc(cuando(x))}</span><span class="fev-h">${esc(x.v.hora)}</span><span class="fev-t">${esc(x.v.titulo)}${who(x.v)?`<small>${esc(who(x.v))}</small>`:''}</span></div>`).join('');
   return `<details class="fev-past"${hayProx?'':' open'}><summary>Eventos anteriores</summary><div class="fev-l${fx?' fx':''}">${rows}</div></details>`; }
 async function fillPast(e){ const list=await pastFor(e.id); if(FOPEN!==e.id) return; const box=$('#fsPast'); if(!box) return;
   const h=pastHTML(e,list,!!document.querySelector('#fsBody .fs-ag:not(#fsPast)')); box.innerHTML=h; box.hidden=!h; }
