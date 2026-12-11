@@ -560,12 +560,19 @@ function item(f){
     <button class="ghost" type="button" data-edit>Editar</button></article>`;
 }
 // ---------- Enlace para que el proyecto meta sus eventos en la agenda (30 días, todas las veces; uno nuevo anula el anterior) ----------
-const agendaMsg=t=>'¡Hola! Os paso un enlace para que metáis vosotros mismos vuestros eventos y clases en la agenda de La Escena Local: https://laescenalocal.es/?agenda='+t+'\nSale al momento y podéis cambiarlo cuando queráis. El enlace vale 30 días. Si algo no se entiende, decídmelo.';
+// Mientras la agenda sea nueva, el mensaje lo dice. Cuando deje de serlo, pon ESTRENO=false y desaparece esa frase
+const ESTRENO=true;
+const agendaMsg=(t,ya)=>(ESTRENO?'¡Hola! Estamos estrenando la agenda de La Escena Local: ahora los proyectos y espacios pueden publicar sus eventos y clases'+(ya?'. ':', y nos encantaría que estuvierais. '):'¡Hola! ')
+  +(ya?'Ya os he metido algunos de los vuestros; con este enlace podéis añadir lo que falte o cambiar lo que queráis: ':'Os paso vuestro enlace para publicarlos vosotros mismos: ')+'https://laescenalocal.es/?agenda='+t
+  +'\nSale al momento'+(ya?'':', podéis cambiarlo cuando queráis')+' y el enlace vale 30 días. Si algo no se entiende, decídmelo.';
+// ¿Tiene ya eventos próximos en la agenda (como organizador, como espacio o «con»)? Entonces el mensaje dice que ya hay algunos metidos
+async function tieneEvs(f){ try{ await loadEvs(); }catch(e){} const hoy=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  return (DB.evs||[]).filter(v=>(v.fid===f.id||v.pid===f.id||(v.con||[]).includes(f.id))&&(v.rep?(v.rep.hasta||'9999')>=hoy:v.fecha>=hoy)).length; }
 async function agendaLink(btn,f){
   if(!confirm('¿Crear un enlace de agenda para '+f.nombre+'? Si ya tenía uno, deja de valer.')) return;
   btn.disabled=true;
   try{ const t=await rest('rpc/crear_enlace_agenda',{method:'POST',body:JSON.stringify({p_ficha:f.id})});
-    await copyText(agendaMsg(t)); btn.textContent='✓ Enlace copiado'; toast('Mensaje con el enlace de agenda copiado. Pégalo en la conversación con '+f.nombre+'.'); }
+    const n=await tieneEvs(f); await copyText(agendaMsg(t,n>0)); btn.textContent='✓ Enlace copiado'; toast('Mensaje con el enlace copiado'+(n?' (dice que ya tiene '+n+' cosas metidas)':' (aún no tiene nada en la agenda)')+'. Pégalo en la conversación con '+f.nombre+'.'); }
   catch(err){ toast(/crear_enlace_agenda|404|PGRST202/.test(String(err&&err.message))?'Falta ejecutar sql/agenda-enlaces.sql en Supabase.':'No se pudo crear el enlace: '+(err&&err.message||'')); }
   finally{ btn.disabled=false; }
 }
