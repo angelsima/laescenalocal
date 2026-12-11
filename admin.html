@@ -560,7 +560,7 @@ function item(f){
     <button class="ghost" type="button" data-edit>Editar</button></article>`;
 }
 // ---------- Enlace para que el proyecto meta sus eventos en la agenda (30 días, todas las veces; uno nuevo anula el anterior) ----------
-const agendaMsg=t=>'¡Hola! Os paso un enlace para que metáis vosotros mismos vuestros eventos y clases en la agenda de La Escena Local: https://laescenalocal.es/agenda.html?agenda='+t+'\nEs una prueba: la agenda todavía no está anunciada, así que me viene genial saber si os resulta fácil o dónde os atascáis. Lo que publiquéis sale al momento, y podéis cambiarlo o borrarlo cuando queráis. El enlace os sirve 30 días, todas las veces que haga falta.';
+const agendaMsg=t=>'¡Hola! Os paso un enlace para que metáis vosotros mismos vuestros eventos y clases en la agenda de La Escena Local: https://laescenalocal.es/?agenda='+t+'\nSale al momento y podéis cambiarlo cuando queráis. El enlace vale 30 días. Si algo no se entiende, decídmelo.';
 async function agendaLink(btn,f){
   if(!confirm('¿Crear un enlace de agenda para '+f.nombre+'? Si ya tenía uno, deja de valer.')) return;
   btn.disabled=true;
