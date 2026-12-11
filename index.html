@@ -1863,7 +1863,7 @@ function fichaHTML(e){
     ${links.length?`<div class="fs-links">${links.join('')}</div>`:''}
     ${e.t?`<p class="fs-text">${esc(e.t)}</p>`:''}
     ${relHTML(e)}
-    ${fichaEvs(e)}<div class="fs-sec fs-ag" id="fsPast" hidden></div>
+    ${fichaEvs(e)}<div class="fs-sec fs-ag" id="fsFuera" hidden></div><div class="fs-sec fs-ag" id="fsPast" hidden></div>
     ${e.acts.length||e.doors.length?`<div class="fs-sec"><h3>Formato:</h3><ul class="doors">${(e.acts.length?e.acts.map(a=>esc(actName(a))):e.doors.map(d=>DOORTXT[d])).map(x=>`<li>${x}</li>`).join('')}</ul></div>`:''}
     ${e.offers.length?`<div class="fs-sec"><h3>Ofrece a otros</h3><ul class="offers">${e.offers.map(o=>`<li>${esc(o)}</li>`).join('')}</ul></div>`:''}
     ${space&&((e.fam||[]).length||ds.length)?`<div class="fs-sec"><h3>Acoge</h3>${(e.fam||[]).length?`<div class="tags">${e.fam.map(f=>`<button type="button" class="tag tfam" data-fchip="${esc(f)}">${esc(f)}</button>`).join('')}</div>`:''}${ds.length?`<div class="tags">${ds.map(t=>`<button type="button" class="tag" data-q="${esc(t)}" title="${esc(famOf(t)+' › '+pathOf(t))}">${parOf(t)?`<small>${esc(parOf(t))} ›</small> `:''}${esc(t)}</button>`).join('')}</div>`:''}</div>`:''}
@@ -1888,30 +1888,44 @@ function fichaEvs(e){ if(!EVS.length) return '';
   const vac=cierresDe([e.id],addD(HOY,60)).map(c=>`<p class="ev-vac">${c.desde<=HOY?'De vacaciones':'Vacaciones'} ${esc(rango(c))}${c.motivo?' ('+esc(c.motivo)+')':''}: sin clases ni citas fijas.</p>`).join('');
   return `<div class="fs-sec fs-ag">${vac}${sueltos.length?`<h3>${sp?'Próximamente aquí':'Próximamente'}</h3><div class="fev-l">${fold(sueltos,([v,d])=>line(v,d,diaCorto(d)),5)}</div>`:''}
     ${fijo.length?`<h3>${sp?'Clases y citas fijas aquí':'Clases y citas fijas'}</h3><div class="fev-l fx">${fold(fijo,([v,d])=>line(v,d,repTxt(v.rep)),6)}</div>`:''}</div>`; }
-// Ficha: eventos anteriores (últimos 6 meses, como mucho 5). Se piden al abrir la ficha; los pasados no se borran nunca.
-// Sueltos: su fecha. Series que siguen (jam semanal, show mensual): su última vez, salvo las clases. Series ya terminadas: una línea con «hasta el…»
-const PAST={}, PAST_N=5;
-function pastFor(id){ if(PAST[id]) return PAST[id]; if(S.mode!=='live'){ PAST[id]=Promise.resolve([]); return PAST[id]; }
-  const sel='*,evento_con(ficha_id)', lim=addD(HOY,-183);
-  const item=r=>{ const v=evFromRow(r); if(!v.rep) return v.fecha<HOY&&v.fecha>=lim&&!v.canc.includes(v.fecha)?{v,d:v.fecha,fin:false}:null;
-    if(v.rep.hasta&&v.rep.hasta<HOY) return v.rep.hasta>=lim?{v,d:v.rep.hasta,fin:true}:null;
+// Ficha: lo que no está en la agenda cargada (que es solo la de esta ciudad). Se pide al abrir la ficha, una vez, y no frena nada:
+//   · eventos anteriores (últimos 6 meses, como mucho 5). Los pasados no se borran nunca.
+//     Sueltos: su fecha. Series que siguen (jam semanal, show mensual): su última vez, salvo las clases. Series terminadas: «hasta el…»
+//   · próximos en otras ciudades (p. ej. un grupo de Murcia que toca en Almería), con la ciudad al lado
+const FROWS={}, PAST_N=5;
+function fichaRows(id){ if(FROWS[id]) return FROWS[id]; if(S.mode!=='live') return FROWS[id]=Promise.resolve([]);
+  const sel='*,org:fichas!eventos_ficha_id_fkey(nombre),sp:fichas!eventos_espacio_id_fkey(nombre),evento_con(ficha_id,fichas(nombre))', lim=addD(HOY,-183);
+  FROWS[id]=Promise.all([api(`eventos?select=${sel}&and=(or(ficha_id.eq.${id},espacio_id.eq.${id}),or(fecha.gte.${lim},hasta.gte.${lim}))&order=fecha.desc&limit=300`),
+    api(`evento_con?select=eventos(${sel})&ficha_id=eq.${id}&limit=150`).catch(()=>[])])
+    .then(([a,b])=>{ const m=new Map(); (a||[]).concat((b||[]).map(x=>x.eventos).filter(Boolean)).forEach(r=>{ if(!m.has(r.id)) m.set(r.id,r); }); return [...m.values()]; })
+    .catch(()=>{ delete FROWS[id]; return []; });
+  return FROWS[id]; }
+function pastFor(id){ const lim=addD(HOY,-183);
+  const item=r=>{ const v=evFromRow(r); if(!v.rep) return v.fecha<HOY&&v.fecha>=lim&&!v.canc.includes(v.fecha)?{r,v,d:v.fecha,fin:false}:null;
+    if(v.rep.hasta&&v.rep.hasta<HOY) return v.rep.hasta>=lim?{r,v,d:v.rep.hasta,fin:true}:null;
     if(isClase(v)) return null;
-    for(let k=1;k<=62;k++){ const d=addD(HOY,-k); if(d<v.rep.desde||d<lim) break; if(occurs(v,d)&&!v.canc.includes(d)) return {v,d,fin:false}; } return null; };
-  PAST[id]=Promise.all([api(`eventos?select=${sel}&fecha=lt.${HOY}&or=(ficha_id.eq.${id},espacio_id.eq.${id})&order=fecha.desc&limit=80`),
-    api(`evento_con?select=eventos(${sel})&ficha_id=eq.${id}&limit=80`).catch(()=>[])])
-    .then(([a,b])=>{ const m=new Map(); (a||[]).concat((b||[]).map(x=>x.eventos).filter(Boolean)).forEach(r=>{ if(r.fecha>=HOY||m.has(r.id)) return; const x=item(r); if(x) m.set(r.id,x); });
-      return [...m.values()].sort((x,y)=>(y.d+y.v.hora).localeCompare(x.d+x.v.hora)); })
-    .catch(()=>{ delete PAST[id]; return []; });
-  return PAST[id]; }
+    for(let k=1;k<=62;k++){ const d=addD(HOY,-k); if(d<v.rep.desde||d<lim) break; if(occurs(v,d)&&!v.canc.includes(d)) return {r,v,d,fin:false}; } return null; };
+  return fichaRows(id).then(rows=>rows.filter(r=>r.fecha<HOY).map(item).filter(Boolean).sort((x,y)=>(y.d+y.v.hora).localeCompare(x.d+x.v.hora))); }
+function fueraFor(id){ const cur=(S.cities.find(c=>c.nombre===S.city)||{}).id;
+  return fichaRows(id).then(rows=>rows.filter(r=>r.ciudad_id&&r.ciudad_id!==cur).map(r=>{ const v=evFromRow(r);
+    for(let k=0;k<=90;k++){ const d=addD(HOY,k); if(v.rep?(v.rep.hasta&&d>v.rep.hasta):d>v.fecha) break; if(occurs(v,d)&&!v.canc.includes(d)) return {r,v,d}; } return null; })
+    .filter(Boolean).sort((x,y)=>(x.d+x.v.hora).localeCompare(y.d+y.v.hora))); }
+// «de X · en Y · con Z»: los nombres salen de lo cargado y, si es de otra ciudad, de lo que trae la consulta
+function whoRow(e,{r,v}){ const nm=id=>(byId(id)||{}).n, con=(r.evento_con||[]).filter(c=>c.ficha_id!==e.id).map(c=>nm(c.ficha_id)||(c.fichas||{}).nombre).filter(Boolean).concat(v.conN||[]);
+  const F=v.fid!==e.id?(nm(v.fid)||(r.org||{}).nombre):'', P=v.pid&&v.pid!==e.id?(nm(v.pid)||(r.sp||{}).nombre):'';
+  return [F?'de '+F:'', P?'en '+P:!v.pid&&v.lugar?'en '+v.lugar:'', con.length?'con '+con.join(', '):''].filter(Boolean).join(' · '); }
+const fechaCorta3=d=>cap(DIA3[dow(d)].toLowerCase())+' '+dnum(d)+' '+MESES[+d.slice(5,7)-1].slice(0,3);
 function pastHTML(e,list,hayProx){ if(!list.length) return '';
-  const who=v=>{ const F=byId(v.fid), P=v.pid?byId(v.pid):null, cs=(v.con||[]).filter(i=>i!==e.id).map(i=>(byId(i)||{}).n).filter(Boolean).concat(v.conN||[]);
-    return [v.fid!==e.id&&F?'de '+F.n:'', P&&P.id!==e.id?'en '+P.n:!P&&v.lugar?'en '+v.lugar:'', cs.length?'con '+cs.join(', '):''].filter(Boolean).join(' · '); };
-  const cuando=({v,d,fin})=>fin?repTxt(v.rep)+', hasta el '+fechaCorta(d):d===addD(HOY,-1)?'Ayer':cap(DIA3[dow(d)].toLowerCase())+' '+dnum(d)+' '+MESES[+d.slice(5,7)-1].slice(0,3);
+  const cuando=({v,d,fin})=>fin?repTxt(v.rep)+', hasta el '+fechaCorta(d):d===addD(HOY,-1)?'Ayer':fechaCorta3(d);
   const top=list.slice(0,PAST_N), fx=top.some(x=>x.fin);
-  const rows=top.map(x=>`<div class="fev past"><span class="fev-w">${esc(cuando(x))}</span><span class="fev-h">${esc(x.v.hora)}</span><span class="fev-t">${esc(x.v.titulo)}${who(x.v)?`<small>${esc(who(x.v))}</small>`:''}</span></div>`).join('');
+  const rows=top.map(x=>{ const w=whoRow(e,x); return `<div class="fev past"><span class="fev-w">${esc(cuando(x))}</span><span class="fev-h">${esc(x.v.hora)}</span><span class="fev-t">${esc(x.v.titulo)}${w?`<small>${esc(w)}</small>`:''}</span></div>`; }).join('');
   return `<details class="fev-past"${hayProx?'':' open'}><summary>Eventos anteriores</summary><div class="fev-l${fx?' fx':''}">${rows}</div></details>`; }
-async function fillPast(e){ const list=await pastFor(e.id); if(FOPEN!==e.id) return; const box=$('#fsPast'); if(!box) return;
-  const h=pastHTML(e,list,!!document.querySelector('#fsBody .fs-ag:not(#fsPast)')); box.innerHTML=h; box.hidden=!h; }
+function fueraHTML(e,list){ if(!list.length) return ''; const cn=id=>(S.cities.find(c=>c.id===id)||{}).nombre||'';
+  const rows=list.slice(0,PAST_N).map(x=>{ const w=whoRow(e,x), c=cn(x.r.ciudad_id); return `<div class="fev past"><span class="fev-w">${esc(diaCorto(x.d))}</span><span class="fev-h">${esc(x.v.hora)}</span><span class="fev-t">${esc(x.v.titulo)}<small>${esc([w,c].filter(Boolean).join(' · '))}</small></span></div>`; }).join('');
+  return `<h3>En otras ciudades</h3><div class="fev-l">${rows}</div>${list.length>PAST_N?`<p class="hint">Y ${list.length-PAST_N} más.</p>`:''}`; }
+async function fillPast(e){ const [past,fuera]=await Promise.all([pastFor(e.id),fueraFor(e.id)]); if(FOPEN!==e.id) return;
+  const bf=$('#fsFuera'); if(bf){ const h=fueraHTML(e,fuera); bf.innerHTML=h; bf.hidden=!h; }
+  const box=$('#fsPast'); if(box){ const h=pastHTML(e,past,!!document.querySelector('#fsBody .fs-ag:not(#fsPast):not([hidden])')); box.innerHTML=h; box.hidden=!h; } }
 function diaCorto(d){ return d===HOY?'Hoy':d===addD(HOY,1)?'Mañana':cap(DIA3[dow(d)].toLowerCase())+' '+dnum(d)+' '+MESES[+d.slice(5,7)-1].slice(0,3); }
 function openFicha(id,push=true){
   const e=S.cur&&byId(id); if(!e) return;
