@@ -699,6 +699,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .ag-fr h3,.ag-dsec h3{position:sticky;top:0;z-index:2;background:var(--bg);margin:0;padding:10px 0 6px;font-family:var(--display);font-size:18px;font-weight:800;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:2px solid var(--ink)}
 .ag-fr h3 span,.ag-dsec h3 span{font-family:var(--mono);font-size:12px;font-weight:400;color:var(--muted)}
 .ag-dsec h3 .linkbtn{font:inherit;font-size:18px;color:inherit}
+.ag-fold{all:unset;cursor:pointer;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;width:100%}.ag-fold:focus-visible{outline:2px solid var(--acento);outline-offset:3px;border-radius:4px}.ag-fold i{font-style:normal;font-size:14px;color:var(--muted);margin-left:auto;transition:transform .15s}.ag-fold[aria-expanded="false"] i{transform:rotate(-90deg)}.ag-fold:hover i{color:var(--ink)}
 .evlist{display:grid;gap:6px}
 .evrow{display:grid;grid-template-columns:58px auto 1fr;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 14px 9px 8px;cursor:pointer}
 .evrow:hover{border-color:var(--muted)}
@@ -2126,13 +2127,19 @@ function shortcuts(){ if(!POOL||!POOL.length) return ''; const bak=[S.q,S.open];
   return `<div class="ag-short" role="group" aria-label="Lo que más hay"><span>Lo que más hay:</span>${top.map(([k,n])=>`<button type="button" data-cat="${esc(k)}" aria-pressed="${tc===k}">${esc(k)}<small>${n}</small></button>`).join('')}</div>`; }
 // Un día: lo destacado arriba; con «Todo», primero los eventos y planes y debajo las clases, cada bloque por horas
 const FOLD=3;
-function block(key,title,sub,x){ if(!x.length) return '';
+function block(key,title,sub,x,fk){ if(!x.length) return '';
+  if(fk){ const off=!!AGFOLD[fk]; return `<section class="ag-fr"><h3><button type="button" class="ag-fold" data-agfold="${fk}" aria-expanded="${!off}">${title}<span>${off?x.length+' · plegado':sub}</span><i aria-hidden="true">▾</i></button></h3>${off?'':evList(x,key)}</section>`; }
   return `<section class="ag-fr"><h3>${title}<span>${sub}</span></h3>${evList(x,key)}</section>`; }
+// «Eventos y planes» y «Clases y talleres» se pliegan tocando el título (solo si hay de los dos); se queda así al cambiar de día, hasta recargar
+const AGFOLD={};
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-agfold]'); if(!b) return; const k=b.dataset.agfold; AGFOLD[k]=!AGFOLD[k]; render();
+  const nb=document.querySelector(`[data-agfold="${k}"]`); if(nb) nb.focus({preventScroll:true}); });
 function dayBlocks(d,l){ const dest=l.filter(e=>isDest(e.ev)), rest=l.filter(e=>!isDest(e.ev));
   let h=dest.length?`<section class="ag-fr ag-dest"><h3>Destacado<span>${dest.length}</span></h3>${evList(dest)}</section>`:'';
   if(S.door) return h+block(d+'all',S.door==='clases'?'Clases y talleres':S.door==='comunidad'?'Para participar':'Para ver y escuchar',`${rest.length} · por hora`,rest);
   const ev=rest.filter(e=>!isClase(e.ev)), cl=rest.filter(e=>isClase(e.ev));
-  return h+block(d+'ev','Eventos y planes',`${ev.length} · por hora`,ev)+block(d+'cl','Clases y talleres',`${cl.length} · por hora`,cl); }
+  const both=ev.length&&cl.length;
+  return h+block(d+'ev','Eventos y planes',`${ev.length} · por hora`,ev,both&&'ev')+block(d+'cl','Clases y talleres',`${cl.length} · por hora`,cl,both&&'cl'); }
 // Varios días: de cada día, lo destacado y los eventos primero (hasta 5); las clases, contadas
 function weekDay(d,x){ if(!x.length) return ''; const cl=x.filter(e=>isClase(e.ev)&&!isDest(e.ev)), top=S.door==='clases'?cl:x.filter(e=>isDest(e.ev)||!isClase(e.ev));
   const show=(top.length?top:cl).slice(0,5), more=x.length-show.length;
