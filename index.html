@@ -2475,7 +2475,9 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
 // Duplicados: mismo espacio (o mismo sitio escrito), mismo día y menos de hora y media de diferencia, publicado por otro
 const mins=h=>{ const [a,b]=String(h||'0:0').split(':'); return +a*60+(+b||0); };
 function dupOf(v){ const sitio=x=>x.pid||norm(x.lugar||''); if(!sitio(v)) return null;
-  return EVS.find(x=>x.fid!==v.fid&&!(x.con||[]).includes(v.fid)&&sitio(x)===sitio(v)&&occurs(x,v.fecha)&&!(x.canc||[]).includes(v.fecha)&&Math.abs(mins(x.hora)-mins(v.hora))<=90)||null; }
+  // si hay varios en esa hora y media, el más cercano en hora (antes salía el primero de la lista, aunque hubiera uno a la misma hora)
+  const d=x=>Math.abs(mins(x.hora)-mins(v.hora));
+  return EVS.filter(x=>x.fid!==v.fid&&!(x.con||[]).includes(v.fid)&&sitio(x)===sitio(v)&&occurs(x,v.fecha)&&!(x.canc||[]).includes(v.fecha)&&d(x)<=90).sort((a,b)=>d(a)-d(b))[0]||null; }
 function showDup(m,v){ const F=byId(m.fid), P=m.pid?byId(m.pid):null, yo=byId(v.fid), suSitio=m.pid&&m.pid===v.fid, part=isPart(m)&&!suSitio;
   EDUP={m,v,part}; $('#eDup').innerHTML=`<p><b>Ya hay algo ${P?'en '+esc(P.n):'ahí'} ese día:</b> «${esc(m.titulo)}» a las ${esc(m.hora)}, publicado por ${esc(F?F.n:'otro proyecto')}${(m.con||[]).length?' con '+esc(m.con.map(id=>(byId(id)||{}).n).filter(Boolean).join(', ')):''}. ¿Es lo mismo?</p>
     <p class="hint">${part?'En las jams y demás eventos de participar, solo quien lo publica añade a quien participa. Si quieres salir en él, pídeselo a '+esc(F?F.n:'quien lo publicó')+'.':suSitio?'Como es en tu espacio, ya sale en tu ficha: no hace falta crearlo otra vez.':'Si es lo mismo, te sumas a ese evento: saldrá también en la ficha de '+esc(yo?yo.n:'tu proyecto')+', sin duplicarlo en la agenda.'}</p>
