@@ -572,8 +572,13 @@ const agendaMsg=(t,ya)=>(ESTRENO?'¡Hola! Estamos estrenando la agenda de La Esc
   +(ya?'Ya os he metido algunos de los vuestros; con este enlace podéis añadir lo que falte o cambiar lo que queráis: ':'Os paso vuestro enlace para publicarlos vosotros mismos: ')+'https://laescenalocal.es/?agenda='+t
   +'\nSale al momento'+(ya?'':', podéis cambiarlo cuando queráis')+' y el enlace vale 30 días. Si algo no se entiende, decídmelo.';
 // ¿Tiene ya eventos próximos en la agenda (como organizador, como espacio o «con»)? Entonces el mensaje dice que ya hay algunos metidos
-async function tieneEvs(f){ try{ await loadEvs(); }catch(e){} const hoy=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+async function tieneEvs(f){ try{ await window.AGX.loadEvs(); }catch(e){} const hoy=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   return (DB.evs||[]).filter(v=>(v.fid===f.id||v.pid===f.id||(v.con||[]).includes(f.id))&&(v.rep?(v.rep.hasta||'9999')>=hoy:v.fecha>=hoy)).length; }
+// Primer mensaje: si la ficha ya sale en la agenda, una frase que lo dice (sin enlace de agenda: ese va cuando contesten)
+async function agendaFrase(f){ const X=window.AGX; if(!X) return ''; try{ await X.loadEvs(); }catch(e){ return ''; } const hoy=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const l=(DB.evs||[]).filter(v=>v.pub!==false&&(v.fid===f.id||v.pid===f.id||(v.con||[]).includes(f.id))).map(v=>({v,d:X.nextOcc(v,hoy)})).filter(x=>x.d).sort((a,b)=>a.d.localeCompare(b.d));
+  if(!l.length) return ''; const {v,d}=l[0], cuando=v.rep?(v.rep.tipo==='mensual'?'cada mes':'cada semana'):(+d.slice(8))+' de '+X.MESES[+d.slice(5,7)-1];
+  return 'Además, ya '+(l.length>1?'salen':'sale')+' en la agenda «'+v.titulo+'» ('+cuando+')'+(l.length>1?' y '+(l.length-1)+' '+(l.length===2?'cosa':'cosas')+' más':'')+'. Si queréis publicar vosotros vuestros eventos, decídmelo y os paso un enlace para hacerlo. '; }
 async function agendaLink(btn,f){
   if(!confirm('¿Crear un enlace de agenda para '+f.nombre+'? Si ya tenía uno, deja de valer.')) return;
   btn.disabled=true;
@@ -611,7 +616,7 @@ async function cambioStep(b,cid){ const c=(DB.cambios||[]).find(x=>x.id===cid); 
 // ---------- Primer contacto por Instagram: un único mensaje (las solicitudes de mensaje a veces solo admiten uno) ----------
 const fichaUrl=f=>'https://laescenalocal.es/index.html?c='+encodeURIComponent(cityName(f.ciudad_id))+'&f='+f.id;
 // El mensaje lleva directamente el enlace para editar la ficha (el proyecto la revisa y cambia o añade lo que quiera)
-const dmMsg=(f,t)=>'¡Hola! Soy Ángel y estoy creando La Escena Local, una web para que todos los proyectos y espacios culturales de cada ciudad sean fáciles de encontrar y contactar. Os he hecho una ficha y os invito a revisarla: cambiad o añadid lo que consideréis (descripción, categorías, redes, foto) desde aquí: https://laescenalocal.es/?editar='+t+'\nLo que guardéis se publica al momento. El enlace vale para un solo guardado y caduca en 7 días. Si no queréis estar ahí, ¡decidme sin problema! Y si podéis recomendársela a gente con proyectos o espacios en '+cityName(f.ciudad_id)+', me ayudáis a que esto vaya creciendo 🙏 ¡Gracias!';
+const dmMsg=(f,t,ag)=>'¡Hola! Soy Ángel y estoy creando La Escena Local, una web para que todos los proyectos y espacios culturales de cada ciudad sean fáciles de encontrar y contactar. Os he hecho una ficha y os invito a revisarla: cambiad o añadid lo que consideréis (descripción, categorías, redes, foto) desde aquí: https://laescenalocal.es/?editar='+t+'\nLo que guardéis se publica al momento. El enlace vale para un solo guardado y caduca en 7 días. '+(ag||'')+'Si no queréis estar ahí, ¡decidme sin problema! Y si podéis recomendársela a gente con proyectos o espacios en '+cityName(f.ciudad_id)+', me ayudáis a que esto vaya creciendo 🙏 ¡Gracias!';
 const notasOf=id=>((DB.priv[id]||{}).notas_internas)||'';
 function dmDate(id){ const m=notasOf(id).match(/Escrito (?:por IG )?el \d{1,2}\/\d{1,2}/g); return m?m[m.length-1].replace(/^Escrito (?:por IG )?el /,''):''; }
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(err){ prompt('Copia el mensaje:',t); return false; } }
@@ -623,7 +628,7 @@ async function dmStep(btn,f){
   try{ tok=await rest('rpc/crear_enlace_edicion',{method:'POST',body:JSON.stringify({p_ficha:f.id})}); }
   catch(err){ btn.disabled=false; toast(/crear_enlace_edicion|404|PGRST202/.test(String(err&&err.message))?'Falta ejecutar sql/enlaces-edicion.sql en Supabase.':'No se pudo crear el enlace: '+(err&&err.message||'')); return; }
   btn.disabled=false;
-  await copyText(dmMsg(f,tok));
+  const ag=await agendaFrase(f); await copyText(dmMsg(f,tok,ag));
   window.open('https://ig.me/m/'+encodeURIComponent(f.instagram),'_blank','noopener');
   btn.textContent='✓ Copiado';
   const d=new Date(), hoy=d.getDate()+'/'+(d.getMonth()+1);
@@ -1412,6 +1417,8 @@ $('#agForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=
   }catch(ex){ err('No se pudo guardar: '+ex.message); }
   finally{ $('#agGo').disabled=false; }
 });
+// lo que usan los mensajes de la pestaña Proyectos (fuera de este bloque)
+window.AGX={loadEvs,nextOcc,MESES};
 })();
 </script>
 </body>
