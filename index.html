@@ -389,7 +389,7 @@ html:not(.adm) #teaserBand,html:not(.adm) #fabMap{display:none!important}
 #kidsBox .kswitch[aria-checked="true"],#gratisBox .kswitch[aria-checked="true"]{border-color:var(--acento)}
 #kidsBox .kswitch:disabled,#gratisBox .kswitch:disabled{opacity:.45;cursor:default}
 .munsel{flex:none;max-width:100%}
-/* Agenda: los filtros secundarios (Con peques, Tu escena, Dónde) se pliegan bajo «+ Filtros» */
+/* Agenda: los filtros secundarios (Gratis, En familia, Para peques, Tu escena, Dónde) se pliegan bajo «+ Filtros» */
 .fmore{grid-column:1/-1;justify-self:center;border:0;background:none;padding:2px 8px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}
 .fmore:hover{color:var(--ink)}
 .fmore b{font-family:var(--mono);font-weight:400;font-size:11px;background:var(--acento);color:var(--acento-ink);border-radius:999px;padding:1px 6px;margin-left:6px;text-decoration:none;display:inline-block}
@@ -688,8 +688,9 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .agd small{font-size:10.5px;font-family:var(--mono);text-transform:uppercase;color:var(--muted)}
 .agd b{font-family:var(--display);font-size:22px;font-weight:800;line-height:1}
 .agd i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--muted)}
-.agd.we{background:var(--soft)}
-.agd[data-empty]{opacity:.45}
+/* sábado y domingo, más marcados (es cuando más se busca plan); los días sin nada se pueden pulsar igual: solo el número va más suave */
+.agd.we{border:1.5px solid var(--ink)}.agd.we small{color:var(--ink);font-weight:700}
+.agd[data-empty] b{color:var(--faint)}
 .agd[aria-pressed="true"]{background:var(--amarillo);border-color:var(--amarillo-ink);color:var(--amarillo-ink)}
 .agd[aria-pressed="true"] small,.agd[aria-pressed="true"] i{color:var(--amarillo-ink)}
 .ag-title{font-family:var(--display);font-weight:800;font-size:clamp(22px,3.4vw,30px);line-height:1.1;margin:6px 0 0;letter-spacing:-.02em}
@@ -939,9 +940,10 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
       <div class="hows" id="hows"></div>
       <div class="fp-foot"><button type="button" class="cta fp-go" data-fqgo="1"></button></div>
     </div>
-    <div class="fline" id="fLine" hidden><span id="gratisBox"></span><button type="button" class="fmore" id="fMore" aria-expanded="false" aria-controls="fExtra" hidden></button></div>
+    <div class="fline" id="fLine" hidden><button type="button" class="fmore" id="fMore" aria-expanded="false" aria-controls="fExtra" hidden></button></div>
     <div class="fq-row2" id="fExtra">
       <div class="tabs kindsw" id="kinds" role="group" aria-label="Mostrar"></div>
+      <span id="gratisBox"></span>
       <span id="kidsBox"></span>
       <span id="favBox"></span>
       <select id="munSel" class="munsel" aria-label="Dónde" hidden></select>
@@ -1447,7 +1449,7 @@ function render(){
   $('#vistas').hidden=!EVS.length&&!ADM&&!LK()&&S.vista!=='agenda'; // ciudad sin agenda todavía: solo La Escena
   $('#kinds').hidden=S.vista==='agenda';
   // En La Agenda: sin «Únete a la escena» arriba y con los filtros secundarios plegados, para llegar antes a los eventos
-  const agv=S.vista==='agenda', nx=(S.kids?1:0)+(S.favs?1:0)+(S.mun?1:0);
+  const agv=S.vista==='agenda', nx=(S.gratis?1:0)+(S.kids?1:0)+(S.favs?1:0)+(S.mun?1:0);
   $('#openAdd').hidden=agv; $('#fMore').hidden=!agv; $('#fLine').hidden=!agv;
   { const ng=agv?countIf({gratis:true}):0; $('#gratisBox').innerHTML=agv?`<button type="button" class="kswitch" role="switch" data-gratis="1" aria-checked="${!!S.gratis}"${!ng&&!S.gratis?' disabled':''}><span class="trk" aria-hidden="true"></span>Gratis<small>${ng}</small></button>`:''; } $('#fExtra').hidden=agv&&!S.fx;
   $('#fMore').setAttribute('aria-expanded',String(!!S.fx)); $('#fMore').innerHTML=(S.fx?'− Menos filtros':'+ Filtros')+(nx&&!S.fx?`<b>${nx}</b>`:'');
