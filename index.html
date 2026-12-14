@@ -674,6 +674,13 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .agd:disabled{opacity:.3;cursor:default}
 .agd.hoy small{font-weight:700;color:var(--ink)}
 .ag-week{display:grid;gap:10px;width:100%;max-width:760px;margin-inline:auto;scroll-margin-top:12px}
+.lkfab{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:40;border:1px solid var(--amarillo-ink);border-radius:999px;background:var(--amarillo);color:var(--amarillo-ink);font:inherit;font-size:15px;font-weight:700;padding:11px 18px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.22)}.lkfab small{font-family:var(--mono);font-weight:500;margin-left:6px}
+.mine{gap:14px}.mine-top{display:flex;align-items:center;gap:10px}.mine-top h2{margin:0;flex:1}.mine-top .x{border:0;background:none;font-size:28px;line-height:1;cursor:pointer;color:var(--ink);padding:0 4px}
+.mine-new{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:480px){.mine-new{grid-template-columns:1fr}}
+.mine-new button{font:inherit;text-align:left;border:1.5px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);padding:12px 14px;cursor:pointer;display:grid;gap:3px}.mine-new button b{font-size:16px}.mine-new button span{font-size:13px;color:var(--muted);line-height:1.35}.mine-new button:hover{background:var(--amarillo);color:var(--amarillo-ink)}.mine-new button:hover span{color:inherit}
+.mine h3{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:6px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.mine-r{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.mine-r>button.op{all:unset;cursor:pointer;flex:1;display:grid;gap:2px;min-width:0}.mine-r .w{font-size:13px;color:var(--muted)}.mine-r .w b{font-family:var(--mono);font-weight:500;color:var(--ink);margin-left:6px}.mine-r .t{font-weight:700;font-size:15.5px}.mine-r small{font-size:13px;color:var(--muted)}.mine-r .ed{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:6px 12px;cursor:pointer;flex:none}.mine-r .ed:hover{border-color:var(--ink)}
+.mine-foot{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted)}.mine-empty{margin:0;color:var(--muted)}
 .totop{position:fixed;right:16px;bottom:18px;z-index:40;width:46px;height:46px;border-radius:50%;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .totop:hover{background:var(--acento);border-color:var(--acento)}
 .ag-wk{display:flex;align-items:center;justify-content:center;gap:12px;font-family:var(--display);font-weight:700;font-size:15px}
@@ -996,6 +1003,13 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 <dialog id="dlgEv" class="fsheet" aria-labelledby="evName">
   <div class="fs-in"><button type="button" class="fs-x" id="evClose" aria-label="Cerrar">×</button><div id="evBody"></div></div>
 </dialog>
+<dialog id="dlgMine" aria-labelledby="mineTit">
+  <div class="dlg mine">
+    <div class="mine-top"><h2 id="mineTit">Vuestra agenda</h2><button type="button" class="x" id="mineX" aria-label="Cerrar">×</button></div>
+    <div id="mineBody"></div>
+  </div>
+</dialog>
+<button type="button" class="lkfab" id="lkFab" hidden></button>
 <dialog id="dlgInfo">
   <form class="dlg" id="infoForm" novalidate>
     <h2>Enlace de entradas y descripción</h2>
@@ -1438,7 +1452,7 @@ const PAGE=30, PAGE_FROM=40;
 let WKN={};
 function wkCount(){ WKN={}; if(!EVS.length||!S.cur) return; evPool([0,1,2,3,4,5,6].map(i=>addD(HOY,i))).forEach(o=>{ if(o.ev.cancelado) return; WKN[o.fid]=(WKN[o.fid]||0)+1; if(o.pid&&o.pid!==o.fid) WKN[o.pid]=(WKN[o.pid]||0)+1; (o.con||[]).forEach(id=>{ if(id!==o.fid&&id!==o.pid) WKN[id]=(WKN[id]||0)+1; }); }); }
 function render(){
-  renderTop();
+  renderTop(); lkFab();
   document.querySelectorAll('.controls,.resbar').forEach(x=>x.hidden=!!S.off);
   if(S.off){ $('#count').textContent=''; $('#out').innerHTML='<div class="offline"><h3>No se ha podido cargar la escena</h3><p>Puede que no haya conexión a internet o que el servidor no responda ahora mismo.</p><button type="button" class="cta" onclick="location.reload()">Volver a intentarlo</button></div>'; return; }
   if(S.loading||!S.cur){ $('#count').textContent=''; $('#out').innerHTML='<div class="loading">Cargando la escena…</div>'; return; }
@@ -1983,9 +1997,32 @@ async function lnkInit(){ let t=null, fromUrl=false; try{ const u=new URL(locati
     if(cityObj(i.ciudad)) S.city=i.ciudad; S.vista='agenda'; S.vUser=true; lnkBar(); }
   catch(e){ try{ localStorage.removeItem(LKK); }catch(x){} if(fromUrl) setTimeout(()=>alert('Este enlace para la agenda ha caducado o ya no vale. Pide uno nuevo a La Escena Local por Instagram.'),300); } }
 function lnkBar(){ const b=$('#lnkBar'); if(!LK()){ b.hidden=true; return; } const hasta=LNK.caduca?fechaLarga(String(LNK.caduca).slice(0,10)):'';
-  b.innerHTML=`<p>Agenda de <b>${esc(LNK.nombre)}</b>. Lo que publiques sale al momento y solo puedes cambiar lo vuestro.${hasta?` El enlace vale hasta el ${esc(hasta)}.`:''}</p><div class="acts"><button type="button" class="cta" data-evadd="1">+ Añadir a la agenda</button><button type="button" data-lnkvac="1">Vacaciones</button><button type="button" data-lnkout="1">Salir</button></div>`; b.hidden=false; }
-function lnkOut(gone){ LNK=null; try{ localStorage.removeItem(LKK); }catch(e){} $('#lnkBar').hidden=true; render(); if(gone) toast('El enlace ha caducado o ya no vale: pide uno nuevo.'); }
+  b.innerHTML=`<p>Agenda de <b>${esc(LNK.nombre)}</b>. Lo que publiques sale al momento y solo puedes cambiar lo vuestro.${hasta?` El enlace vale hasta el ${esc(hasta)}.`:''}</p><div class="acts"><button type="button" class="cta" data-lkmine="1">Vuestra agenda</button><button type="button" data-evadd="1">+ Añadir</button><button type="button" data-lnkvac="1">Vacaciones</button><button type="button" data-lnkout="1">Salir</button></div>`; b.hidden=false; }
+// «Vuestra agenda»: con el enlace de agenda, un botón siempre a mano (abajo a la izquierda) que abre todo lo vuestro, para editar, y para crear algo nuevo
+function mineList(){ if(!LK()) return []; return EVS.filter(v=>papel(v)); }
+function lkFab(){ const b=$('#lkFab'); if(!b) return; if(!LK()||!S.cur){ b.hidden=true; return; } const n=mineList().length; b.innerHTML=`Vuestra agenda<small>${n}</small>`; b.hidden=false; }
+function openMine(){ if(!LK()) return; const L=mineList(), days=[...Array(120)].map((_,i)=>addD(HOY,i)), next=v=>days.find(d=>occurs(v,d)&&!(v.canc||[]).includes(d));
+  const rol=v=>{ const p=papel(v); if(p==='espacio') return 'en vuestro espacio'+(byId(v.fid)?' · de '+byId(v.fid).n:''); if(p==='con') return 'participáis'+(byId(v.fid)?' · de '+byId(v.fid).n:''); const P=v.pid?byId(v.pid):null; return P?'en '+P.n:v.lugar?'en '+v.lugar:''; };
+  const row=(v,d,cuando)=>`<div class="mine-r"><button type="button" class="op" data-mineev="${esc(v.id+'@'+d)}"><span class="w">${esc(cuando)}<b>${esc(v.hora)}</b></span><span class="t">${esc(v.titulo)}</span><small>${esc(rol(v))}</small></button>${canEd(v)?`<button type="button" class="ed" data-mineed="${esc(v.id)}">Editar</button>`:`<button type="button" class="ed" data-mineev="${esc(v.id+'@'+d)}">Cambiar</button>`}</div>`;
+  const su=L.filter(v=>!v.rep).map(v=>[v,next(v)]).filter(x=>x[1]).sort((a,b)=>(a[1]+a[0].hora).localeCompare(b[1]+b[0].hora));
+  const fi=L.filter(v=>v.rep).map(v=>[v,next(v)]).filter(x=>x[1]).sort((a,b)=>a[1].localeCompare(b[1])||a[0].hora.localeCompare(b[0].hora));
+  const hasta=LNK.caduca?fechaLarga(String(LNK.caduca).slice(0,10)):'';
+  $('#mineTit').textContent='Agenda de '+LNK.nombre;
+  $('#mineBody').innerHTML=`<div class="mine-new"><button type="button" data-minenew="suelto"><b>+ Un evento</b><span>Concierto, función, taller, quedada… En uno o varios días.</span></button><button type="button" data-minenew="prog"><b>+ Clases o programación</b><span>Lo que se repite cada semana, o varias cosas de golpe.</span></button></div>
+    ${!su.length&&!fi.length?'<p class="mine-empty">Todavía no tenéis nada en la agenda. Empezad con uno de los dos botones de arriba.</p>':''}
+    ${su.length?`<h3>Próximos eventos · ${su.length}</h3>${su.map(([v,d])=>row(v,d,diaCorto(d))).join('')}`:''}
+    ${fi.length?`<h3>Clases y citas fijas · ${fi.length}</h3>${fi.map(([v,d])=>row(v,d,repTxt(v.rep)+(v.rep.hasta?', hasta el '+fechaCorta(v.rep.hasta):''))).join('')}`:''}
+    <div class="mine-foot"><button type="button" class="linkbtn" data-lnkvac="1">Vacaciones</button>${hasta?`<span>El enlace vale hasta el ${esc(hasta)}.</span>`:''}</div>`;
+  const d=$('#dlgMine'); if(!d.open) d.showModal(); }
+$('#lkFab').addEventListener('click',openMine); $('#mineX').addEventListener('click',()=>$('#dlgMine').close());
+$('#dlgMine').addEventListener('click',e=>{ const d=$('#dlgMine'); if(e.target===d){ d.close(); return; }
+  const nw=e.target.closest('[data-minenew]'); if(nw){ d.close(); openEvAdd(null); if(nw.dataset.minenew==='prog') setModo('prog'); return; }
+  const ed=e.target.closest('[data-mineed]'); if(ed){ const b=EVS.find(x=>x.id===ed.dataset.mineed); if(b&&canEd(b)){ d.close(); openEvAdd(b); } return; }
+  const op=e.target.closest('[data-mineev]'); if(op){ d.close(); openEv(op.dataset.mineev); return; }
+  if(e.target.closest('[data-lnkvac]')) d.close(); });
+function lnkOut(gone){ LNK=null; try{ localStorage.removeItem(LKK); }catch(e){} $('#lnkBar').hidden=true; lkFab(); render(); if(gone) toast('El enlace ha caducado o ya no vale: pide uno nuevo.'); }
 document.addEventListener('click',e=>{ if(e.target.closest('[data-lnkout]')){ if(confirm('¿Salir? Para volver a meter eventos tendrás que abrir otra vez el enlace que te mandamos.')) lnkOut(); return; }
+  if(e.target.closest('[data-lkmine]')&&LK()){ openMine(); return; }
   if(e.target.closest('[data-lnkvac]')&&LK()) openVac([LNK.fid]); });
 const dlgInfo=$('#dlgInfo'); let INFO=null;
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-evinfo]'); if(!b||!LK()) return; const v=EVS.find(x=>x.id===b.dataset.evinfo); if(!v) return;
@@ -2121,7 +2158,7 @@ function agendaHTML(res){
   if(!EVS.length) body=`<div class="invite"><h3>Aún no hay nada en la agenda de ${esc(S.city)}</h3><p>Aquí saldrán los eventos y las clases de los proyectos y espacios de la escena. Mientras tanto, explora quién hace qué en La Escena.</p><p>¿Tenéis ficha y queréis publicar vuestros eventos? <a href="https://www.instagram.com/laescenalocal.es/" target="_blank" rel="noopener">Escribidnos por Instagram</a> y os mandamos vuestro enlace.</p><div class="acts"><button type="button" class="cta" data-vista="dir">Ver La Escena</button>${ADM||LK()?'<button type="button" class="ghost" data-evadd="1">+ Añadir a la agenda</button>':''}</div></div>`;
   else if(upMode()) body=n?proxHTML(res):`<div class="invite"><h3>Nada así en los próximos ${PROX} días</h3><p>Prueba a quitar algún filtro.</p><div class="acts"><button type="button" class="ghost" data-unset="all">Quitar los filtros</button></div></div>`;
   else { const d=d0, ld=computeRes(evPool([d])).sort(byT), m=ld.length; body=(whatOn()?`<button type="button" class="ghost ag-alld" data-alldays="1">← Ver todos los días</button>`:'')+`<h2 class="ag-title">${esc(diaTxt(d))}<span>${m} ${m===1?'cosa':'cosas'}</span></h2>`+(m?dayBlocks(d,ld):noEv()); }
-  const aviso=EVS.length?'<p class="ag-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p><p class="ag-aviso">¿Tenéis ficha en La Escena y queréis publicar vuestros eventos? <a href="https://www.instagram.com/laescenalocal.es/" target="_blank" rel="noopener">Escribidnos por Instagram</a> y os mandamos vuestro enlace.</p>':'';
+  const aviso=EVS.length?'<p class="ag-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>'+(LK()||ADM?'':'<p class="ag-aviso">¿Tenéis ficha en La Escena y queréis publicar vuestros eventos? <a href="https://www.instagram.com/laescenalocal.es/" target="_blank" rel="noopener">Escribidnos por Instagram</a> y os mandamos vuestro enlace.</p>')+'':'';
   return `<div class="ag">${nav}${body}${aviso}${tools}</div>`; // el aviso, al final: arriba empujaba los eventos fuera de la pantalla
 }
 function toTopSync(){ const b=$('#toTop'); if(!b) return; const w=$('#agWeek'); b.hidden=!(S.vista==='agenda'&&w&&!w.hidden&&w.getBoundingClientRect().bottom<0); }
