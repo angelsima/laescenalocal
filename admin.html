@@ -1319,21 +1319,26 @@ const guiaOkF=id=>!!(GCONF&&GCONF[id]&&GCONF[id].slice(0,10)>=GUIA.desde);
 const fechaG=s=>{ const d=new Date(s); return d.getDate()+'/'+(d.getMonth()+1); };
 async function guiaLoad(){ try{ const r=await rest('fichas?select=id,clases_confirmadas_en&clases_confirmadas_en=not.is.null'); GCONF={}; r.forEach(x=>GCONF[x.id]=x.clases_confirmadas_en); GERR=''; }
   catch(e){ GCONF=null; GERR=/clases_confirmadas_en/.test(e.message)?'Falta lanzar sql/guia-clases.sql en Supabase: hasta entonces no se puede confirmar.':'No se pudo leer quién ha confirmado: '+e.message; } }
-const guiaMsg=(f,t,n)=>`¡Hola! Estamos preparando la guía de clases de ${cityName(+$('#agGCity').value)} de ${GUIA.periodo} en La Escena Local: todas las clases de la ciudad juntas, en la web y en un PDF para descargar y compartir.\n`
-  +(n?`Ya tenemos metidas ${n===1?'vuestra clase':'vuestras '+n+' clases'}. Con este enlace podéis revisarlas (días, horas, precio y nivel), cambiar lo que haga falta y confirmar que están bien para salir: `:'Con este enlace podéis meter vuestras clases y confirmarlas para salir: ')
+const guiaMsg=(f,t,n,m)=>`¡Hola! Estamos preparando la guía de clases de ${cityName(+$('#agGCity').value)} de ${GUIA.periodo} en La Escena Local: todas las clases de la ciudad juntas, por disciplina y por espacio, en la web y en un PDF para descargar y compartir.`
+  +(f.formato==='espacio'?` Cada espacio tiene además su propio horario, con todas las clases que se dan allí, para compartirlo o imprimirlo.`:'')+'\n'
+  +(n+m?`Ya tenemos metidas ${n+m===1?'una clase':(n+m)+' clases'}${m?(n?' (las vuestras y las de otros profes en vuestro espacio)':' de otros profes en vuestro espacio'):''}. Con este enlace podéis revisarlas (días, horas, precio y nivel), cambiar lo que haga falta y confirmar que están bien para salir${m?'; al confirmar vosotros, salen todas las de vuestro espacio':''}: `:'Con este enlace podéis meter vuestras clases y confirmarlas para salir: ')
   +'https://laescenalocal.es/?agenda='+t+`\nEl botón para confirmar está en «Vuestra agenda». Tenéis hasta el ${(+GUIA.plazo.slice(8))} de ${MESES[+GUIA.plazo.slice(5,7)-1]}. Si algo no se entiende, decídmelo.`;
 const guiaAnuncio=c=>`¿Das clases en ${c}? Estamos preparando la guía de clases de ${GUIA.periodo}: todas las clases de la ciudad en un solo sitio, para que quien quiera empezar algo en enero sepa dónde ir.\nPara salir, mete tus clases en laescenalocal.es (o escríbenos y te pasamos un enlace) y confirma que están bien antes del ${(+GUIA.plazo.slice(8))} de ${MESES[+GUIA.plazo.slice(5,7)-1]}. Es gratis.`;
-function renderGuia(){ const cid=$('#agGCity').value, city=cityName(+cid), by={};
-  (DB.evs||[]).filter(v=>guiaClase(v)&&String(v.ciudad)===String(cid)).forEach(v=>{ (by[v.fid]=by[v.fid]||[]).push(v); });
-  const L=Object.entries(by).map(([id,vs])=>({id,f:fichaById(id),vs,ok:guiaOkF(id)})).sort((a,b)=>(a.ok-b.ok)||(fname(a.id)).localeCompare(fname(b.id),'es'));
-  const nOk=L.filter(x=>x.ok).length, base='https://laescenalocal.es/clases.html?c='+encodeURIComponent(city);
-  $('#agGHint').innerHTML=`Edición de <b>${esc(GUIA.periodo)}</b>. Salen solo los proyectos que confirman sus clases desde el ${fechaG(GUIA.desde+'T12:00')} (con su enlace de agenda o tú por ellos). Plazo que se anuncia: ${fechaG(GUIA.plazo+'T12:00')}.`;
+// Una clase sale si la confirma quien la organiza o el espacio donde se da: por eso se listan las dos cosas
+function renderGuia(){ const cid=$('#agGCity').value, city=cityName(+cid), R={}, cls=(DB.evs||[]).filter(v=>guiaClase(v)&&String(v.ciudad)===String(cid));
+  const r=id=>R[id]=R[id]||{id,own:0,host:0};
+  cls.forEach(v=>{ r(v.fid).own++; if(v.pid&&v.pid!==v.fid) r(v.pid).host++; });
+  const cub=cls.filter(v=>guiaOkF(v.fid)||guiaOkF(v.pid)).length;
+  const L=Object.values(R).map(x=>({...x,f:fichaById(x.id),ok:guiaOkF(x.id),esp:(fichaById(x.id)||{}).formato==='espacio'})).sort((a,b)=>(a.ok-b.ok)||((b.own+b.host)-(a.own+a.host))||fname(a.id).localeCompare(fname(b.id),'es'));
+  const base='https://laescenalocal.es/clases.html?c='+encodeURIComponent(city);
+  $('#agGHint').innerHTML=`Edición de <b>${esc(GUIA.periodo)}</b>. Una clase sale si la confirma quien la da <b>o el espacio donde se da</b> (con su enlace de agenda, o tú por ellos), desde el ${fechaG(GUIA.desde+'T12:00')}. Plazo que se anuncia: ${fechaG(GUIA.plazo+'T12:00')}.`;
+  const cuenta=x=>[x.own?`${x.own} ${x.own===1?'clase suya':'clases suyas'}`:'',x.host?`${x.host} de otros en su espacio`:''].filter(Boolean).join(' · ');
   $('#agGOut').innerHTML=(GERR?`<p class="hint" style="color:var(--danger,#b00)">${esc(GERR)}</p>`:'')
-    +`<p class="hint" style="margin:10px 0">${L.length} ${L.length===1?'proyecto da':'proyectos dan'} clases en ${esc(city)} en esas fechas · <b>${nOk} ${nOk===1?'confirmado':'confirmados'}</b>.
-      <a href="${esc(base)}" target="_blank" rel="noopener">Ver la guía</a> · <a href="${esc(base)}&borrador=1" target="_blank" rel="noopener">Ver borrador con todos</a></p>`
+    +`<p class="hint" style="margin:10px 0">${cls.length} clases en ${esc(city)} en esas fechas · <b>${cub} ya salen</b> · ${L.filter(x=>x.ok).length} de ${L.length} fichas han confirmado.
+      <a href="${esc(base)}" target="_blank" rel="noopener">Ver la guía</a> · <a href="${esc(base)}&borrador=1" target="_blank" rel="noopener">Ver borrador con todo</a></p>`
     +`<div class="resv"><textarea id="agGAnu" style="min-height:110px">${esc(guiaAnuncio(city))}</textarea><div class="rr"><small>Anuncio para Instagram o el canal</small><button type="button" class="cta" data-ganu="1">Copiar</button></div></div>`
-    +L.map(x=>`<div class="resv" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>${esc(x.f?x.f.nombre:'(ficha no encontrada)')}</b><br><small>${x.vs.length} ${x.vs.length===1?'clase':'clases'} · ${x.ok?'✓ confirmado el '+fechaG(GCONF[x.id]):'sin confirmar'}</small></div>
-      ${x.f?`<button type="button" class="ghost" data-glink="${esc(x.id)}">Mensaje con enlace</button>`:''}${GCONF?(x.ok?`<button type="button" class="ghost" data-gquit="${esc(x.id)}">Quitar</button>`:`<button type="button" class="cta" data-gok="${esc(x.id)}">Confirmar</button>`):''}</div>`).join(''); }
+    +L.map(x=>`<div class="resv" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>${esc(x.f?x.f.nombre:'(ficha no encontrada)')}</b>${x.esp?' <small>· espacio</small>':''}<br><small>${esc(cuenta(x))} · ${x.ok?'✓ confirmado el '+fechaG(GCONF[x.id]):'sin confirmar'}</small></div>
+      ${x.esp&&x.f?`<button type="button" class="ghost" data-ghor="${esc(x.id)}" title="Enlace a la página con solo el horario de este espacio">Enlace del horario</button>`:''}${x.f?`<button type="button" class="ghost" data-glink="${esc(x.id)}">Mensaje con enlace</button>`:''}${GCONF?(x.ok?`<button type="button" class="ghost" data-gquit="${esc(x.id)}">Quitar</button>`:`<button type="button" class="cta" data-gok="${esc(x.id)}">Confirmar</button>`):''}</div>`).join(''); }
 async function openGuia(){ try{ await window.AGX.loadEvs(); }catch(e){} await guiaLoad();
   const withEv=new Set((DB.evs||[]).filter(guiaClase).map(v=>String(v.ciudad))), cs=DB.cities.filter(c=>withEv.has(String(c.id))), pre=$('#fcity').value;
   $('#agGCity').innerHTML=cs.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
@@ -1343,6 +1348,8 @@ async function openGuia(){ try{ await window.AGX.loadEvs(); }catch(e){} await gu
 $('#agGCity').addEventListener('change',renderGuia);
 $('#agGClose').addEventListener('click',()=>dlgG.close());
 $('#agGOut').addEventListener('click',async e=>{
+  const hr=e.target.closest('[data-ghor]'); if(hr){ const u='https://laescenalocal.es/clases.html?c='+encodeURIComponent(cityName(+$('#agGCity').value))+'&espacio='+hr.dataset.ghor;
+    if(await copyText(u)) toast('Enlace del horario copiado. Solo enseña lo confirmado: antes de mandarlo, mira que salga algo.'); return; }
   if(e.target.closest('[data-ganu]')){ if(await copyText($('#agGAnu').value)) toast('Anuncio copiado.'); return; }
   const ok=e.target.closest('[data-gok]'), qu=e.target.closest('[data-gquit]'), ln=e.target.closest('[data-glink]');
   if(ok||qu){ const id=(ok||qu).dataset[ok?'gok':'gquit'], f=fichaById(id);
@@ -1353,8 +1360,8 @@ $('#agGOut').addEventListener('click',async e=>{
   if(ln){ const f=fichaById(ln.dataset.glink); if(!f) return;
     if(!confirm('¿Crear un enlace de agenda para '+f.nombre+'? Si ya tenía uno, deja de valer.')) return;
     ln.disabled=true;
-    try{ const t=await rest('rpc/crear_enlace_agenda',{method:'POST',body:JSON.stringify({p_ficha:f.id})}), n=(DB.evs||[]).filter(v=>guiaClase(v)&&v.fid===f.id).length;
-      await copyText(guiaMsg(f,t,n)); ln.textContent='✓ Copiado'; toast('Mensaje con el enlace copiado. Pégalo en la conversación con '+f.nombre+'.'); }
+    try{ const t=await rest('rpc/crear_enlace_agenda',{method:'POST',body:JSON.stringify({p_ficha:f.id})}), G=(DB.evs||[]).filter(guiaClase), n=G.filter(v=>v.fid===f.id).length, m=G.filter(v=>v.pid===f.id&&v.fid!==f.id).length;
+      await copyText(guiaMsg(f,t,n,m)); ln.textContent='✓ Copiado'; toast('Mensaje con el enlace copiado. Pégalo en la conversación con '+f.nombre+'.'); }
     catch(err){ toast('No se pudo crear el enlace: '+err.message); } finally{ ln.disabled=false; } } });
 
 // ---- importar lo cargado en la prueba (botón «Exportar» de pruebav3) ----
