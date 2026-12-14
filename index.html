@@ -684,6 +684,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .mine-foot{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted)}.mine-empty{margin:0;color:var(--muted)}
 .totop{position:fixed;right:16px;bottom:18px;z-index:40;width:46px;height:46px;border-radius:50%;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .totop:hover{background:var(--acento);border-color:var(--acento)}
+.ag-jump{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:8px;font-size:14px}.ag-jump select{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);padding:5px 12px;cursor:pointer}
 .ag-wk{display:flex;align-items:center;justify-content:center;gap:12px;font-family:var(--display);font-weight:700;font-size:15px}
 .ag-arr{border:1px solid var(--line);background:var(--surface);border-radius:50%;width:34px;height:34px;font-size:20px;line-height:1;cursor:pointer;color:var(--ink)}
 .ag-arr:disabled{opacity:.3;cursor:default}
@@ -1041,7 +1042,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
     <div class="vsw" id="eModo" role="group" aria-label="Qué vas a añadir"><button type="button" data-emodo="suelto" aria-pressed="true">Evento suelto</button><button type="button" data-emodo="prog" aria-pressed="false">Programación</button></div>
     <p class="hint" id="eModoH"></p>
     <label for="eFid">Quién organiza<select id="eFid" required></select></label>
-    <div class="ev2 ezona"><label for="eZona">En qué zona<select id="eZona"></select></label><label for="eLoc"><span>Municipio/pueblo <span class="opt">(si no es la ciudad)</span></span><input id="eLoc" maxlength="60" list="lLoc" autocomplete="off" placeholder="Torre del Mar, Molina de Segura…"></label></div><datalist id="lLoc"></datalist>
+    <div class="ev2 ezona"><label for="eZona">En qué zona<select id="eZona"></select></label><label for="eLoc"><span>Municipio/pueblo <span class="opt">(si no es la ciudad)</span></span><input id="eLoc" maxlength="60" autocomplete="off" placeholder="Torre del Mar, Molina de Segura…" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="eLocL"></label></div><div class="dnd-l" id="eLocL" role="listbox" aria-label="Municipios y pueblos" hidden></div>
     <p class="hint" id="eZonaH" hidden></p>
     <div class="field dnd"><label for="eDondeQ" class="dnd-lab">Dónde</label>
       <div class="dnd-w"><input id="eDondeQ" type="text" maxlength="120" autocomplete="off" placeholder="Escribe el sitio o elige de la lista" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="eDondeL"><button type="button" class="dnd-x" id="eDondeX" aria-label="Borrar el sitio" hidden>×</button></div>
@@ -2082,7 +2083,7 @@ async function evSaveEdit(id,v){ const old=EVS.find(x=>x.id===id)||{}; v.hadN=!!
   if(ds.length) await wr('evento_disciplina',{method:'POST',body:JSON.stringify(ds)}); if(cs.length) await wr('evento_con',{method:'POST',body:JSON.stringify(cs)});
   await reloadEvs(); }
 const sameKeys=rows=>{ const ks=[...new Set(rows.flatMap(r=>Object.keys(r)))]; return rows.map(r=>{ const o={...r}; ks.forEach(k=>{ if(!(k in o)) o[k]=k==='con_nombres'||k==='familias'?[]:null; }); return o; }); }; // Supabase exige las mismas columnas en todas las filas
-async function saveNew(vs){ if(LK()){ for(const v of vs) await lk('enlace_agenda_guardar',{p_id:null,p_evento:evToRow(v),p_disciplinas:(v.d||[]).map((n,k)=>({disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id),p_con:v.con||[]}); await reloadEvs(); return; }
+async function saveNew(vs){ LOCS=null; if(LK()){ for(const v of vs) await lk('enlace_agenda_guardar',{p_id:null,p_evento:evToRow(v),p_disciplinas:(v.d||[]).map((n,k)=>({disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id),p_con:v.con||[]}); await reloadEvs(); return; }
   const res=await wr('eventos?select=id',{method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(sameKeys(vs.map(evToRow)))});
   const ds=[], cs=[]; res.forEach((r,i)=>{ (vs[i].d||[]).forEach((n,k)=>{ const id=discIdOf(n); if(id) ds.push({evento_id:r.id,disciplina_id:id,orden:k}); }); (vs[i].con||[]).forEach(fid=>cs.push({evento_id:r.id,ficha_id:fid})); });
   if(ds.length) await wr('evento_disciplina',{method:'POST',body:JSON.stringify(ds)}); if(cs.length) await wr('evento_con',{method:'POST',body:JSON.stringify(cs)});
@@ -2173,7 +2174,8 @@ function weekHTML(){
   const strip=days.map(d=>{ const past=d<HOY, n=cnt(d), dd=new Date(d+'T12:00:00'), on=d0===d;
     return `<button type="button" class="agd${[0,6].includes(dd.getDay())?' we':''}${d===HOY?' hoy':''}" data-day="${d}" aria-pressed="${on&&!upMode()}"${past?' disabled':''}${n||past?'':' data-empty="1"'} aria-label="${esc(diaTxt(d))}: ${n} eventos"><small>${d===HOY?'hoy':DIA3[dd.getDay()]}</small><b>${dd.getDate()}</b><i>${past?'':n||'–'}</i></button>`; }).join('');
   const m1=MESES[+lun.slice(5,7)-1], m2=MESES[+addD(lun,6).slice(5,7)-1], wk=dnum(lun)+(m1!==m2?' de '+m1:'')+' al '+dnum(addD(lun,6))+' de '+m2;
-  return `<div class="ag-wk"><button type="button" class="ag-arr" data-agwk="-1" aria-label="Semana anterior"${esta?' disabled':''}>‹</button><span>Semana del ${esc(wk)}</span><button type="button" class="ag-arr" data-agwk="1" aria-label="Semana siguiente">›</button></div><div class="ag-days" role="group" aria-label="Días">${strip}</div>`; }
+  return `<div class="ag-wk"><button type="button" class="ag-arr" data-agwk="-1" aria-label="Semana anterior"${esta?' disabled':''}>‹</button><span>Semana del ${esc(wk)}</span><button type="button" class="ag-arr" data-agwk="1" aria-label="Semana siguiente">›</button></div><div class="ag-days" role="group" aria-label="Días">${strip}</div>
+    <div class="ag-jump">${esta?'':'<button type="button" class="linkbtn" data-aghoy="1">Volver a hoy</button>'}<select data-agmes="1" aria-label="Ir a otro mes"><option value="">Ir a otro mes…</option>${[...Array(12)].map((_,i)=>{ const dt=new Date(+HOY.slice(0,4),+HOY.slice(5,7)-1+i,1), v=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-01'; return `<option value="${v}">${cap(MESES[dt.getMonth()])} ${dt.getFullYear()}</option>`; }).join('')}</select></div>`; }
 // Atajos: las categorías con más cosas en estos días (con el resto de filtros puestos)
 function shortcuts(){ if(!POOL||!POOL.length) return ''; const bak=[S.q,S.open]; S.q=''; S.open=null; const base=computeRes(POOL); [S.q,S.open]=bak;
   const c={}; base.forEach(e=>{ const seen=new Set(); upOf(e).forEach(d=>{ const k=catOf(d); if(!seen.has(k)){ seen.add(k); c[k]=(c[k]||0)+1; } }); });
@@ -2318,6 +2320,8 @@ const PRECIOS=['Taquilla inversa','La voluntad','Aportación consciente','Entrad
 { const dl=document.getElementById('lPre'); if(dl) dl.innerHTML=PRECIOS.map(x=>`<option value="${x}"></option>`).join(''); }
 // Quedadas, jams, prácticas… (Participar): si al elegir el formato no hay precio puesto, «Gratis» se marca solo; se puede desmarcar
 const esPart=a=>!!a&&(S.acts[a]||{}).p==='comunidad';
+// «Ir a otro mes»: salta al primer día de ese mes (o a hoy, si es el mes en curso)
+document.addEventListener('change',e=>{ const m=e.target.closest&&e.target.closest('[data-agmes]'); if(!m||!m.value) return; S.day=m.value<HOY?HOY:m.value; S.rango='dia'; render(); });
 document.addEventListener('change',e=>{ const t=e.target; let g,i;
   if(t.id==='eAct'){ g=$('#eGratis'); i=$('#ePre'); } else if(t.classList&&t.classList.contains('pAct')){ const r=t.closest('.prow'); g=r&&r.querySelector('.pG'); i=r&&r.querySelector('.pPre'); if($('#pPre').value.trim()||$('#pGratis').getAttribute('aria-pressed')==='true') return; } // la fila hereda el precio habitual si lo hay else return;
   if(g&&i&&esPart(t.value)&&!i.value.trim()&&!g._user&&g.getAttribute('aria-pressed')!=='true'){ g.setAttribute('aria-pressed','true'); const r=g.closest('.prow'); if(r&&typeof syncRow==='function') syncRow(r); } });
@@ -2337,7 +2341,6 @@ function fillZona(sel){ const F=byId($('#eFid').value), mine=(F&&F.cities)||[], 
   const o=c=>`<option value="${c.id}">${esc(zonaLab(c))}</option>`;
   $('#eZona').innerHTML=top.map(o).join('')+(rest.length?`<optgroup label="Otras zonas">${rest.map(o).join('')}</optgroup>`:'');
   $('#eZona').value=String(sel&&byIdC(+sel)?sel:cur);
-  $('#lLoc').innerHTML=S.cities.flatMap(c=>(c.munis||[]).slice(1).map(m=>`<option value="${esc(m)}" label="${esc(zonaLab(c))}"></option>`)).join('');
   zonaSync(); }
 function zonaSync(msg){ const c=zonaCid(), Z=S.cities.find(x=>x.id===c), h=$('#eZonaH');
   const t=msg||(c!==curCid()&&Z?`Saldrá en la agenda de ${zonaLab(Z)}, no en la de ${S.city}.`:''); h.textContent=t; h.hidden=!t;
@@ -2345,8 +2348,28 @@ function zonaSync(msg){ const c=zonaCid(), Z=S.cities.find(x=>x.id===c), h=$('#e
   const pid=$('#eDonde').value; if(pid&&pid!=='otro'&&(c!==curCid())===!!byId(pid)) dndSet(null,'');
   loadZsp(c); }
 $('#eZona').addEventListener('change',()=>{ const p=loadZsp(zonaCid()); zonaSync(); if(p&&p.then) p.then(()=>{ if(!$('#eDondeL').hidden) dndList(); }); markDirty(); });
+// Municipio/pueblo: al entrar, los de la zona elegida; al escribir, los de todas las zonas y los que otros ya han puesto en sus eventos.
+// Si no está, se usa tal cual y desde entonces sale como sugerencia para los demás (como los nombres sin ficha en «Con quién»)
+let LOCS=null;
+function loadLocs(){ if(LOCS||S.mode!=='live') return; LOCS=[]; api('eventos?select=localidad,ciudad_id&localidad=not.is.null&limit=3000').then(r=>{ const m=new Map(); (r||[]).forEach(x=>{ const k=norm(x.localidad); if(k&&!m.has(k)) m.set(k,{n:x.localidad,c:x.ciudad_id}); }); LOCS=[...m.values()]; if(document.activeElement===$('#eLoc')) locList(); }).catch(()=>{ LOCS=null; }); }
+function locAll(){ const seen=new Set(), out=[]; const add=(n,c,k)=>{ const key=norm(n); if(!key||seen.has(key)) return; seen.add(key); out.push({n,c,k}); };
+  S.cities.forEach(c=>(c.munis||[]).forEach((m,i)=>{ if(i>0||(c.munis||[]).length===1) add(m,c.id,'muni'); })); (LOCS||[]).forEach(x=>add(x.n,x.c,'usado')); return out; }
+function locList(){ const q=norm($('#eLoc').value), z=zonaCid(), all=locAll(), zn=id=>{ const c=S.cities.find(x=>x.id===id); return c?zonaLab(c):''; };
+  let L=all.filter(x=>x.c===z&&(!q||norm(x.n).includes(q))).sort((a,b)=>a.n.localeCompare(b.n,'es'));
+  if(q) L=L.concat(all.filter(x=>x.c!==z&&norm(x.n).includes(q)).sort((a,b)=>(norm(a.n).startsWith(q)?0:1)-(norm(b.n).startsWith(q)?0:1)||a.n.localeCompare(b.n,'es')));
+  L=L.slice(0,q?10:40); const raw=$('#eLoc').value.trim();
+  let h=L.map(x=>`<button type="button" data-loc="${esc(x.n)}" data-locc="${x.c||''}">${esc(x.n)}<small>${x.c===z?(x.k==='usado'?'usado antes':''):esc(zn(x.c))}</small></button>`).join('');
+  if(q&&!L.some(x=>norm(x.n)===q)) h+=`<button type="button" class="dnd-new" data-loc="${esc(raw)}" data-locc="">Usar «${esc(raw)}»</button>`;
+  $('#eLocL').innerHTML=h; $('#eLocL').hidden=!h; $('#eLoc').setAttribute('aria-expanded',String(!!h)); }
+const locClose=()=>{ $('#eLocL').hidden=true; $('#eLoc').setAttribute('aria-expanded','false'); };
+$('#eLoc').addEventListener('focus',()=>{ loadLocs(); locList(); });
+$('#eLoc').addEventListener('input',locList);
+$('#eLoc').addEventListener('blur',()=>setTimeout(locClose,150));
+$('#eLocL').addEventListener('mousedown',e=>e.preventDefault());
+$('#eLocL').addEventListener('click',e=>{ const b=e.target.closest('[data-loc]'); if(!b) return; $('#eLoc').value=b.dataset.loc; locClose(); $('#eLoc').blur();
+  const c=+b.dataset.locc; if(c&&c!==zonaCid()){ const Z=S.cities.find(x=>x.id===c); $('#eZona').value=String(c); loadLocs(); const p=loadZsp(c); zonaSync(Z?`${b.dataset.loc} está en la zona de ${zonaLab(Z)}: saldrá en su agenda.`:''); } markDirty(); });
 // Pueblo que ya está en otra zona → la zona cambia sola
-$('#eLoc').addEventListener('change',()=>{ const q=norm($('#eLoc').value); if(!q) return; const Z=S.cities.find(c=>(c.munis||[]).some(m=>norm(m)===q)); if(Z&&Z.id!==zonaCid()){ $('#eZona').value=String(Z.id); const p=loadZsp(Z.id); zonaSync(`${$('#eLoc').value.trim()} está en la zona de ${zonaLab(Z)}: saldrá en su agenda.`); } });
+$('#eLoc').addEventListener('change',()=>{ const q=norm($('#eLoc').value); if(!q) return; const u=(LOCS||[]).find(x=>norm(x.n)===q), Z=S.cities.find(c=>(c.munis||[]).some(m=>norm(m)===q))||(u&&S.cities.find(c=>c.id===u.c)); if(Z&&Z.id!==zonaCid()){ $('#eZona').value=String(Z.id); const p=loadZsp(Z.id); zonaSync(`${$('#eLoc').value.trim()} está en la zona de ${zonaLab(Z)}: saldrá en su agenda.`); } });
 function fillDonde(){ const F=byId($('#eFid').value); if(!F) return; const sp=S.cur.items.filter(x=>x.fmt==='espacio'&&x.id!==F.id).sort((a,b)=>a.n.localeCompare(b.n,'es'));
   if(F.fmt==='espacio'&&(zonaCid()===curCid()||(F.cities||[]).includes(zonaCid()))) dndSet(F.id); else if($('#eDonde').value===$('#eDonde')._own||!$('#eDonde').value) dndSet(null,''); $('#eDonde')._own=F.fmt==='espacio'?F.id:'';
   const a=F.acts.find(x=>EVACTS.includes(x)); if(a) $('#eAct').value=a; syncOtro();
@@ -2671,6 +2694,7 @@ document.addEventListener('click',ev=>{
   const fv=ev.target.closest('[data-fav]'); if(fv){ toggleFav(fv.dataset.fav); return; }
   if(ev.target.closest('[data-favs]')){ S.favs=!S.favs; render(); return; }
   const vb=ev.target.closest('[data-vista]'); if(vb){ setVista(vb.dataset.vista); return; }
+  if(ev.target.closest('[data-aghoy]')){ S.day=HOY; S.rango='dia'; render(); return; }
   const wkb=ev.target.closest('[data-agwk]'); if(wkb){ const d0=S.day&&S.day>=HOY?S.day:HOY, lun=addD(d0,-((dow(d0)+6)%7)), nl=addD(lun,7*(+wkb.dataset.agwk)); S.day=nl<=HOY&&HOY<=addD(nl,6)?HOY:(nl<HOY?HOY:nl); S.rango='dia'; render(); return; }
   if(ev.target.closest('[data-alldays]')){ S.dayOnly=false; render(); toList(); return; }
   if(ev.target.closest('[data-tofijo]')){ const f=$('#agFijo'); if(f) f.scrollIntoView({behavior:'smooth',block:'start'}); return; }
