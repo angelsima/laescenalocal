@@ -259,10 +259,10 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 .agdup div{display:flex;gap:8px;flex-wrap:wrap}
 .agfechas{display:flex;flex-wrap:wrap;gap:6px}
 .resv{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;background:var(--surface)}
-.resv textarea{width:100%;min-height:118px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.45;resize:vertical;background:var(--bg,#fff)}
+.resv textarea{width:100%;min-height:260px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.45;resize:vertical;background:var(--bg,#fff)}
 .resv .rr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
 .resv .rr small{color:var(--muted,#666)}
-.res3{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.res3{display:grid;grid-template-columns:1fr 1fr 110px;gap:10px}
 @media(max-width:560px){.res3{grid-template-columns:1fr}}
 .agfechas button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-weight:600;cursor:pointer}
 .agfechas button[aria-pressed="true"]{text-decoration:line-through;background:var(--soft);color:var(--danger);border-color:var(--danger)}
@@ -453,10 +453,19 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 <dialog id="dlgAgR">
   <form class="dlg" id="agRForm" novalidate>
     <h2>Resumen para el canal de WhatsApp</h2>
-    <p class="hint">Un mensaje corto: dos planes que enganchen y el enlace a la agenda. Elige una versión, retócala si quieres y cópiala. Al copiarla, esos planes no se vuelven a proponer como gancho en dos semanas.</p>
-    <div class="res3"><label>Ciudad<select id="agRCity"></select></label><label>Para cuándo<select id="agRWhen"><option value="semana">Esta semana (próximos 7 días)</option><option value="finde">Este finde</option><option value="hoy">Hoy</option></select></label></div>
+    <p class="hint">Dos o tres planes por día y el enlace a la agenda. Las clases semanales no salen en la lista: solo se cuentan al final. Elige una versión, retócala si quieres y cópiala. Al copiarla, esos planes no se vuelven a proponer en dos semanas.</p>
+    <div class="res3"><label>Ciudad<select id="agRCity"></select></label><label>Para cuándo<select id="agRWhen"><option value="semana">De lunes a jueves</option><option value="finde">De viernes a domingo</option><option value="hoy">Solo hoy</option></select></label><label>Planes por día<select id="agRN"><option value="2">2</option><option value="3">3</option></select></label></div>
     <div id="agROut"></div>
     <div class="actions"><div class="r"><button class="ghost" id="agRMore" type="button">Otras tres</button><button class="cta" id="agRClose" type="button">Cerrar</button></div></div>
+  </form>
+</dialog>
+<dialog id="dlgAgG">
+  <form class="dlg" id="agGForm" novalidate>
+    <h2>Guía de clases</h2>
+    <p class="hint" id="agGHint"></p>
+    <div class="res3" style="grid-template-columns:1fr"><label>Ciudad<select id="agGCity"></select></label></div>
+    <div id="agGOut"></div>
+    <div class="actions"><div class="r"><button class="cta" id="agGClose" type="button">Cerrar</button></div></div>
   </form>
 </dialog>
 <input type="file" id="agFile" accept="application/json,.json" hidden>
@@ -1109,7 +1118,7 @@ window.renderAgenda=function(){
   if(cid) rows=rows.filter(v=>String(v.ciudad)===String(cid)||(fichaById(v.fid)&&inCity(fichaById(v.fid),cid)));
   if(q) rows=rows.filter(v=>nrm([v.titulo,fname(v.fid),fname(v.pid),v.lugar,...v.con.map(fname),...(v.conN||[]),...v.d].join(' ')).includes(q));
   const bar=`<div class="agbar"><div class="agseg" role="group" aria-label="Qué eventos">${[['prox','Próximos'],['cad','Caducan pronto'],['pas','Pasados'],['ocu','Ocultos y por revisar'],['npr','Sin precio'],['fue','Fuera de su ciudad'],['sin','Sin ficha'],['nue','Disciplinas nuevas']].map(([k,l])=>`<button type="button" data-agv="${k}" aria-pressed="${AGV===k}">${l}<small>${k==='sin'?new Set(by.sin.flatMap(v=>v.conN.map(nrm))).size:k==='nue'?new Set(by.nue.map(v=>nrm(v.otra))).size:by[k].length}</small></button>`).join('')}</div>
-    <button type="button" class="ghost" data-agres="1">Resumen para WhatsApp</button><button type="button" class="ghost" data-agimp="1">Importar de la prueba</button><button type="button" class="cta" data-agnew="1">+ Añadir a la agenda</button></div>`;
+    <button type="button" class="ghost" data-agres="1">Resumen para WhatsApp</button><button type="button" class="ghost" data-agguia="1">Guía de clases</button><button type="button" class="ghost" data-agimp="1">Importar de la prueba</button><button type="button" class="cta" data-agnew="1">+ Añadir a la agenda</button></div>`;
   if(AGV==='sin') return renderSin(bar,by.sin,cid);
   if(AGV==='nue') return renderNue(bar,by.nue);
   const help=AGV==='fue'?'<p class="hint" style="margin:0 0 8px">Eventos en una zona que no es ni la base ni una sede de quien los organiza. Si alguien publica a menudo en otra zona, añádesela como sede («También en»). Si el pueblo no está en ninguna zona, plantéate añadirlo a la que toque en «Ciudades».</p>':AGV==='npr'?'<p class="hint" style="margin:0 0 8px">Próximos sin «Gratis» ni precio: no salen con el filtro «Gratis» de la agenda. Si son gratis o de taquilla inversa, entra en Editar y ponlo; si no se sabe, déjalos así.</p>':AGV==='cad'?'<p class="hint" style="margin:0 0 8px">Series que se acaban en los próximos 30 días (o hace menos de dos semanas). Renuévalas si siguen, o déjalas acabar.</p>':'';
@@ -1154,6 +1163,7 @@ $('#list').addEventListener('click',async e=>{ if(TAB!=='agenda') return; const 
   const sv=t.closest('[data-agv]'); if(sv){ AGV=sv.dataset.agv; render(); return; }
   if(t.closest('[data-agnew]')){ openAg(); return; }
   if(t.closest('[data-agres]')){ openRes(); return; }
+  if(t.closest('[data-agguia]')){ openGuia(); return; }
   if(t.closest('[data-agimp]')){ $('#agFile').value=''; $('#agFile').click(); return; }
   const nd=t.closest('[data-agnued]'); if(nd){ const n=nd.closest('[data-agnue]').dataset.agnue, ev=DB.evs.find(v=>v.otra&&nrm(v.otra)===nrm(n)), fam=(ev&&(ev.fam||[])[0])||(ev&&ev.d[0]&&(DB.disc.find(d=>d.nombre===ev.d[0])||{}).familia)||famsOrder()[0];
     window.PENDNUE={n}; TAB='disc'; render();
@@ -1219,13 +1229,18 @@ $('#agFCancel').addEventListener('click',()=>dlgF.close());
 $('#agFForm').addEventListener('submit',async e=>{ e.preventDefault(); try{ await rest('eventos?id=eq.'+AGF.v.id,{method:'PATCH',headers:MIN,body:JSON.stringify({canceladas:[...AGF.canc].sort()})}); dlgF.close(); toast('Fechas guardadas.'); await loadEvs(); render(); }catch(err){ toast('No se pudo: '+err.message); } });
 
 // ---- resumen para el canal de WhatsApp: 2 ganchos + cuántos planes más + enlace a la agenda ----
-// Ganchos: primero lo que solo está aquí (jams, micros, clases de prueba, quedadas, gratis), proyectos pequeños antes que
-// programación de salas, nada de tributos; nunca dos del mismo sitio ni de la misma familia; los ya usados descansan 14 días.
+// Dos mensajes por semana (lunes-jueves y viernes-domingo), 2 o 3 planes por día bajo el día en negrita.
+// Primero lo que solo está aquí (jams, micros, clases de prueba, quedadas, gratis), proyectos pequeños antes que programación
+// de salas, tributos al final; cada evento sale una vez, en un día nunca dos del mismo sitio ni (si se puede) de la misma
+// familia, y en todo el mensaje como mucho 2 del mismo sitio y 3 de la misma familia; los ya usados descansan 14 días.
 const dlgR=$('#dlgAgR'), RES_KEY='esc_resumen_usados', RES_LIBRE=/gratis|libre|voluntad|taquilla inversa|aportaci[oó]n consciente|sin coste/i;
 let RES_SEED=0;
 const resUsed=()=>{ try{ const o=JSON.parse(localStorage.getItem(RES_KEY)||'{}'), lim=addD(HOY,-14), r={}; Object.entries(o).forEach(([k,d])=>{ if(d>=lim) r[k]=d; }); return r; }catch(e){ return {}; } };
 const resMark=ids=>{ try{ const o=resUsed(); ids.forEach(i=>o[i]=HOY); localStorage.setItem(RES_KEY,JSON.stringify(o)); }catch(e){} };
-function resDays(w){ if(w==='hoy') return [HOY]; if(w==='finde'){ const d=dow(HOY); if(d===6) return [HOY,addD(HOY,1)]; if(d===0) return [HOY]; const f=addD(HOY,5-d); return [f,addD(f,1),addD(f,2)]; } return [...Array(7)].map((_,i)=>addD(HOY,i)); }
+// lunes-jueves: desde hoy si estamos en ese tramo, si no los de la semana que viene; viernes-domingo igual
+function resDays(w){ if(w==='hoy') return [HOY]; const d=dow(HOY);
+  if(w==='finde'){ if(d===5||d===6||d===0){ const n=d===0?1:7-d+1; return [...Array(n)].map((_,i)=>addD(HOY,i)); } const f=addD(HOY,5-d); return [f,addD(f,1),addD(f,2)]; }
+  if(d>=1&&d<=4) return [...Array(5-d)].map((_,i)=>addD(HOY,i)); const m=addD(HOY,d===0?1:8-d); return [0,1,2,3].map(i=>addD(m,i)); }
 const resFam=v=>(v.fam||[])[0]||(v.d[0]&&(DB.disc.find(d=>d.nombre===v.d[0])||{}).familia)||v.act||'';
 const resSitio=v=>fname(v.pid)||v.lugar||fname(v.fid)||'';
 function resScore(v){ let s=0; const libre=v.gratis||RES_LIBRE.test(v.precio||''), cl=isClase(v.act);
@@ -1235,46 +1250,112 @@ function resScore(v){ let s=0; const libre=v.gratis||RES_LIBRE.test(v.precio||''
   if(v.lote) s-=2; if(v.fid&&v.pid&&v.fid!==v.pid) s+=1; if((v.con||[]).length) s+=1;
   if(/tribut|homenaje a|covers|versiones/i.test(v.titulo+' '+(v.desc||''))) s-=3;
   return s; }
-function resOccs(cid,days){ const out=[]; (DB.evs||[]).forEach(v=>{ if(!v.pub||String(v.ciudad)!==String(cid)) return; days.forEach(d=>{ if(occurs(v,d)&&!(v.canc||[]).includes(d)) out.push({v,d}); }); }); return out; }
-function resPick(occ,seed,ban){ let r=seed*9301+49297; const rnd=()=>{ r=(r*9301+49297)%233280; return r/233280; };
-  const used=resUsed(), seenEv=new Set(), cand=[];
-  occ.slice().sort((a,b)=>a.d.localeCompare(b.d)||a.v.hora.localeCompare(b.v.hora)).forEach(o=>{ if(seenEv.has(o.v.id)) return; seenEv.add(o.v.id); cand.push(o); }); // cada evento una vez (su primera fecha)
-  const score=o=>resScore(o.v)-(used[o.v.id]?6:0)-(ban.has(o.v.id)?4:0)+rnd()*2.5;
-  const sc=cand.map(o=>({o,s:score(o)})).sort((a,b)=>b.s-a.s), got=[], sit=new Set(), fam=new Set();
-  for(const {o} of sc){ const si=resSitio(o.v), fa=resFam(o.v); if(sit.has(si)||fam.has(fa)) continue; got.push(o); sit.add(si); fam.add(fa); if(got.length===2) break; }
-  return got.sort((a,b)=>a.d.localeCompare(b.d)||a.v.hora.localeCompare(b.v.hora)); }
-function resLine(o,w){ const v=o.v, dia=w==='hoy'?(v.hora?'A las '+v.hora:'Hoy'):o.d===HOY?'Hoy':o.d===addD(HOY,1)?'Mañana':cap(DIAS[dow(o.d)]), si=resSitio(v);
-  const libre=v.gratis||RES_LIBRE.test(v.precio||'');
-  return `${dia}: ${v.titulo}${si&&!nrm(v.titulo).includes(nrm(si))?' en '+si:''}${libre?' (gratis)':''}`; }
-// Escaparate de variedad: 5-6 disciplinas concretas de la semana, de familias distintas y que no sean las de los ganchos
-function resVariedad(occ,hooks,seed){ const hn=new Set(hooks.flatMap(o=>o.v.d.map(nrm))), hf=new Set(hooks.map(o=>resFam(o.v))), cnt={}, fam={};
-  occ.forEach(o=>{ const ns=o.v.d.length?o.v.d:(o.v.fam||[]); ns.forEach(n=>{ if(!n||n.length>22||/tribut|versiones/i.test(n)||hn.has(nrm(n))) return; cnt[n]=(cnt[n]||0)+1; fam[n]=fam[n]||(DB.disc.find(d=>d.nombre===n)||{}).familia||n; }); });
+// Las clases y cursos que se repiten no son planes de esta semana: no entran en la lista, solo se cuentan en la línea final
+const resFija=v=>!!v.rep&&isClase(v.act);
+function resFijas(cid,days){ return new Set((DB.evs||[]).filter(v=>v.pub&&resFija(v)&&String(v.ciudad)===String(cid)&&days.some(d=>occurs(v,d)&&!(v.canc||[]).includes(d))).map(v=>v.id)).size; }
+function resOccs(cid,days){ const out=[]; (DB.evs||[]).forEach(v=>{ if(!v.pub||resFija(v)||String(v.ciudad)!==String(cid)) return; days.forEach(d=>{ if(occurs(v,d)&&!(v.canc||[]).includes(d)) out.push({v,d}); }); }); return out; }
+function resPick(occ,seed,ban,days,perDia){ let r=seed*9301+49297; const rnd=()=>{ r=(r*9301+49297)%233280; return r/233280; };
+  const used=resUsed(), jit={}, score=o=>resScore(o.v)-(used[o.v.id]?6:0)-(ban.has(o.v.id)?4:0)+(jit[o.v.id]??=rnd()*2.5);
+  const got=[], evs=new Set(), sitN={}, famN={}, cap1=days.length===1?perDia*2:perDia;
+  days.forEach(d=>{ const sc=occ.filter(o=>o.d===d).map(o=>({o,s:score(o)})).sort((a,b)=>b.s-a.s), dia=[], dSit=new Set(), dFam=new Set();
+    const take=strict=>{ for(const {o} of sc){ if(dia.length>=cap1) break; const si=resSitio(o.v), fa=resFam(o.v);
+      if(evs.has(o.v.id)||dSit.has(si)||(sitN[si]||0)>=2) continue;
+      if(strict&&(dFam.has(fa)||(famN[fa]||0)>=3)) continue;
+      dia.push(o); evs.add(o.v.id); dSit.add(si); dFam.add(fa); sitN[si]=(sitN[si]||0)+1; famN[fa]=(famN[fa]||0)+1; } };
+    take(true); take(false); // si no llega con familias distintas, se rellena repitiendo familia
+    got.push(...dia.sort((a,b)=>(a.v.hora||'').localeCompare(b.v.hora||''))); });
+  return got; }
+const resMin=n=>/^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ]/.test(n)?n:n.charAt(0).toLowerCase()+n.slice(1);
+// si el título no dice qué es («Grupo Intermedio», un nombre de banda), la disciplina va delante: «Impro: Grupo Intermedio»
+function resLine(o){ const v=o.v, si=resSitio(v), libre=v.gratis||RES_LIBRE.test(v.precio||''), dn=(v.d||[])[0], t=nrm(v.titulo);
+  const et=dn&&(dn.length>14||dn.includes(','))?dn.split(/,| y | e /)[0]:dn; // «Stand-up y monólogos» → «Stand-up», «Rock, pop e indie» → «Rock»
+  const falta=et&&dn.length<=22&&!/tribut|versiones/i.test(dn)&&!t.includes(nrm(dn))&&!t.includes(nrm(et).split(' ')[0].slice(0,6));
+  const tit=!falta?v.titulo:v.titulo.includes(':')||/\)$/.test(v.titulo)?`${v.titulo} · ${resMin(et)}`:`${cap(et)}: ${v.titulo}`;
+  return `${v.hora?v.hora+' · ':''}${tit}${si&&!nrm(v.titulo).includes(nrm(si))?' · '+si:''}${libre?' · gratis':''}`; }
+// Escaparate de variedad: 4 disciplinas que no salen en la lista, de familias distintas si se puede
+function resVariedad(occ,hooks,seed){ const hn=new Set(hooks.flatMap(o=>o.v.d.map(nrm))), cnt={}, fam={};
+  occ.forEach(o=>{ const ns=o.v.d.length?o.v.d:(o.v.fam||[]); ns.forEach(n=>{ if(!n||n.length>22||n.includes(',')||/tribut|versiones/i.test(n)||hn.has(nrm(n))) return; cnt[n]=(cnt[n]||0)+1; fam[n]=fam[n]||(DB.disc.find(d=>d.nombre===n)||{}).familia||n; }); });
   let r=seed*7919+13; const rnd=()=>{ r=(r*9301+49297)%233280; return r/233280; };
   const ns=Object.keys(cnt).map(n=>({n,s:Math.log(1+cnt[n])+rnd()})).sort((a,b)=>b.s-a.s).map(x=>x.n), got=[], fs=new Set();
-  ns.forEach(n=>{ if(got.length<6&&!fs.has(fam[n])&&!hf.has(fam[n])){ got.push(n); fs.add(fam[n]); } });
-  ns.forEach(n=>{ if(got.length<5&&!got.includes(n)) got.push(n); });
-  return got.map(n=>/^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ]/.test(n)?n:n.charAt(0).toLowerCase()+n.slice(1)); }
+  ns.forEach(n=>{ if(got.length<4&&!fs.has(fam[n])&&!got.some(g=>nrm(g)===nrm(n))){ got.push(n); fs.add(fam[n]); } });
+  ns.forEach(n=>{ if(got.length<4&&!got.some(g=>nrm(g)===nrm(n))) got.push(n); });
+  return got.map(resMin).filter((n,i,a)=>a.findIndex(x=>nrm(x)===nrm(n))===i); }
 function resMsg(city,w,days,hooks,total,nClases,k,vari){
-  const cab=[{semana:'Esta semana en ',finde:'Este finde en ',hoy:'Hoy en '},{semana:'Planes para esta semana en ',finde:'Planes para el finde en ',hoy:'Planes para hoy en '},{semana:'Lo que pasa esta semana en ',finde:'Lo que pasa este finde en ',hoy:'Lo que pasa hoy en '}][k%3][w]+city;
+  const a=DIAS[dow(days[0])], b=DIAS[dow(days[days.length-1])], tramo=days.length===1?null:`de ${a} a ${b}`;
+  const cab=w==='hoy'?['Hoy en ','Planes para hoy en ','Lo que pasa hoy en '][k%3]+city
+    : tramo?[`De ${a} a ${b} en ${city}`,`Planes en ${city}, ${tramo}`,`Lo que pasa en ${city} ${tramo}`][k%3]
+    : [`El ${a} en ${city}`,`Planes en ${city} el ${a}`,`Lo que pasa en ${city} el ${a}`][k%3];
   const rest=total-hooks.length, link='https://laescenalocal.es/?c='+encodeURIComponent(city)+'&vista=agenda'+(days[0]!==HOY?'&dia='+days[0]:'');
-  const cola=rest>0?(vari&&vari.length>=2?`Y ${rest===1?'otro plan':'otros '+rest+' planes'}: ${vari.join(', ')}… 👉 ${link}`:`Y ${rest===1?'otro plan':'otros '+rest+' planes'}${nClases?', con clases que no salen en ninguna otra agenda':''} 👉 ${link}`):`Todo en 👉 ${link}`;
-  return `*${cab}*\n${hooks.map(o=>resLine(o,w)).join('\n')}\n${cola}`; }
-function renderRes(){ const cid=$('#agRCity').value, w=$('#agRWhen').value, city=cityName(+cid), days=resDays(w), occ=resOccs(cid,days);
-  if(!occ.length){ $('#agROut').innerHTML='<p class="hint">No hay nada publicado en esas fechas para esta ciudad.</p>'; return; }
-  const nClases=occ.filter(o=>isClase(o.v.act)).length, ban=new Set(), vs=[];
-  const keys=new Set(); for(let k=0;k<8&&vs.length<3;k++){ const h=resPick(occ,RES_SEED*8+k+1,ban), key=h.map(o=>o.v.id).sort().join(','); h.forEach(o=>ban.add(o.v.id)); if(!h.length||keys.has(key)) continue; keys.add(key); vs.push(h); } // sin versiones repetidas
-  $('#agROut').innerHTML=`<p class="hint" style="margin:10px 0 0">${occ.length} ${occ.length===1?'plan':'planes'} en ${esc(city)}${nClases?` (${occ.length===1?'es una clase':nClases===1?'uno es una clase':nClases+' son clases'})`:''}.${vs.length<3?' Hay pocos planes, así que salen menos versiones.':''}</p>`+vs.map((h,k)=>`<div class="resv"><textarea data-resk="${k}" data-ids="${h.map(o=>o.v.id).join(',')}">${esc(resMsg(city,w,days,h,occ.length,nClases,k,resVariedad(occ,h,RES_SEED*3+k)))}</textarea><div class="rr"><small>${h.map(o=>esc(resSitio(o.v)||'')).filter(Boolean).join(' · ')}</small><button type="button" class="cta" data-rescopy="${k}">Copiar</button></div></div>`).join(''); }
+  const otros=rest>0?`Y ${rest===1?'otro plan':'otros '+rest+' planes'}${vari&&vari.length>=2?': '+vari.join(', ')+'…':''}`:'';
+  const cls=nClases?`¿Buscas clases? Hay ${nClases===1?'una clase semanal':nClases+' clases semanales'} en la web`:'';
+  const cola=otros&&cls?`${otros}\n${cls} 👉 ${link}`:otros||cls?`${otros||cls} 👉 ${link}`:`Todo en 👉 ${link}`;
+  const bloques=w==='hoy'?[hooks.map(resLine).join('\n')]:days.filter(d=>hooks.some(o=>o.d===d)).map(d=>`*${cap(DIAS[dow(d)])} ${dnum(d)}*\n`+hooks.filter(o=>o.d===d).map(resLine).join('\n'));
+  return `*${cab}*\n\n${bloques.join('\n\n')}\n\n${cola}`; }
+function renderRes(){ const cid=$('#agRCity').value, w=$('#agRWhen').value, per=+$('#agRN').value||2, city=cityName(+cid), days=resDays(w), occ=resOccs(cid,days);
+  const nClases=resFijas(cid,days);
+  if(!occ.length){ $('#agROut').innerHTML=`<p class="hint">No hay planes sueltos publicados en esas fechas para esta ciudad${nClases?` (solo ${nClases===1?'una clase semanal':nClases+' clases semanales'})`:''}.</p>`; return; }
+  const ban=new Set(), vs=[];
+  const keys=new Set(); for(let k=0;k<8&&vs.length<3;k++){ const h=resPick(occ,RES_SEED*8+k+1,ban,days,per), key=h.map(o=>o.v.id).sort().join(','); h.forEach(o=>ban.add(o.v.id)); if(!h.length||keys.has(key)) continue; keys.add(key); vs.push(h); } // sin versiones repetidas
+  $('#agROut').innerHTML=`<p class="hint" style="margin:10px 0 0">${occ.length} ${occ.length===1?'plan':'planes'} en ${esc(city)}${nClases?`, sin contar ${nClases===1?'una clase semanal':nClases+' clases semanales'}, que solo se nombran al final`:''}.${vs.length<3?' Hay pocos planes, así que salen menos versiones.':''}</p>`+vs.map((h,k)=>`<div class="resv"><textarea data-resk="${k}" data-ids="${h.map(o=>o.v.id).join(',')}">${esc(resMsg(city,w,days,h,occ.length,nClases,k,resVariedad(occ,h,RES_SEED*3+k)))}</textarea><div class="rr"><small>${h.length} ${h.length===1?'plan':'planes'} en ${new Set(h.map(o=>o.d)).size} ${new Set(h.map(o=>o.d)).size===1?'día':'días'}</small><button type="button" class="cta" data-rescopy="${k}">Copiar</button></div></div>`).join(''); }
 function openRes(){ const withEv=new Set((DB.evs||[]).filter(v=>v.pub).map(v=>String(v.ciudad)));
   const cs=DB.cities.filter(c=>withEv.has(String(c.id))), pre=$('#fcity').value;
   $('#agRCity').innerHTML=cs.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
   if(pre&&cs.some(c=>String(c.id)===pre)) $('#agRCity').value=pre;
-  const d=dow(HOY); $('#agRWhen').value=d>=4||d===0?'finde':'semana'; RES_SEED=0; renderRes(); dlgR.showModal(); }
+  const d=dow(HOY); $('#agRWhen').value=d>=4&&d<=6?'finde':'semana'; $('#agRN').value=$('#agRWhen').value==='finde'?'3':'2'; RES_SEED=0; renderRes(); dlgR.showModal(); }
 $('#agRCity').addEventListener('change',()=>{ RES_SEED=0; renderRes(); });
-$('#agRWhen').addEventListener('change',()=>{ RES_SEED=0; renderRes(); });
+$('#agRWhen').addEventListener('change',()=>{ $('#agRN').value=$('#agRWhen').value==='finde'?'3':'2'; RES_SEED=0; renderRes(); });
+$('#agRN').addEventListener('change',()=>{ RES_SEED=0; renderRes(); });
 $('#agRMore').addEventListener('click',()=>{ RES_SEED++; renderRes(); });
 $('#agRClose').addEventListener('click',()=>dlgR.close());
 $('#agROut').addEventListener('click',async e=>{ const b=e.target.closest('[data-rescopy]'); if(!b) return; const ta=$('#agROut').querySelector(`[data-resk="${b.dataset.rescopy}"]`);
   const ok=await copyText(ta.value); resMark((ta.dataset.ids||'').split(',').filter(Boolean)); if(ok) toast('Copiado. Pégalo en el canal de WhatsApp.'); });
+
+// ---- Guía de clases: quién da clases en la edición, quién ha confirmado, confirmar por ellos y mensaje con enlace ----
+// Edición en curso (cambiarla aquí, en index.html y en clases.html para la siguiente)
+const GUIA={periodo:'enero a junio de 2027',ini:'2027-01-01',fin:'2027-06-30',desde:'2026-12-01',plazo:'2027-01-04'};
+const dlgG=$('#dlgAgG'); let GCONF=null, GERR='';
+const guiaClase=v=>v.pub&&!!v.rep&&isClase(v.act)&&v.rep.desde<=GUIA.fin&&(v.rep.hasta>=GUIA.ini||v.rep.auto);
+const guiaOkF=id=>!!(GCONF&&GCONF[id]&&GCONF[id].slice(0,10)>=GUIA.desde);
+const fechaG=s=>{ const d=new Date(s); return d.getDate()+'/'+(d.getMonth()+1); };
+async function guiaLoad(){ try{ const r=await rest('fichas?select=id,clases_confirmadas_en&clases_confirmadas_en=not.is.null'); GCONF={}; r.forEach(x=>GCONF[x.id]=x.clases_confirmadas_en); GERR=''; }
+  catch(e){ GCONF=null; GERR=/clases_confirmadas_en/.test(e.message)?'Falta lanzar sql/guia-clases.sql en Supabase: hasta entonces no se puede confirmar.':'No se pudo leer quién ha confirmado: '+e.message; } }
+const guiaMsg=(f,t,n)=>`¡Hola! Estamos preparando la guía de clases de ${cityName(+$('#agGCity').value)} de ${GUIA.periodo} en La Escena Local: todas las clases de la ciudad juntas, en la web y en un PDF para descargar y compartir.\n`
+  +(n?`Ya tenemos metidas ${n===1?'vuestra clase':'vuestras '+n+' clases'}. Con este enlace podéis revisarlas (días, horas, precio y nivel), cambiar lo que haga falta y confirmar que están bien para salir: `:'Con este enlace podéis meter vuestras clases y confirmarlas para salir: ')
+  +'https://laescenalocal.es/?agenda='+t+`\nEl botón para confirmar está en «Vuestra agenda». Tenéis hasta el ${(+GUIA.plazo.slice(8))} de ${MESES[+GUIA.plazo.slice(5,7)-1]}. Si algo no se entiende, decídmelo.`;
+const guiaAnuncio=c=>`¿Das clases en ${c}? Estamos preparando la guía de clases de ${GUIA.periodo}: todas las clases de la ciudad en un solo sitio, para que quien quiera empezar algo en enero sepa dónde ir.\nPara salir, mete tus clases en laescenalocal.es (o escríbenos y te pasamos un enlace) y confirma que están bien antes del ${(+GUIA.plazo.slice(8))} de ${MESES[+GUIA.plazo.slice(5,7)-1]}. Es gratis.`;
+function renderGuia(){ const cid=$('#agGCity').value, city=cityName(+cid), by={};
+  (DB.evs||[]).filter(v=>guiaClase(v)&&String(v.ciudad)===String(cid)).forEach(v=>{ (by[v.fid]=by[v.fid]||[]).push(v); });
+  const L=Object.entries(by).map(([id,vs])=>({id,f:fichaById(id),vs,ok:guiaOkF(id)})).sort((a,b)=>(a.ok-b.ok)||(fname(a.id)).localeCompare(fname(b.id),'es'));
+  const nOk=L.filter(x=>x.ok).length, base='https://laescenalocal.es/clases.html?c='+encodeURIComponent(city);
+  $('#agGHint').innerHTML=`Edición de <b>${esc(GUIA.periodo)}</b>. Salen solo los proyectos que confirman sus clases desde el ${fechaG(GUIA.desde+'T12:00')} (con su enlace de agenda o tú por ellos). Plazo que se anuncia: ${fechaG(GUIA.plazo+'T12:00')}.`;
+  $('#agGOut').innerHTML=(GERR?`<p class="hint" style="color:var(--danger,#b00)">${esc(GERR)}</p>`:'')
+    +`<p class="hint" style="margin:10px 0">${L.length} ${L.length===1?'proyecto da':'proyectos dan'} clases en ${esc(city)} en esas fechas · <b>${nOk} ${nOk===1?'confirmado':'confirmados'}</b>.
+      <a href="${esc(base)}" target="_blank" rel="noopener">Ver la guía</a> · <a href="${esc(base)}&borrador=1" target="_blank" rel="noopener">Ver borrador con todos</a></p>`
+    +`<div class="resv"><textarea id="agGAnu" style="min-height:110px">${esc(guiaAnuncio(city))}</textarea><div class="rr"><small>Anuncio para Instagram o el canal</small><button type="button" class="cta" data-ganu="1">Copiar</button></div></div>`
+    +L.map(x=>`<div class="resv" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>${esc(x.f?x.f.nombre:'(ficha no encontrada)')}</b><br><small>${x.vs.length} ${x.vs.length===1?'clase':'clases'} · ${x.ok?'✓ confirmado el '+fechaG(GCONF[x.id]):'sin confirmar'}</small></div>
+      ${x.f?`<button type="button" class="ghost" data-glink="${esc(x.id)}">Mensaje con enlace</button>`:''}${GCONF?(x.ok?`<button type="button" class="ghost" data-gquit="${esc(x.id)}">Quitar</button>`:`<button type="button" class="cta" data-gok="${esc(x.id)}">Confirmar</button>`):''}</div>`).join(''); }
+async function openGuia(){ try{ await window.AGX.loadEvs(); }catch(e){} await guiaLoad();
+  const withEv=new Set((DB.evs||[]).filter(guiaClase).map(v=>String(v.ciudad))), cs=DB.cities.filter(c=>withEv.has(String(c.id))), pre=$('#fcity').value;
+  $('#agGCity').innerHTML=cs.map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+  if(pre&&cs.some(c=>String(c.id)===pre)) $('#agGCity').value=pre;
+  if(!cs.length){ $('#agGOut').innerHTML='<p class="hint">No hay clases semanales publicadas para esas fechas.</p>'; $('#agGHint').textContent=''; } else renderGuia();
+  dlgG.showModal(); }
+$('#agGCity').addEventListener('change',renderGuia);
+$('#agGClose').addEventListener('click',()=>dlgG.close());
+$('#agGOut').addEventListener('click',async e=>{
+  if(e.target.closest('[data-ganu]')){ if(await copyText($('#agGAnu').value)) toast('Anuncio copiado.'); return; }
+  const ok=e.target.closest('[data-gok]'), qu=e.target.closest('[data-gquit]'), ln=e.target.closest('[data-glink]');
+  if(ok||qu){ const id=(ok||qu).dataset[ok?'gok':'gquit'], f=fichaById(id);
+    if(ok&&!confirm('¿Confirmar las clases de '+(f?f.nombre:'este proyecto')+' para la guía? Hazlo solo si te han dicho que están bien.')) return;
+    (ok||qu).disabled=true;
+    try{ await rest('fichas?id=eq.'+id,{method:'PATCH',headers:MIN,body:JSON.stringify({clases_confirmadas_en:ok?new Date().toISOString():null})}); await guiaLoad(); renderGuia(); toast(ok?'Confirmado.':'Quitado de la guía.'); }
+    catch(err){ (ok||qu).disabled=false; toast('No se pudo guardar: '+err.message); } return; }
+  if(ln){ const f=fichaById(ln.dataset.glink); if(!f) return;
+    if(!confirm('¿Crear un enlace de agenda para '+f.nombre+'? Si ya tenía uno, deja de valer.')) return;
+    ln.disabled=true;
+    try{ const t=await rest('rpc/crear_enlace_agenda',{method:'POST',body:JSON.stringify({p_ficha:f.id})}), n=(DB.evs||[]).filter(v=>guiaClase(v)&&v.fid===f.id).length;
+      await copyText(guiaMsg(f,t,n)); ln.textContent='✓ Copiado'; toast('Mensaje con el enlace copiado. Pégalo en la conversación con '+f.nombre+'.'); }
+    catch(err){ toast('No se pudo crear el enlace: '+err.message); } finally{ ln.disabled=false; } } });
 
 // ---- importar lo cargado en la prueba (botón «Exportar» de pruebav3) ----
 $('#agFile').addEventListener('change',async()=>{ const f=$('#agFile').files[0]; if(!f) return;
