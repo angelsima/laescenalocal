@@ -189,6 +189,7 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 .aggrp small{color:var(--muted)}
 .agi{grid-template-columns:1fr auto!important}
 .agi.off{opacity:.55}
+.agi.lotei{opacity:1;border-left:3px solid var(--acento)}
 .agi .when{font-family:var(--mono);font-size:12px;color:var(--muted);display:block}
 .agi .bd{display:inline-block;font-size:11px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px;background:var(--soft)}
 .agi .bd.warn{background:var(--amarillo);color:var(--amarillo-ink)}
@@ -1097,8 +1098,8 @@ window.renderAgenda=function(){
   if(AGV==='ocu'){ const L={}; rows.filter(v=>v.lote).forEach(v=>{ (L[v.lote]=L[v.lote]||[]).push(v); }); rows=rows.filter(v=>!v.lote);
     const o2=v=>v.rep?'0'+v.rep.desde+v.hora:'1'+v.fecha+v.hora;
     paq=Object.keys(L).sort().map(k=>{ const xs=L[k].sort((a,b)=>o2(a).localeCompare(o2(b))), fs=[...new Set(xs.map(v=>fname(v.pid)||fname(v.fid)))].filter(Boolean).join(', ');
-      return `<div class="aggrp lote"><h3>Por revisar: ${esc(fs||'paquete')}</h3><small>${xs.length} ${xs.length===1?'evento':'eventos'} · revisa cada uno (Editar) y publica el paquete, o uno a uno</small>
-        <div class="lote-acts"><button type="button" class="cta" data-lotepub="${esc(k)}">Publicar ${xs.length===1?'este evento':'los '+xs.length}</button><button type="button" class="linkbtn" data-lotedel="${esc(k)}">Borrar el paquete</button></div></div>`+xs.map(item).join(''); }).join('');
+      return `<div class="aggrp lote"><h3>Por revisar: ${esc(fs||'paquete')}</h3><small>${xs.length} ${xs.length===1?'evento':'eventos'} · abajo, «Revisar y editar» en cada uno; cuando esté bien, publica el paquete entero o uno a uno</small>
+        <div class="lote-acts"><button type="button" class="cta" data-lotepub="${esc(k)}">Publicar ${xs.length===1?'este evento':'los '+xs.length}</button><button type="button" class="linkbtn" data-lotedel="${esc(k)}">Borrar el paquete</button></div></div>`+xs.map(v=>item(v).replace('class="item agi off"','class="item agi off lotei"').replace('data-agedit="1">Editar<','data-agedit="1">Revisar y editar<')).join(''); }).join('');
     if(!rows.length){ $('#list').innerHTML=bar+help+paq; return; } }
   const groups={}; rows.forEach(v=>{ (groups[v.fid]=groups[v.fid]||[]).push(v); });
   const ord=v=>v.rep?'0'+((Math.min(...(v.rep.dias.length?v.rep.dias:[dow(v.rep.desde)]).map(x=>(x+6)%7)))+v.hora):'1'+v.fecha+v.hora;
