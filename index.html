@@ -685,6 +685,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .mine-new button{font:inherit;text-align:left;border:1.5px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);padding:12px 14px;cursor:pointer;display:grid;gap:3px}.mine-new button b{font-size:16px}.mine-new button span{font-size:13px;color:var(--muted);line-height:1.35}.mine-new button:hover{background:var(--amarillo);color:var(--amarillo-ink)}.mine-new button:hover span{color:inherit}
 .mine h3{font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:6px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .mine-r{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.mine-r>button.op{all:unset;cursor:pointer;flex:1;display:grid;gap:2px;min-width:0}.mine-r .w{font-size:13px;color:var(--muted)}.mine-r .w b{font-family:var(--mono);font-weight:500;color:var(--ink);margin-left:6px}.mine-r .t{font-weight:700;font-size:15.5px}.mine-r small{font-size:13px;color:var(--muted)}.mine-r .ed{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);padding:6px 12px;cursor:pointer;flex:none}.mine-r .ed:hover{border-color:var(--ink)}
+.mine-guia{border:1.5px dashed var(--ink);border-radius:12px;padding:12px 14px;margin-top:10px;display:grid;gap:6px;justify-items:start}.mine-guia b{font-size:15px}.mine-guia span{font-size:13.5px;line-height:1.4;color:var(--muted)}.mine-guia.ok{border-style:solid;background:var(--amarillo);color:var(--amarillo-ink)}.mine-guia.ok span{color:inherit}
 .mine-foot{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted)}.mine-empty{margin:0;color:var(--muted)}
 .totop{position:fixed;right:16px;bottom:18px;z-index:40;width:46px;height:46px;border-radius:50%;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .totop:hover{background:var(--acento);border-color:var(--acento)}
@@ -1993,6 +1994,9 @@ const cierresDe=(ids,hasta)=>CIERRES.filter(c=>ids.includes(c.ficha_id)&&c.hasta
 const rango=c=>c.desde===c.hasta?fechaCorta(c.desde):'del '+fechaCorta(c.desde)+' al '+fechaCorta(c.hasta);
 // Enlace de agenda de un proyecto (?agenda=<clave>): mete y cambia SOLO sus eventos, sin cuenta. Si además hay sesión de admin, manda admin.
 let LNK=null; const LKK='les-enlace-agenda';
+// Guía de clases: edición en curso y desde cuándo vale una confirmación (cambiarlo aquí, en admin.html y en clases.html para la siguiente)
+const GUIA={periodo:'enero a junio de 2027',desde:'2026-12-01'};
+const guiaOk=()=>!!(LNK&&LNK.conf&&String(LNK.conf).slice(0,10)>=GUIA.desde);
 const LK=()=>!!LNK&&!ADM;
 const ultTxt=v=>{ if(!v.ult||!v.ultEn) return ''; const F=byId(v.ult), d=new Date(v.ultEn); return `<small class="ult">Último cambio con enlace: ${esc(F?F.n:'otra ficha')} · ${d.getDate()}/${d.getMonth()+1}</small>`; };
 const isPart=v=>!!v&&(S.acts[v.act]||{}).p==='comunidad'; // jams, prácticas, quedadas, slams…: solo quien publica añade a quien participa
@@ -2003,11 +2007,11 @@ async function lk(fn,args={}){ const r=await fetch(CFG.url+'/rest/v1/rpc/'+fn,{m
   const txt=await r.text(); if(!r.ok){ let m=txt; try{ m=JSON.parse(txt).message||txt; }catch(e){} if(/caducado|ya no vale/.test(m)) lnkOut(true); throw new Error(m||('HTTP '+r.status)); } return txt?JSON.parse(txt):null; }
 async function lnkInit(){ let t=null, fromUrl=false; try{ const u=new URL(location.href); t=u.searchParams.get('agenda'); if(t){ fromUrl=true; u.searchParams.delete('agenda'); history.replaceState(history.state,'',u); } }catch(e){}
   if(!t){ try{ t=localStorage.getItem(LKK); }catch(e){} } if(!t||S.mode!=='live') return;
-  try{ const i=await api('rpc/enlace_agenda_info',{method:'POST',body:JSON.stringify({t})}); LNK={t,fid:i.id,nombre:i.nombre,ciudad:i.ciudad,caduca:i.caduca}; try{ localStorage.setItem(LKK,t); }catch(e){}
+  try{ const i=await api('rpc/enlace_agenda_info',{method:'POST',body:JSON.stringify({t})}); LNK={t,fid:i.id,nombre:i.nombre,ciudad:i.ciudad,caduca:i.caduca,conf:i.clases_confirmadas_en||null}; try{ localStorage.setItem(LKK,t); }catch(e){}
     if(cityObj(i.ciudad)) S.city=i.ciudad; S.vista='agenda'; S.vUser=true; lnkBar(); }
   catch(e){ try{ localStorage.removeItem(LKK); }catch(x){} if(fromUrl) setTimeout(()=>alert('Este enlace para la agenda ha caducado o ya no vale. Pide uno nuevo a La Escena Local por Instagram.'),300); } }
 function lnkBar(){ const b=$('#lnkBar'); if(!LK()){ b.hidden=true; return; } const hasta=LNK.caduca?fechaLarga(String(LNK.caduca).slice(0,10)):'';
-  b.innerHTML=`<p>Agenda de <b>${esc(LNK.nombre)}</b>. Lo que publiques sale al momento y solo puedes cambiar lo vuestro.${hasta?` El enlace vale hasta el ${esc(hasta)}.`:''}</p><div class="acts"><button type="button" class="cta" data-lkmine="1">Vuestra agenda</button><button type="button" data-evadd="1">+ Añadir</button><button type="button" data-lnkvac="1">Vacaciones</button><button type="button" data-lnkout="1">Salir</button></div>`; b.hidden=false; }
+  b.innerHTML=`<p>Agenda de <b>${esc(LNK.nombre)}</b>. Lo que publiques sale al momento y solo puedes cambiar lo vuestro.${hasta?` El enlace vale hasta el ${esc(hasta)}.`:''}${guiaOk()?'':` <b>¿Dais clases?</b> Confirmadlas en «Vuestra agenda» para salir en la guía de clases de ${esc(GUIA.periodo)}.`}</p><div class="acts"><button type="button" class="cta" data-lkmine="1">Vuestra agenda</button><button type="button" data-evadd="1">+ Añadir</button><button type="button" data-lnkvac="1">Vacaciones</button><button type="button" data-lnkout="1">Salir</button></div>`; b.hidden=false; }
 // «Vuestra agenda»: con el enlace de agenda, un botón siempre a mano (abajo a la izquierda) que abre todo lo vuestro, para editar, y para crear algo nuevo
 function mineList(){ if(!LK()) return []; return EVS.filter(v=>papel(v)); }
 function lkFab(){ const b=$('#lkFab'); if(!b) return; if(!LK()||!S.cur){ b.hidden=true; return; } const n=mineList().length; b.innerHTML=`Vuestra agenda<small>${n}</small>`; b.hidden=false; }
@@ -2016,9 +2020,12 @@ function openMine(){ if(!LK()) return; const L=mineList(), days=[...Array(120)].
   const row=(v,d,cuando)=>`<div class="mine-r"><button type="button" class="op" data-mineev="${esc(v.id+'@'+d)}"><span class="w">${esc(cuando)}<b>${esc(v.hora)}</b></span><span class="t">${esc(v.titulo)}</span><small>${esc(rol(v))}</small></button>${canEd(v)?`<button type="button" class="ed" data-mineed="${esc(v.id)}">Editar</button>`:`<button type="button" class="ed" data-mineev="${esc(v.id+'@'+d)}">Cambiar</button>`}</div>`;
   const su=L.filter(v=>!v.rep).map(v=>[v,next(v)]).filter(x=>x[1]).sort((a,b)=>(a[1]+a[0].hora).localeCompare(b[1]+b[0].hora));
   const fi=L.filter(v=>v.rep).map(v=>[v,next(v)]).filter(x=>x[1]).sort((a,b)=>a[1].localeCompare(b[1])||a[0].hora.localeCompare(b[0].hora));
-  const hasta=LNK.caduca?fechaLarga(String(LNK.caduca).slice(0,10)):'';
+  const hasta=LNK.caduca?fechaLarga(String(LNK.caduca).slice(0,10)):'', conCl=fi.some(([v])=>isClase(v)), ciu=esc(LNK.ciudad||'tu ciudad');
+  const guia=guiaOk()?`<div class="mine-guia ok"><b>Guía de clases de ${esc(GUIA.periodo)}</b><span>✓ Confirmado el ${esc(fechaLarga(String(LNK.conf).slice(0,10)))}. Saldréis en la guía. Si cambiáis algo antes de que salga, entra con los cambios.</span></div>`
+    :conCl?`<div class="mine-guia"><b>Guía de clases de ${esc(GUIA.periodo)}</b><span>Vamos a sacar una guía con todas las clases de ${ciu}. Revisad abajo vuestras clases (días, horas, precio y nivel) y, si está todo bien, confirmadlo para salir.</span><button type="button" class="cta" data-guiaok="1">Está todo bien, confirmar</button></div>`
+    :`<div class="mine-guia"><b>¿Dais clases?</b><span>Vamos a sacar una guía con todas las clases de ${ciu}, de ${esc(GUIA.periodo)}. Añadid las vuestras con «+ Clases o programación» y confirmadlas aquí para salir.</span></div>`;
   $('#mineTit').textContent='Agenda de '+LNK.nombre;
-  $('#mineBody').innerHTML=`<div class="mine-new"><button type="button" data-minenew="suelto"><b>+ Un evento</b><span>Concierto, función, taller, quedada… En uno o varios días.</span></button><button type="button" data-minenew="prog"><b>+ Clases o programación</b><span>Lo que se repite cada semana, o varias cosas de golpe.</span></button></div>
+  $('#mineBody').innerHTML=`<div class="mine-new"><button type="button" data-minenew="suelto"><b>+ Un evento</b><span>Concierto, función, taller, quedada… En uno o varios días.</span></button><button type="button" data-minenew="prog"><b>+ Clases o programación</b><span>Lo que se repite cada semana, o varias cosas de golpe.</span></button></div>${guia}
     ${!su.length&&!fi.length?'<p class="mine-empty">Todavía no tenéis nada en la agenda. Empezad con uno de los dos botones de arriba.</p>':''}
     ${su.length?`<h3>Próximos eventos · ${su.length}</h3>${su.map(([v,d])=>row(v,d,diaCorto(d))).join('')}`:''}
     ${fi.length?`<h3>Clases y citas fijas · ${fi.length}</h3>${fi.map(([v,d])=>row(v,d,repTxt(v.rep)+(v.rep.hasta?', hasta el '+fechaCorta(v.rep.hasta):''))).join('')}`:''}
@@ -2026,6 +2033,9 @@ function openMine(){ if(!LK()) return; const L=mineList(), days=[...Array(120)].
   const d=$('#dlgMine'); if(!d.open) d.showModal(); }
 $('#lkFab').addEventListener('click',openMine); $('#mineX').addEventListener('click',()=>$('#dlgMine').close());
 $('#dlgMine').addEventListener('click',e=>{ const d=$('#dlgMine'); if(e.target===d){ d.close(); return; }
+  if(e.target.closest('[data-guiaok]')){ const b=e.target.closest('[data-guiaok]'); b.disabled=true;
+    lk('enlace_agenda_confirmar_clases').then(ts=>{ LNK.conf=ts||new Date().toISOString(); lnkBar(); openMine(); toast('Confirmado. Saldréis en la guía de clases.'); })
+      .catch(ex=>{ b.disabled=false; toast('No se pudo confirmar: '+ex.message); }); return; }
   const nw=e.target.closest('[data-minenew]'); if(nw){ d.close(); openEvAdd(null); if(nw.dataset.minenew==='prog') setModo('prog'); return; }
   const ed=e.target.closest('[data-mineed]'); if(ed){ const b=EVS.find(x=>x.id===ed.dataset.mineed); if(b&&canEd(b)){ d.close(); openEvAdd(b); } return; }
   const op=e.target.closest('[data-mineev]'); if(op){ d.close(); openEv(op.dataset.mineev); return; }
