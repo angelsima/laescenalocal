@@ -103,6 +103,23 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:16px;font-si
 .g .pend{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:0 8px;margin-left:6px;border:1px solid var(--no);color:var(--no);vertical-align:2px}
 .g.full li.cmp{opacity:.7}
 .msg{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+h2.parte{font-size:clamp(26px,5vw,32px);margin:40px 0 4px}
+h2.parte::after{content:"";display:block;height:6px;width:64px;background:var(--amarillo);border-radius:3px;margin-top:6px}
+.toc2 p{margin:16px 0 0;font-size:14px}
+.toc2 .toc{margin-top:6px}
+.esp{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px 8px;margin:0 0 12px;break-inside:avoid-page}
+.eh{display:flex;gap:12px;align-items:center;margin-bottom:6px;break-after:avoid}
+.eh h3{margin:0;font-size:19px}.eh h3 a{text-decoration:none}
+.eh .where{margin:0}
+.hor{font-size:13.5px}
+.dia{display:grid;grid-template-columns:92px 1fr;gap:0 10px;border-top:1px solid var(--line);padding:6px 0 2px}
+.dia .dn{font-family:var(--display);font-weight:600;font-size:15px}
+.dia ul{list-style:none;padding:0;margin:0}
+.dia li{font-size:15px;line-height:1.45;margin:0 0 4px}
+.dia li i{font-style:normal;color:var(--muted)}
+.dia li.cmp{opacity:.7}
+.dia .pend,.g .pend{display:inline-block;font-size:11.5px;font-weight:600;border-radius:999px;padding:0 8px;margin-left:6px;border:1px solid var(--no);color:var(--no)}
+@media (max-width:560px){.dia{grid-template-columns:1fr}.dia .dn{margin-bottom:2px}}
 .join{border:2px solid var(--ink);background:var(--amarillo);color:var(--amarillo-ink);border-radius:16px;padding:14px 18px;margin:36px 0 0}
 .join b{font-family:var(--display);font-size:19px;display:block;margin-bottom:4px}
 .join p{margin:0 0 6px;font-size:15.5px}
@@ -132,6 +149,12 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:16px;font-si
   .g .ig,.g .where{font-size:8.5pt}
   .g li{font-size:9pt;margin:0 0 1px;line-height:1.3}
   a{text-decoration:none}
+  h2.parte{font-size:17pt;margin:4px 0 4px}h2.parte::after{height:3px;width:30mm;margin-top:2px}
+  h2.parte.p2{break-before:page}
+  .esp{border:0;border-left:2px solid var(--line);border-radius:0;padding:0 0 0 7px;margin:0 0 8px;break-inside:auto}
+  .eh{gap:2.5mm;margin-bottom:2px}.eh h3{font-size:11pt}.eh .av{width:9mm;height:9mm;border-radius:2mm;font-size:8pt}
+  .dia{grid-template-columns:15mm 1fr;padding:2px 0 1px;break-inside:avoid}.dia .dn{font-size:9pt}.dia li{font-size:9pt;line-height:1.3;margin:0 0 1px}
+  .solo .esp{border:0;padding:0}.solo .dia{grid-template-columns:24mm 1fr}.solo .dia li{font-size:10.5pt}.solo .dia .dn{font-size:11pt}
   .join{margin-top:12px;padding:8px 12px;break-inside:avoid;border-width:1.5px}
   .join b{font-size:12pt}.join p{font-size:9pt}
 }
@@ -177,7 +200,11 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:16px;font-si
     var t=v.repite==='semanal'?cap(listaY(ds.map(function(x){ return DIAS[x]; })))
       :v.repite==='quincenal'?cap(listaY(ds.map(function(x){ return DIAS[x]; })))+', cada dos semanas'
       :v.modo_mes==='nth'?'El '+ORD[Math.ceil(d0.getDate()/7)]+' '+DIAS[d0.getDay()]+' de cada mes':'El día '+d0.getDate()+' de cada mes';
-    var h=(v.hora||'').slice(0,5), f=(v.hora_fin||'').slice(0,5); return t+(h?' · '+h+(f?'–'+f:''):''); }
+    return t+(horas(v)?' · '+horas(v):''); }
+  var horas=function(v){ var h=(v.hora||'').slice(0,5), f=(v.hora_fin||'').slice(0,5); return h?h+(f?'–'+f:''):''; };
+  // Cursos que no duran todo el semestre: «Desde el 15 de febrero», «Hasta el 13 de mayo», «Del 15 de febrero al 13 de mayo»
+  var rango=function(v){ var d=v.fecha>GUIA.ini?fechaTxt(v.fecha):'', h=!v.renovable&&v.hasta&&v.hasta<GUIA.fin?fechaTxt(v.hasta):'';
+    return d&&h?'Del '+d+' al '+h:d?'Desde el '+d:h?'Hasta el '+h:''; };
   function primerDia(v){ var ds=(v.dias||[]).slice().sort(function(a,b){ return sem(a)-sem(b); }); return ds.length?sem(ds[0]):9; }
   function cityList(cs,msg){ app.innerHTML='<h1>Dónde aprender</h1><p class="lead">'+esc(msg)+'</p><ul class="cityl">'+cs.map(function(c){ return '<li><a href="?c='+encodeURIComponent(c.nombre)+'">'+esc(c.nombre)+'</a></li>'; }).join('')+'</ul>'; }
   function join(C){ var pl=fechaTxt(GUIA.plazo);
@@ -198,56 +225,105 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:16px;font-si
       var evs=r[2].filter(function(v){ return cls[v.actividad_id]; });
       var ids={}; evs.forEach(function(v){ ids[v.ficha_id]=1; if(v.espacio_id) ids[v.espacio_id]=1; });
       var list=Object.keys(ids); if(!list.length) return render(C,[],{},D);
-      return api('fichas?select=id,nombre,instagram,barrio,municipio,imagen,clases_confirmadas_en&id=in.('+list.join(',')+')').then(function(fs){ var F={}; fs.forEach(function(f){ F[f.id]=f; }); render(C,evs,F,D); });
+      return api('fichas?select=id,nombre,formato,instagram,barrio,municipio,imagen,clases_confirmadas_en&id=in.('+list.join(',')+')').then(function(fs){ var F={}; fs.forEach(function(f){ F[f.id]=f; }); render(C,evs,F,D); });
     });
   }).catch(function(e){ app.innerHTML='<h1>Dónde aprender</h1><p class="msg">No se ha podido cargar la guía. Prueba a recargar la página.</p>'; });
 
   function render(C,evs,F,D){
-    var ok=function(id){ var f=F[id]; return !!(f&&f.clases_confirmadas_en&&f.clases_confirmadas_en.slice(0,10)>=GUIA.desde); };
-    var all=evs.filter(function(v){ return F[v.ficha_id]; }), shown=all.filter(function(v){ return BORR||ok(v.ficha_id); });
-    var nOrgs=function(a){ var s={}; a.forEach(function(v){ s[v.ficha_id]=1; }); return Object.keys(s).length; };
+    var okF=function(id){ var f=id&&F[id]; return !!(f&&f.clases_confirmadas_en&&f.clases_confirmadas_en.slice(0,10)>=GUIA.desde); };
+    // Sale si lo confirma quien organiza o el espacio donde se da
+    var ok=function(v){ return okF(v.ficha_id)||okF(v.espacio_id); };
+    var ESP=Q.get('espacio')||'';
+    var all=evs.filter(function(v){ return F[v.ficha_id]; }), shown=all.filter(function(v){ return BORR||ok(v); });
+    var cnt=function(a,k){ var s={}; a.forEach(function(v){ var x=k(v); if(x) s[x]=1; }); return Object.keys(s).length; };
     var hoy=new Date(), hoyTxt=hoy.getDate()+' de '+MESES[hoy.getMonth()]+' de '+hoy.getFullYear();
-    var url='laescenalocal.es/clases.html?c='+encodeURIComponent(C.nombre);
-    var h='<h1>Dónde aprender en '+esc(C.nombre)+'</h1>'
-      +'<p class="lead">Las clases de <b>'+esc(GUIA.periodo)+'</b>: lo que dan los proyectos, espacios y escuelas de la ciudad, con días, horarios y precios.</p>';
-    if(BORR) h+='<p class="draft noprint"><b>Borrador.</b> Salen también los proyectos que aún no han confirmado sus clases (marcados «sin confirmar»). La guía pública solo enseña los confirmados.</p>';
-    if(!shown.length){
-      h+='<p class="msg">La guía de '+esc(GUIA.periodo)+' está en marcha y todavía ningún proyecto ha confirmado sus clases. '
-        +(all.length?'De momento puedes ver las '+all.length+' clases que hay en <a href="./?c='+encodeURIComponent(C.nombre)+'&vista=agenda">la agenda</a>.':'')+'</p>'+join(C);
-      app.innerHTML=h; return; }
-    // familia → disciplina → proyecto
+    var base='laescenalocal.es/clases.html?c='+encodeURIComponent(C.nombre);
+    // espacio de cada clase: el espacio con ficha; si no hay, el propio organizador cuando es un espacio; si no, «Otros sitios»
+    var espOf=function(v){ if(v.espacio_id&&F[v.espacio_id]) return v.espacio_id; var O=F[v.ficha_id]; return O&&O.formato==='espacio'&&!v.lugar?v.ficha_id:''; };
     var famOf=function(v){ var ed=(v.evento_disciplina||[]).slice().sort(function(a,b){ return (a.orden||0)-(b.orden||0); }), d=ed.length&&D[ed[0].disciplina_id];
       if(d) return {fam:d.familia||'Otras',disc:d.nombre,ord:d.orden||0};
       var f=(v.familias||[])[0]; return {fam:f||'Otras',disc:v.otra_disciplina||f||'Otras',ord:999}; };
+    var sitio=function(v){ var P=v.espacio_id&&F[v.espacio_id]; if(P) return P.nombre+(P.barrio?' ('+P.barrio+')':''); return (v.lugar||'')+(v.localidad?' ('+v.localidad+')':''); };
+    var bitsOf=function(v){ var nv=v.nivel&&NIVEL[v.nivel];
+      return [rango(v), nv&&v.titulo.toLowerCase().indexOf(nv.toLowerCase().replace('nivel ','').slice(0,6))<0?nv:'', PUB[(v.publico||[])[0]]||(v.peques?'En familia':''), v.completo?'Grupo completo':v.clase_prueba?'Clase de prueba':'', v.gratis?'Gratis':(v.precio||'')].filter(Boolean); };
+    var pend=function(v){ return BORR&&!ok(v)?'<span class="pend">sin confirmar</span>':''; };
+    var avatar=function(f,cl){ return '<span class="'+(cl||'av')+'" aria-hidden="true">'+esc(ini(f.nombre))+(f.imagen?'<img src="'+esc(img(f.imagen))+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</span>'; };
+    var fichaA=function(id){ return '<a href="./?f='+encodeURIComponent(id)+'&c='+encodeURIComponent(C.nombre)+'">'+esc(F[id].nombre)+'</a>'; };
+    var igOf=function(f){ var ig=(f.instagram||'').replace(/^@/,''); return ig?' <span class="ig">@'+esc(ig)+'</span>':''; };
+
+    // ---------- parte 2: un espacio, con su semana ----------
+    function espHTML(key,vs,solo){ var E=key&&key.indexOf('lugar:')<0?F[key]:null, rows={};
+      vs.forEach(function(v){ var d0=new Date(v.fecha+'T12:00:00'), extra=v.repite==='quincenal'?'Cada dos semanas':v.repite==='mensual'?(v.modo_mes==='nth'?'El '+ORD[Math.ceil(d0.getDate()/7)]+' '+DIAS[d0.getDay()]+' de cada mes':''):'';
+        var ds=v.repite==='mensual'?(v.modo_mes==='nth'?[d0.getDay()]:[]):(v.dias||[]);
+        if(!ds.length){ (rows[7]=rows[7]||[]).push({v:v,x:'El día '+d0.getDate()+' de cada mes'}); return; }
+        ds.forEach(function(d){ (rows[sem(d)]=rows[sem(d)]||[]).push({v:v,x:extra}); }); });
+      var disc=function(v){ var k=famOf(v), t=v.titulo.toLowerCase(), dn=k.disc.toLowerCase(); return k.disc&&k.disc!=='Otras'&&t.indexOf(dn.split(/[ ,]/)[0].slice(0,6))<0?k.disc+': ':''; };
+      var h='<article class="esp" id="e-'+esc(key||'otros')+'">';
+      if(E) h+='<header class="eh">'+avatar(E)+'<div><h3>'+fichaA(key)+'</h3><p class="where">'+esc([E.barrio,E.municipio&&E.municipio!==C.nombre?E.municipio:''].filter(Boolean).join(', '))+igOf(E)+'</p>'
+        +(solo?'':'<a class="hor noprint" href="?c='+encodeURIComponent(C.nombre)+'&espacio='+encodeURIComponent(key)+(BORR?'&borrador=1':'')+'">Horario de este espacio</a>')+'</div></header>';
+      else h+='<header class="eh"><div><h3>'+esc(key.slice(6)||'Otros sitios')+'</h3></div></header>';
+      Object.keys(rows).sort(function(a,b){ return a-b; }).forEach(function(d){
+        var L=rows[d].sort(function(a,b){ return (a.v.hora||'').localeCompare(b.v.hora||''); });
+        h+='<div class="dia"><b class="dn">'+(+d===7?'Cada mes':cap(DIAS[(+d+1)%7]))+'</b><ul>'+L.map(function(o){ var v=o.v, org=v.ficha_id!==key?' <i>· con</i> '+fichaA(v.ficha_id):'', bits=[o.x].concat(bitsOf(v)).filter(Boolean);
+          return '<li'+(v.completo?' class="cmp"':'')+'><b>'+esc(horas(v))+'</b> '+esc(disc(v)+v.titulo)+org+(bits.length?' <i>· '+esc(bits.join(' · '))+'</i>':'')+pend(v)+'</li>'; }).join('')+'</ul></div>'; });
+      return h+'</article>'; }
+    var byE={}; shown.forEach(function(v){ var k=espOf(v)||('lugar:'+(v.lugar||'')); (byE[k]=byE[k]||[]).push(v); });
+    var eKeys=Object.keys(byE).sort(function(a,b){ var A=a.indexOf('lugar:')===0, B=b.indexOf('lugar:')===0; if(A!==B) return A?1:-1; return (A?a:F[a].nombre).localeCompare(B?b:F[b].nombre,'es'); });
+    var bar=function(u){ return '<div class="bar"><button type="button" class="cta" id="pdf">Descargar en PDF</button><button type="button" class="ghost" id="share" data-u="'+esc(u)+'">Compartir</button></div>'
+      +'<p class="note noprint" style="margin:2px 0 0">Para el PDF se abre la ventana de imprimir: elige «Guardar como PDF».</p>'; };
+
+    var h='';
+    if(ESP){ var E=F[ESP];
+      if(!E){ h='<h1>Dónde aprender en '+esc(C.nombre)+'</h1><p class="msg">Ese espacio no tiene clases en la guía. Mira <a href="?c='+encodeURIComponent(C.nombre)+'">todas las clases de '+esc(C.nombre)+'</a>.</p>'; app.innerHTML=h; return; }
+      document.title='Clases en '+E.nombre+' · '+GUIA.periodo+' · La Escena Local';
+      h='<h1>Clases en '+esc(E.nombre)+'</h1><p class="lead">Horario de <b>'+esc(GUIA.periodo)+'</b>.</p>';
+      if(BORR) h+='<p class="draft noprint"><b>Borrador.</b> Salen también las clases sin confirmar.</p>';
+      if(!byE[ESP]){ h+='<p class="msg">Todavía no hay clases confirmadas en este espacio. Mira <a href="?c='+encodeURIComponent(C.nombre)+'">todas las clases de '+esc(C.nombre)+'</a>.</p>'+join(C); app.innerHTML=h; return; }
+      var u1=base+'&espacio='+encodeURIComponent(ESP);
+      h+='<p class="meta ponly">Actualizado el '+esc(hoyTxt)+' · '+esc(u1)+'</p>'+bar(u1)+'<div class="solo">'+espHTML(ESP,byE[ESP],true)+'</div>'
+        +'<p class="note">Antes de ir, escribe a quien da la clase: puede haber cambios. Todas las clases de '+esc(C.nombre)+' en <a href="?c='+encodeURIComponent(C.nombre)+'">'+esc(base)+'</a>.</p>';
+      app.innerHTML=h; wire(u1,'Clases en '+E.nombre+' ('+GUIA.periodo+')'); return; }
+
+    h='<h1>Dónde aprender en '+esc(C.nombre)+'</h1>'
+      +'<p class="lead">Las clases de <b>'+esc(GUIA.periodo)+'</b>: lo que dan los proyectos, espacios y escuelas de la ciudad, con días, horarios y precios.</p>';
+    if(BORR) h+='<p class="draft noprint"><b>Borrador.</b> Salen también las clases que aún no ha confirmado ni quien las da ni el espacio (marcadas «sin confirmar»). La guía pública solo enseña las confirmadas.</p>';
+    if(!shown.length){
+      h+='<p class="msg">La guía de '+esc(GUIA.periodo)+' está en marcha y todavía nadie ha confirmado sus clases. '
+        +(all.length?'De momento puedes ver las '+all.length+' clases que hay en <a href="./?c='+encodeURIComponent(C.nombre)+'&vista=agenda">la agenda</a>.':'')+'</p>'+join(C);
+      app.innerHTML=h; return; }
     var T={}; shown.forEach(function(v){ var k=famOf(v); T[k.fam]=T[k.fam]||{n:0,ds:{}}; T[k.fam].n++; var ds=T[k.fam].ds; ds[k.disc]=ds[k.disc]||{ord:k.ord,vs:[]}; ds[k.disc].vs.push(v); });
     var fams=Object.keys(T).sort(function(a,b){ return a==='Otras'?1:b==='Otras'?-1:T[b].n-T[a].n||a.localeCompare(b,'es'); });
-    var sitio=function(v){ var P=v.espacio_id&&F[v.espacio_id]; if(P) return P.nombre+(P.barrio?' ('+P.barrio+')':''); return (v.lugar||'')+(v.localidad?' ('+v.localidad+')':''); };
-    h+='<p class="meta">'+nOrgs(shown)+' '+(nOrgs(shown)===1?'proyecto':'proyectos')+' · '+shown.length+' '+(shown.length===1?'grupo':'grupos')+' · Horarios confirmados por cada proyecto. Antes de ir, mira su ficha o escríbeles: puede haber cambios.</p>'
-      +'<p class="meta ponly">Guía actualizada el '+esc(hoyTxt)+' · Versión al día en '+esc(url)+'</p>'
-      +'<div class="bar"><button type="button" class="cta" id="pdf">Descargar en PDF</button><button type="button" class="ghost" id="share">Compartir</button></div>'
-      +'<p class="note noprint" style="margin:2px 0 0">Para el PDF se abre la ventana de imprimir: elige «Guardar como PDF».</p>'
-      +'<ul class="toc">'+fams.map(function(f,i){ return '<li><a href="#f'+i+'">'+esc(f)+' · '+T[f].n+'</a></li>'; }).join('')+'</ul><div class="cols">';
+    var nE=eKeys.filter(function(k){ return k.indexOf('lugar:')<0; }).length;
+    h+='<p class="meta">'+shown.length+' '+(shown.length===1?'grupo':'grupos')+' · '+(function(n){ return n+' '+(n===1?'proyecto':'proyectos'); })(cnt(shown,function(v){ return v.ficha_id; }))+' · '+nE+' '+(nE===1?'espacio':'espacios')+' · Horarios confirmados por quien da las clases o por el espacio. Antes de ir, escríbeles: puede haber cambios.</p>'
+      +'<p class="meta ponly">Guía actualizada el '+esc(hoyTxt)+' · Versión al día en '+esc(base)+'</p>'+bar(base)
+      +'<div class="toc2 noprint"><p><b>1. Por disciplina</b></p><ul class="toc">'+fams.map(function(f,i){ return '<li><a href="#f'+i+'">'+esc(f)+' · '+T[f].n+'</a></li>'; }).join('')+'</ul>'
+      +'<p><b>2. Por espacio</b></p><ul class="toc">'+eKeys.map(function(k){ return '<li><a href="#e-'+esc(k.indexOf('lugar:')===0?'otros':k)+'">'+esc(k.indexOf('lugar:')===0?(k.slice(6)||'Otros sitios'):F[k].nombre)+' · '+byE[k].length+'</a></li>'; }).join('')+'</ul></div>';
+    // ---------- parte 1: por disciplina ----------
+    h+='<h2 class="parte">1. Por disciplina</h2><div class="cols">';
     fams.forEach(function(f,i){ var ds=T[f].ds, dn=Object.keys(ds).sort(function(a,b){ return ds[a].ord-ds[b].ord||a.localeCompare(b,'es'); });
       h+='<section class="fam" id="f'+i+'"><h2>'+esc(f)+'</h2>';
       dn.forEach(function(d){ var by={}; ds[d].vs.forEach(function(v){ (by[v.ficha_id]=by[v.ficha_id]||[]).push(v); });
         h+='<div class="disc">'+(dn.length>1||d!==f?'<h3>'+esc(d)+'</h3>':'');
         Object.keys(by).sort(function(a,b){ return F[a].nombre.localeCompare(F[b].nombre,'es'); }).forEach(function(id){
           var Fi=F[id], vs=by[id].sort(function(a,b){ return primerDia(a)-primerDia(b)||(a.hora||'').localeCompare(b.hora||''); });
-          var sit=vs.map(sitio), uno=sit.every(function(s){ return s===sit[0]; }), ig=(Fi.instagram||'').replace(/^@/,'');
+          var sit=vs.map(sitio), uno=sit.every(function(s){ return s===sit[0]; });
           var P0=vs[0].espacio_id&&vs[0].espacio_id!==id&&F[vs[0].espacio_id], foto=Fi.imagen||(P0&&uno?P0.imagen:'');
-          h+='<article class="g"><span class="av" aria-hidden="true">'+esc(ini(Fi.nombre))+(foto?'<img src="'+esc(img(foto))+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</span><div><h4><a href="./?f='+encodeURIComponent(id)+'&c='+encodeURIComponent(C.nombre)+'">'+esc(Fi.nombre)+'</a>'+(ig?' <span class="ig">@'+esc(ig)+'</span>':'')+(BORR&&!ok(id)?'<span class="pend">sin confirmar</span>':'')+'</h4>'
+          h+='<article class="g">'+avatar({nombre:Fi.nombre,imagen:foto})+'<div><h4>'+fichaA(id)+igOf(Fi)+'</h4>'
             +(uno&&sit[0]&&sit[0]!==Fi.nombre?'<p class="where">'+(P0&&P0.imagen&&Fi.imagen?'<span class="mini"><img src="'+esc(img(P0.imagen))+'" alt="" loading="lazy" onerror="this.parentNode.remove()"></span>':'')+'En '+esc(sit[0])+'</p>':'')+'<ul>'
-            +vs.map(function(v,k){ var nv=v.nivel&&NIVEL[v.nivel], bits=[nv&&v.titulo.toLowerCase().indexOf(nv.toLowerCase().replace('nivel ','').slice(0,6))<0?nv:'', PUB[(v.publico||[])[0]]||(v.peques?'En familia':''), v.completo?'Grupo completo':v.clase_prueba?'Clase de prueba':'', v.gratis?'Gratis':(v.precio||'')].filter(Boolean);
-              return '<li'+(v.completo?' class="cmp"':'')+'><b>'+esc(cuando(v))+'</b> · '+esc(v.titulo)+(!uno&&sit[k]?' · en '+esc(sit[k]):'')+(bits.length?' <i>· '+esc(bits.join(' · '))+'</i>':'')+'</li>'; }).join('')
+            +vs.map(function(v,k){ var bits=bitsOf(v);
+              return '<li'+(v.completo?' class="cmp"':'')+'><b>'+esc(cuando(v))+'</b> · '+esc(v.titulo)+(!uno&&sit[k]?' · en '+esc(sit[k]):'')+(bits.length?' <i>· '+esc(bits.join(' · '))+'</i>':'')+pend(v)+'</li>'; }).join('')
             +'</ul></div></article>'; });
         h+='</div>'; });
       h+='</section>'; });
-    h+='</div>'+join(C);
-    app.innerHTML=h;
+    // ---------- parte 2: por espacio ----------
+    h+='</div><h2 class="parte p2">2. Por espacio</h2><p class="note">Lo que se da en cada sitio, día a día, lo organice quien lo organice.</p><div class="cols">'+eKeys.map(function(k){ return espHTML(k,byE[k],false); }).join('')+'</div>'+join(C);
+    app.innerHTML=h; wire(base,'Dónde aprender en '+C.nombre+': las clases de '+GUIA.periodo);
+  }
+  function wire(url,t){
     document.getElementById('pdf').addEventListener('click',function(){ window.print(); });
-    document.getElementById('share').addEventListener('click',function(){ var u='https://'+url, t='Dónde aprender en '+C.nombre+': las clases de '+GUIA.periodo;
+    document.getElementById('share').addEventListener('click',function(){ var u='https://'+url;
       if(navigator.share){ navigator.share({title:t,url:u}).catch(function(){}); return; }
-      (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){ var b=document.getElementById('share'); b.textContent='✓ Enlace copiado'; }).catch(function(){ prompt('Copia el enlace:',u); }); });
+      (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){ document.getElementById('share').textContent='✓ Enlace copiado'; }).catch(function(){ prompt('Copia el enlace:',u); }); });
   }
 })();
 </script>
