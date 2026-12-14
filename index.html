@@ -631,6 +631,10 @@ label.chk input{width:auto;padding:0;margin:0;accent-color:var(--acento)}
 .foot-txt{display:inline-flex;align-items:center;gap:10px}
 .foot-logo{width:30px;height:30px;flex:none}
 .foot-legal{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:12px}
+.agwa{margin:22px 0 6px;text-align:center;font-size:15px;line-height:1.4}
+.agwa a{font-weight:600;text-decoration-color:#25D366;text-decoration-thickness:2.5px;text-underline-offset:3px}
+.agwa a::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#25D366;margin-right:7px;vertical-align:1px}
+.agwa small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 header{position:relative}
 .help{position:absolute;z-index:6;top:max(10px,env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--ink);border-radius:50%;background:var(--surface);color:var(--ink);font-family:var(--display);font-weight:800;font-size:19px;line-height:1;text-decoration:none;box-shadow:0 2px 0 var(--ink)}
 .help:hover{background:var(--amarillo);color:var(--amarillo-ink)}
@@ -977,7 +981,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 
 <footer class="wrap">
   <span class="foot-txt"><svg class="foot-logo" viewBox="18 18 204 204" aria-hidden="true" focusable="false"><circle style="stroke:var(--ink)" cx="120" cy="120" r="98" fill="none" stroke-width="3.6" opacity="0.7"/><path style="stroke:var(--ink)" d="M132.0 112.0Q176.3 117.4 214.7 94.6" fill="none" stroke-width="4.0" stroke-linecap="round" stroke-dasharray="9 7" opacity="0.7"/><path style="stroke:var(--ink)" d="M132.0 112.0Q153.4 70.9 145.4 25.3" fill="none" stroke-width="4.0" stroke-linecap="round" stroke-dasharray="9 7" opacity="0.7"/><path style="stroke:var(--ink)" d="M132.0 112.0Q101.8 67.5 50.7 50.7" fill="none" stroke-width="4.0" stroke-linecap="round" stroke-dasharray="9 7" opacity="0.7"/><path style="stroke:var(--ink)" d="M132.0 112.0Q73.0 110.5 25.3 145.4" fill="none" stroke-width="4.0" stroke-linecap="round" stroke-dasharray="9 7" opacity="0.7"/><path style="stroke:var(--ink)" d="M132.0 112.0Q95.9 157.0 94.6 214.7" fill="none" stroke-width="4.0" stroke-linecap="round" stroke-dasharray="9 7" opacity="0.7"/><path style="stroke:var(--ink)" d="M132.0 112.0Q147.5 160.4 189.3 189.3" fill="none" stroke-width="4.0" stroke-linecap="round" stroke-dasharray="9 7" opacity="0.7"/><circle cx="132" cy="112" r="62" fill="#FFD36B"/><path style="fill:var(--amarillo-ink);stroke:var(--amarillo-ink)" d="M115.5 72.0L172.9 72.0L169.4 88.4L130.9 88.4L127.4 104.8L156.1 104.8L152.6 121.2L123.9 121.2L120.4 137.6L159.0 137.6L155.5 154.0L98.1 154.0Z" stroke-width="1.2" stroke-linejoin="miter"/><circle style="fill:var(--acento)" cx="214.7" cy="94.6" r="12"/><circle style="fill:var(--ink)" cx="145.4" cy="25.3" r="8"/><circle cx="50.7" cy="50.7" r="12" fill="#FFD36B"/><circle style="fill:var(--ink)" cx="25.3" cy="145.4" r="8"/><circle style="fill:var(--acento)" cx="94.6" cy="214.7" r="12"/><circle style="fill:var(--ink)" cx="189.3" cy="189.3" r="8"/></svg><span>Cada ficha se revisa a mano antes de publicarse.</span></span>
-  <nav class="foot-legal" aria-label="Información"><a href="acerca.html">Qué es La Escena Local</a><a href="privacidad.html">Privacidad</a><a href="aviso-legal.html">Aviso legal</a></nav>
+  <nav class="foot-legal" aria-label="Información"><a href="acerca.html">Qué es La Escena Local</a><a href="whatsapp.html">Planes por WhatsApp</a><a href="privacidad.html">Privacidad</a><a href="aviso-legal.html">Aviso legal</a></nav>
 </footer>
 
 <button type="button" class="fab" id="fabMap" data-openmap="1" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>Ver mapa</button>
@@ -1233,6 +1237,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const igUrl=h=>'https://www.instagram.com/'+encodeURIComponent(h)+'/';
 const today=new Date().toISOString().slice(0,10);
 const cityObj=n=>S.cities.find(c=>c.nombre===n);
+// Canal de WhatsApp de la ciudad (si tiene): una línea discreta al final de la agenda
+function waLine(){ const c=cityObj(S.city); if(!c||!c.wa||LK()) return ''; return `<p class="agwa"><a href="${esc(c.wa)}" target="_blank" rel="noopener">Recibe los planes de ${esc(c.nombre)} en WhatsApp</a><small>Un canal: solo lees, nadie ve tu número</small></p>`; }
 // Zonas: cada ciudad de la lista agrupa varios municipios; el primero es el principal
 const mainMuni=c=>(c&&c.munis&&c.munis[0])||(c&&c.nombre)||'';
 function munOf(e){ if(e.muni) return e.muni; const c=S.cities.find(x=>x.id===(e.cities||[])[0])||cityObj(S.city); return mainMuni(c); }
@@ -1270,13 +1276,13 @@ async function boot(){
   S.loading=true; S.cache={}; render();
   try{
     const [cs,ds,as,cnt]=await Promise.all([
-      api('ciudades?select=id,nombre,provincia,estado,municipios&order=nombre').catch(()=>api('ciudades?select=id,nombre,provincia,estado&order=nombre')).catch(()=>api('ciudades?select=id,nombre,provincia&order=nombre')),
+      api('ciudades?select=id,nombre,provincia,estado,municipios,whatsapp&order=nombre').catch(()=>api('ciudades?select=id,nombre,provincia,estado,municipios&order=nombre')).catch(()=>api('ciudades?select=id,nombre,provincia,estado&order=nombre')).catch(()=>api('ciudades?select=id,nombre,provincia&order=nombre')),
       api('disciplinas?select=id,nombre,familia,sinonimos,padre_id&order=orden').catch(()=>api('disciplinas?select=id,nombre,familia,sinonimos&order=orden')),
       api('actividades?select=id,nombre,puerta,sinonimos&order=orden'),
       api('conteo_fichas?select=ciudad_id,fichas')
     ]);
     const counts={}; cnt.forEach(r=>counts[r.ciudad_id]=+r.fichas);
-    S.cities=cs.map(c=>({id:c.id,nombre:c.nombre,provincia:c.provincia,munis:c.municipios||[],n:counts[c.id]||0,est:estOf(c.estado,counts[c.id]||0)}));
+    S.cities=cs.map(c=>({id:c.id,nombre:c.nombre,provincia:c.provincia,munis:c.municipios||[],wa:c.whatsapp||'',n:counts[c.id]||0,est:estOf(c.estado,counts[c.id]||0)}));
     S.disc={}; S.discById={}; ds.forEach(d=>{ S.disc[d.nombre]={id:d.id,familia:d.familia,sin:d.sinonimos||[],pid:d.padre_id||null,padre:null}; S.discById[d.id]=d.nombre; });
     Object.values(S.disc).forEach(d=>{ if(d.pid) d.padre=S.discById[d.pid]||null; }); setFams();
     S.acts={}; as.forEach(a=>{ S.acts[a.id]={n:a.nombre,p:a.puerta,sin:a.sinonimos||[]}; });
@@ -1489,7 +1495,7 @@ function render(){
   ma.innerHTML=act.length?`<span class="ma-l">${nn} ${nn===1?'ficha':'fichas'} con:</span>`+act.map(([k,l])=>`<button type="button" data-unset="${k}" aria-label="Quitar el filtro ${esc(l)}">${esc(l)}</button>`).join('')+(act.length>1?'<button type="button" class="all" data-unset="all">Ver todo</button>':''):'';
   $('#mapSub').textContent=act.length?'Resaltado, lo que coincide. Toca un punto para ver su ficha.':'Toca una disciplina para filtrar la lista o un punto para ver su ficha.';
   if(SG.open) renderSug();
-  if(S.vista==='agenda'){ syncUrl(); $('#agWeek').innerHTML=weekHTML(); $('#agWeek').hidden=false; $('#out').innerHTML=agendaHTML(res); toTopSync(); return; }
+  if(S.vista==='agenda'){ syncUrl(); $('#agWeek').innerHTML=weekHTML(); $('#agWeek').hidden=false; $('#out').innerHTML=agendaHTML(res)+waLine(); toTopSync(); return; }
   $('#agWeek').hidden=true; toTopSync();
   if(!all.length){ $('#out').innerHTML=invite(); return; }
   syncUrl();
