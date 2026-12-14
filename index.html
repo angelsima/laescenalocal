@@ -1893,7 +1893,7 @@ function fichaHTML(e){
 // Ficha ↔ agenda: lo que organiza este proyecto y, si es un espacio, lo que pasa en él (próximos 30 días)
 function fichaEvs(e){ if(!EVS.length) return '';
   const mine=EVS.filter(v=>v.fid===e.id||v.pid===e.id||(v.con||[]).includes(e.id)); if(!mine.length) return '';
-  const days=[...Array(30)].map((_,i)=>addD(HOY,i)), next=v=>days.find(d=>occurs(v,d)&&!(v.canc||[]).includes(d));
+  const days=[...Array(240)].map((_,i)=>addD(HOY,i)), next=v=>days.find(d=>occurs(v,d)&&!(v.canc||[]).includes(d));   // ficha: lo de los próximos 8 meses (5 a la vista, el resto en «Ver más»)
   const who=v=>{ const F=byId(v.fid), P=v.pid?byId(v.pid):null, cs=(v.con||[]).filter(id=>id!==e.id).map(id=>(byId(id)||{}).n).filter(Boolean).concat(v.conN||[]); return [v.fid!==e.id&&F?'de '+F.n:'', P&&P.id!==e.id?'en '+P.n:!P&&v.lugar?'en '+v.lugar:'', cs.length?'con '+cs.join(', '):''].filter(Boolean).join(' · '); };
   const line=(v,d,cuando)=>`<button type="button" class="fev${v.completo?' full':''}" data-ev="${esc(v.id+'@'+d)}"><span class="fev-w">${esc(cuando)}</span><span class="fev-h">${esc(v.hora)}</span><span class="fev-t">${esc(v.titulo)}${v.nivel&&NIVEL[v.nivel]?` <em>· ${esc(NIVEL[v.nivel].toLowerCase())}</em>`:''}${v.completo?' <em>· grupo completo</em>':''}${who(v)?`<small>${esc(who(v))}</small>`:''}</span></button>`;
   const wd=v=>Math.min(...(v.rep.dias||[dow(v.rep.desde)]).map(x=>(x+6)%7));
@@ -2102,7 +2102,7 @@ function agDays(){ return [S.day&&S.day>=HOY?S.day:HOY]; } // la vista de un dí
 // «Próximos»: con un filtro de qué buscar (formato, disciplina, búsqueda, Tu escena), la agenda enseña los próximos 30 días seguidos.
 // Sin filtro, un día. Los filtros cuentan siempre sobre el mes, para que «Concierto» exista aunque hoy no haya.
 // Las clases que se repiten no se repiten día a día: salen una vez, en «Clases y citas fijas».
-const PROX=30, PD=7;
+const PROX=120, PD=7;   // «Próximos días»: hasta 4 meses, de 7 en 7 días con «Ver más días»
 const whatOn=()=>!!(S.q||S.open||S.fa||S.door||S.favs||S.gratis||S.kids||S.t);
 const upMode=()=>S.vista==='agenda'&&whatOn()&&!S.dayOnly;
 const isFijo=v=>!!v&&!!v.rep&&isClase(v);
