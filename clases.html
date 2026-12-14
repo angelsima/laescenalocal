@@ -129,6 +129,11 @@ h2.parte::after{content:"";display:block;height:6px;width:64px;background:var(--
 .cityl{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0}
 .cityl a{display:inline-block;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 16px;text-decoration:none;font-weight:600}
 .ponly{display:none}
+.agwa{margin:18px 0 8px;font-size:15.5px;line-height:1.4}
+.agwa a{font-weight:600;text-decoration-color:#25D366;text-decoration-thickness:2.5px;text-underline-offset:3px}
+.agwa a::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#25D366;margin-right:7px;vertical-align:1px}
+.agwa small{color:var(--muted);font-size:13px;margin-top:2px}
+.agwa small.noprint{display:block}
 @media print{
   /* fondo crema de la web en todo el folio: página sin márgenes y el margen como relleno que se repite en cada hoja */
   @page{size:A4;margin:0}
@@ -139,6 +144,7 @@ h2.parte::after{content:"";display:block;height:6px;width:64px;background:var(--
   .back,.bar,.toc,.noprint,footer,.home .dk{display:none!important}
   .home .lt{display:block!important;height:40px}
   .ponly{display:block}
+  .agwa{margin:6px 0;font-size:10pt;break-inside:avoid}.agwa small{font-size:8.5pt}
   h1{font-size:24pt;margin:4px 0 2px}
   .lead{font-size:11pt;margin:0 0 4px}
   .meta{font-size:8.5pt}
@@ -211,10 +217,15 @@ h2.parte::after{content:"";display:block;height:6px;width:64px;background:var(--
     return d&&h?'Del '+d+' al '+h:d?'Desde el '+d:h?'Hasta el '+h:''; };
   function primerDia(v){ var ds=(v.dias||[]).slice().sort(function(a,b){ return sem(a)-sem(b); }); return ds.length?sem(ds[0]):9; }
   function cityList(cs,msg){ app.innerHTML='<h1>Dónde aprender</h1><p class="lead">'+esc(msg)+'</p><ul class="cityl">'+cs.map(function(c){ return '<li><a href="?c='+encodeURIComponent(c.nombre)+'">'+esc(c.nombre)+'</a></li>'; }).join('')+'</ul>'; }
+  // «Recibe los planes en WhatsApp»: solo si la ciudad tiene canal. En el PDF sale la dirección corta de la página de canales
+  var WA=/^https:\/\/(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9]+/;
+  function waLine(C){ if(!C.whatsapp||!WA.test(C.whatsapp)) return '';
+    return '<p class="agwa"><a href="'+esc(C.whatsapp)+'" target="_blank" rel="noopener">Recibe los planes de '+esc(C.nombre)+' en WhatsApp</a><small class="noprint">Dos mensajes a la semana con lo que pasa en la ciudad. Es un canal: solo lees y nadie ve tu número.</small>'
+      +'<small class="ponly">Dos mensajes a la semana con lo que pasa en la ciudad: laescenalocal.es/whatsapp.html</small></p>'; }
   function join(C){ var pl=fechaTxt(GUIA.plazo);
     return '<div class="join"><b>¿Das clases en '+esc(C.nombre)+' y no sales?</b><p>Mete tus clases en <a href="./?c='+encodeURIComponent(C.nombre)+'">laescenalocal.es</a> (o escríbenos por <a href="https://www.instagram.com/laescenalocal.es/" target="_blank" rel="noopener">Instagram</a> y te pasamos un enlace para hacerlo) y confirma que están bien'+(new Date().toISOString().slice(0,10)<=GUIA.plazo?' antes del '+pl:'')+'. Es gratis.</p></div>'; }
 
-  api('ciudades?select=id,nombre&order=nombre').then(function(cs){
+  api('ciudades?select=id,nombre,whatsapp&order=nombre').catch(function(){ return api('ciudades?select=id,nombre&order=nombre'); }).then(function(cs){
     var C=cs.filter(function(c){ return c.nombre===city; })[0];
     if(!C){ cityList(cs,'Elige tu ciudad para ver todas sus clases de '+GUIA.periodo+'.'); return; }
     document.title='Dónde aprender en '+C.nombre+' · Guía de clases · La Escena Local';
@@ -291,7 +302,7 @@ h2.parte::after{content:"";display:block;height:6px;width:64px;background:var(--
       if(!byE[ESP]){ h+='<p class="msg">Todavía no hay clases confirmadas en este espacio. Mira <a href="?c='+encodeURIComponent(C.nombre)+'">todas las clases de '+esc(C.nombre)+'</a>.</p>'+join(C); app.innerHTML=h; return; }
       var u1=base+'&espacio='+encodeURIComponent(ESP);
       h+='<p class="meta ponly">Actualizado el '+esc(hoyTxt)+' · '+esc(u1)+'</p>'+bar(u1)+'<div class="solo">'+espHTML(ESP,byE[ESP],true)+'</div>'
-        +'<p class="note">Antes de ir, escribe a quien da la clase: puede haber cambios. Todas las clases de '+esc(C.nombre)+' en <a href="?c='+encodeURIComponent(C.nombre)+'">'+esc(base)+'</a>.</p>';
+        +'<p class="note">Antes de ir, escribe a quien da la clase: puede haber cambios. Todas las clases de '+esc(C.nombre)+' en <a href="?c='+encodeURIComponent(C.nombre)+'">'+esc(base)+'</a>.</p>'+waLine(C);
       app.innerHTML=h; wire(u1,'Clases en '+E.nombre+' ('+GUIA.periodo+')'); return; }
 
     h='<h1>Dónde aprender en '+esc(C.nombre)+'</h1>'
@@ -299,13 +310,13 @@ h2.parte::after{content:"";display:block;height:6px;width:64px;background:var(--
     if(BORR) h+='<p class="draft noprint"><b>Borrador.</b> Salen también las clases que aún no ha confirmado ni quien las da ni el espacio (marcadas «sin confirmar»). La guía pública solo enseña las confirmadas.</p>';
     if(!shown.length){
       h+='<p class="msg">La guía de '+esc(GUIA.periodo)+' está en marcha y todavía nadie ha confirmado sus clases. '
-        +(all.length?'De momento puedes ver las '+all.length+' clases que hay en <a href="./?c='+encodeURIComponent(C.nombre)+'&vista=agenda">la agenda</a>.':'')+'</p>'+join(C);
+        +(all.length?'De momento puedes ver las '+all.length+' clases que hay en <a href="./?c='+encodeURIComponent(C.nombre)+'&vista=agenda">la agenda</a>.':'')+'</p>'+waLine(C)+join(C);
       app.innerHTML=h; return; }
     var T={}; shown.forEach(function(v){ var k=famOf(v); T[k.fam]=T[k.fam]||{n:0,ds:{}}; T[k.fam].n++; var ds=T[k.fam].ds; ds[k.disc]=ds[k.disc]||{ord:k.ord,vs:[]}; ds[k.disc].vs.push(v); });
     var fams=Object.keys(T).sort(function(a,b){ return a==='Otras'?1:b==='Otras'?-1:T[b].n-T[a].n||a.localeCompare(b,'es'); });
     var nE=eKeys.filter(function(k){ return k.indexOf('lugar:')<0; }).length;
     h+='<p class="meta">'+shown.length+' '+(shown.length===1?'grupo':'grupos')+' · '+(function(n){ return n+' '+(n===1?'proyecto':'proyectos'); })(cnt(shown,function(v){ return v.ficha_id; }))+' · '+nE+' '+(nE===1?'espacio':'espacios')+' · Horarios confirmados por quien da las clases o por el espacio. Antes de ir, escríbeles: puede haber cambios.</p>'
-      +'<p class="meta ponly">Guía actualizada el '+esc(hoyTxt)+' · Versión al día en '+esc(base)+'</p>'+bar(base)
+      +'<p class="meta ponly">Guía actualizada el '+esc(hoyTxt)+' · Versión al día en '+esc(base)+'</p>'+bar(base)+waLine(C)
       +'<div class="toc2 noprint"><p><b>1. Por disciplina</b></p><ul class="toc">'+fams.map(function(f,i){ return '<li><a href="#f'+i+'">'+esc(f)+' · '+T[f].n+'</a></li>'; }).join('')+'</ul>'
       +'<p><b>2. Por espacio</b></p><ul class="toc">'+eKeys.map(function(k){ return '<li><a href="#e-'+esc(k.indexOf('lugar:')===0?'otros':k)+'">'+esc(k.indexOf('lugar:')===0?(k.slice(6)||'Otros sitios'):F[k].nombre)+' · '+byE[k].length+'</a></li>'; }).join('')+'</ul></div>';
     // ---------- parte 1: por disciplina ----------
@@ -326,7 +337,7 @@ h2.parte::after{content:"";display:block;height:6px;width:64px;background:var(--
         h+='</div>'; });
       h+='</section>'; });
     // ---------- parte 2: por espacio ----------
-    h+='</div><h2 class="parte p2">2. Por espacio</h2><p class="note">Lo que se da en cada sitio, día a día, lo organice quien lo organice.</p><div class="cols">'+eKeys.map(function(k){ return espHTML(k,byE[k],false); }).join('')+'</div>'+join(C);
+    h+='</div><h2 class="parte p2">2. Por espacio</h2><p class="note">Lo que se da en cada sitio, día a día, lo organice quien lo organice.</p><div class="cols">'+eKeys.map(function(k){ return espHTML(k,byE[k],false); }).join('')+'</div>'+waLine(C)+join(C);
     app.innerHTML=h; wire(base,'Dónde aprender en '+C.nombre+': las clases de '+GUIA.periodo);
   }
   function wire(url,t){
