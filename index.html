@@ -514,6 +514,7 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 .fev-w{font-size:13px;color:var(--muted)}.fev-h{font-family:var(--mono);font-size:13px}
 .fev-t{font-weight:600;min-width:0}.fev-t small{display:block;font-weight:400;font-size:12.5px;color:var(--muted)}.fev-t em{font-style:normal;font-weight:400;color:var(--muted)}
 .fev.full .fev-t{opacity:.6}
+.ev2.ezona{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}@media(max-width:560px){.ev2.ezona{grid-template-columns:minmax(0,1fr)}.ev2.ezona>*{grid-column:auto}}#eZonaH{margin:-4px 0 0;color:var(--acento);font-weight:600}
 .emas{display:grid;gap:8px}.emas:empty{display:none}.emas-r{display:grid;gap:6px;border:1px dashed var(--line);border-radius:10px;padding:10px}.emas-r>.linkbtn{justify-self:end;font-size:13.5px}.emas-add{justify-self:start;font-size:14px}.emas-add[hidden]{display:none}
 .fev.past{cursor:default}.fev.past:hover{background:none}
 .fev-past summary{cursor:pointer;font-family:var(--mono);font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px 0 8px;list-style:none;display:flex;align-items:center;gap:8px}.fev-past summary:hover{color:var(--ink)}#fsPast{margin-top:4px}.fev-past summary::-webkit-details-marker{display:none}.fev-past summary::after{content:"▸";font-size:12px;color:var(--muted);transition:transform .15s}.fev-past[open] summary::after{transform:rotate(90deg)}
@@ -1040,6 +1041,8 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
     <div class="vsw" id="eModo" role="group" aria-label="Qué vas a añadir"><button type="button" data-emodo="suelto" aria-pressed="true">Evento suelto</button><button type="button" data-emodo="prog" aria-pressed="false">Programación</button></div>
     <p class="hint" id="eModoH"></p>
     <label for="eFid">Quién organiza<select id="eFid" required></select></label>
+    <div class="ev2 ezona"><label for="eZona">En qué zona<select id="eZona"></select></label><label for="eLoc"><span>Municipio/pueblo <span class="opt">(si no es la ciudad)</span></span><input id="eLoc" maxlength="60" list="lLoc" autocomplete="off" placeholder="Torre del Mar, Molina de Segura…"></label></div><datalist id="lLoc"></datalist>
+    <p class="hint" id="eZonaH" hidden></p>
     <div class="field dnd"><label for="eDondeQ" class="dnd-lab">Dónde</label>
       <div class="dnd-w"><input id="eDondeQ" type="text" maxlength="120" autocomplete="off" placeholder="Escribe el sitio o elige de la lista" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="eDondeL"><button type="button" class="dnd-x" id="eDondeX" aria-label="Borrar el sitio" hidden>×</button></div>
       <div class="dnd-l" id="eDondeL" role="listbox" aria-label="Sitios" hidden></div>
@@ -1927,7 +1930,7 @@ function fueraFor(id){ const cur=(S.cities.find(c=>c.nombre===S.city)||{}).id;
 // «de X · en Y · con Z»: los nombres salen de lo cargado y, si es de otra ciudad, de lo que trae la consulta
 function whoRow(e,{r,v}){ const nm=id=>(byId(id)||{}).n, con=(r.evento_con||[]).filter(c=>c.ficha_id!==e.id).map(c=>nm(c.ficha_id)||(c.fichas||{}).nombre).filter(Boolean).concat(v.conN||[]);
   const F=v.fid!==e.id?(nm(v.fid)||(r.org||{}).nombre):'', P=v.pid&&v.pid!==e.id?(nm(v.pid)||(r.sp||{}).nombre):'';
-  return [F?'de '+F:'', P?'en '+P:!v.pid&&v.lugar?'en '+v.lugar:'', con.length?'con '+con.join(', '):''].filter(Boolean).join(' · '); }
+  return [F?'de '+F:'', P?'en '+conLoc(P,v):!v.pid&&v.lugar?'en '+conLoc(v.lugar,v):'', con.length?'con '+con.join(', '):''].filter(Boolean).join(' · '); }
 const fechaCorta3=d=>cap(DIA3[dow(d)].toLowerCase())+' '+dnum(d)+' '+MESES[+d.slice(5,7)-1].slice(0,3);
 function pastHTML(e,list,hayProx){ if(!list.length) return '';
   const cuando=({v,d,fin})=>fin?repTxt(v.rep)+', hasta el '+fechaCorta(d):d===addD(HOY,-1)?'Ayer':fechaCorta3(d);
@@ -1967,7 +1970,7 @@ dlgF.addEventListener('click',async e=>{
 let POOL=null; const AGX=new Set(); const AG_MIN=10; // con menos de 10 cosas en la semana, la web abre en «La Escena»
 // Los eventos vienen de Supabase (tablas eventos, evento_disciplina, evento_con): solo los de la ciudad y que no han pasado
 let EVS=[];
-function evFromRow(r){ return {ult:r.ultimo_cambio_ficha||null,ultEn:r.ultimo_cambio_en||null,id:r.id,fid:r.ficha_id,pid:r.espacio_id||null,lugar:r.lugar||'',fecha:r.fecha,hora:(r.hora||'').slice(0,5),fin:(r.hora_fin||'').slice(0,5),titulo:r.titulo,act:r.actividad_id,
+function evFromRow(r){ return {ciu:r.ciudad_id||null,loc:r.localidad||'',ult:r.ultimo_cambio_ficha||null,ultEn:r.ultimo_cambio_en||null,id:r.id,fid:r.ficha_id,pid:r.espacio_id||null,lugar:r.lugar||'',fecha:r.fecha,hora:(r.hora||'').slice(0,5),fin:(r.hora_fin||'').slice(0,5),titulo:r.titulo,act:r.actividad_id,
   rep:r.repite?{tipo:r.repite,dias:r.dias||[],modo:r.modo_mes||'',desde:r.fecha,hasta:r.hasta,auto:!!r.renovable}:null,canc:r.canceladas||[],precio:r.precio||'',gratis:!!r.gratis,peques:(r.publico||[])[0]||(r.peques?'familia':''),desc:r.descripcion||'',url:r.url||'',
   nivel:r.nivel||'',prueba:!!r.clase_prueba,completo:!!r.completo,dest:!!r.destacado,
   d:(r.evento_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>S.discById[x.disciplina_id]).filter(Boolean),con:(r.evento_con||[]).map(x=>x.ficha_id),conN:r.con_nombres||[],fam:r.familias||[],otra:r.otra_disciplina||''}; }
@@ -2046,7 +2049,7 @@ async function wr(path,opts={}){ const t=await admToken(); const conNErr=m=>/con
   const ok=await fetch(CFG.url+'/rest/v1/rpc/es_admin',{method:'POST',headers:{apikey:CFG.key,Authorization:'Bearer '+t,'Content-Type':'application/json'},body:'{}'}).then(r=>r.json());
   if(ok!==true){ ADM=null; return; } $('#admBar').hidden=false; lnkBar(); render(); }catch(e){ ADM=null; } })();
 const discIdOf=n=>(S.disc[n]||{}).id;
-function evToRow(v){ const r=v.rep, cl=isClase(v); return {ficha_id:v.fid,espacio_id:v.pid||null,lugar:v.pid?null:(v.lugar||null),fecha:r?r.desde:v.fecha,hora:v.hora,hora_fin:v.fin||null,titulo:v.titulo,actividad_id:v.act,
+function evToRow(v){ const r=v.rep, cl=isClase(v); return {ficha_id:v.fid,...(v.ciu?{ciudad_id:v.ciu}:{}),localidad:v.loc||null,espacio_id:v.pid||null,lugar:v.pid?null:(v.lugar||null),fecha:r?r.desde:v.fecha,hora:v.hora,hora_fin:v.fin||null,titulo:v.titulo,actividad_id:v.act,
   repite:r?r.tipo:null,dias:r&&r.tipo!=='mensual'?r.dias:null,modo_mes:r&&r.tipo==='mensual'?(r.modo||'dia'):null,hasta:r?r.hasta:null,renovable:!!(r&&r.auto),canceladas:v.canc||[],
   precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,publico:v.peques?[v.peques===true?'familia':v.peques]:[],descripcion:v.desc||null,url:v.url||null,nivel:cl?(v.nivel||null):null,clase_prueba:cl&&!!v.prueba,completo:cl&&!!v.completo,destacado:!r&&!cl&&!!v.dest,...((v.conN||[]).length||v.hadN?{con_nombres:v.conN||[]}:{}),...((v.fam||[]).length||v.hadF?{familias:v.fam||[]}:{}),...(v.otra||v.hadO?{otra_disciplina:v.otra||null}:{})}; }
 // Vacaciones: atajos con fechas calculadas (Semana Santa: de Domingo de Ramos a Lunes de Pascua)
@@ -2206,7 +2209,7 @@ function noEv(){ if(S.favs&&!S.cur.items.some(e=>FAV.has(e.id))&&!EVSV.size) ret
   Object.keys(names).forEach(k=>{ if(!on[k]||alt.length>=5) return; const n=countIf(UNSET[k]); if(n) alt.push(`<button type="button" class="ghost" data-unset="${k}">Sin ${names[k]}: hay ${n}</button>`); });
   return `<div class="invite"><h3>Nada con estos filtros este día</h3><p>${alt.length?'Prueba esto:':'Prueba otro día o quita algún filtro.'}</p>${alt.length?`<div class="nores-alt">${alt.join('')}</div>`:''}</div>`; }
 function evRow(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fmt==='espacio';
-  const lugar=P?(P.id===F.id?'':P.n):(v.lugar||''), fav=EVSV.has(v.id)||FAV.has(F.id)||(P&&FAV.has(P.id));
+  const lugar=conLoc(P?(P.id===F.id?'':P.n):(v.lugar||''),v), fav=EVSV.has(v.id)||FAV.has(F.id)||(P&&FAV.has(P.id));
   return `<article class="evrow${v.cancelado?' canc':''}${fav?' fav':''}" data-ev="${esc(v.oid)}">
     <div class="ev-h"><b>${esc(v.hora)}</b>${v.fin?`<small>${esc(v.fin)}</small>`:''}</div>
     <span class="avatar${sp?' sp':''}" aria-hidden="true">${esc(initials(F.n))}${F.img?`<img src="${esc(imgUrl(F.img))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>
@@ -2229,7 +2232,7 @@ function evAvs(F,P,cons){ const proj=cons[0]||(F.fmt!=='espacio'?F:null), esp=P|
   const av=(x,c)=>`<span class="avatar${x.fmt==='espacio'?' sp':''}${c}" aria-hidden="true">${esc(initials(x.n))}${x.img?`<img src="${esc(imgUrl(x.img))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>`;
   return proj&&esp&&proj.id!==esp.id?`<span class="avs">${av(esp,'')}${av(proj,' mini')}</span>`:av(proj||esp||F,''); }
 function evLi(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fmt==='espacio';
-  const lugar=P?(P.id===F.id?'':P.n):(v.lugar||''), sv=EVSV.has(v.id), fav=sv||FAV.has(F.id)||!!(P&&FAV.has(P.id))||(v.con||[]).some(id=>FAV.has(id));
+  const lugar=conLoc(P?(P.id===F.id?'':P.n):(v.lugar||''),v), sv=EVSV.has(v.id), fav=sv||FAV.has(F.id)||!!(P&&FAV.has(P.id))||(v.con||[]).some(id=>FAV.has(id));
   const cons=(v.con||[]).map(byId).filter(Boolean), bits=[`<button type="button" class="linkbtn org" data-open-ficha="${esc(F.id)}">${esc(F.n)}</button>`+(cons.length||(v.conN||[]).length?' con '+[...cons.map(c=>`<button type="button" class="linkbtn org" data-open-ficha="${esc(c.id)}">${esc(c.n)}</button>`),...(v.conN||[]).map(nameHTML)].join(', '):''), lugar?'en '+esc(lugar):'', esc(actName(v.act)), v.nivel?esc(NIVEL[v.nivel]||''):'', v.gratis?'<b class="free">Gratis</b>':v.precio?(libre(v)?`<b class="free">${esc(v.precio)}</b>`:esc(v.precio)):'', v.rep?esc(repTxt(v.rep)):'', v.fin?'hasta las '+esc(v.fin):''].filter(Boolean);
   return `<article class="evli${v.cancelado?' canc':''}${fav?' fav':''}${v.completo?' full':''}${isDest(v)?' dest':''}" data-ev="${esc(v.oid)}"${fav?' title="De Tu escena"':''}>
     ${evAvs(F,P,cons)}
@@ -2239,8 +2242,8 @@ function evLi(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fm
 const dlgEv=$('#dlgEv');
 function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.id===id); if(!b) return; const F=byId(b.fid), P=b.pid?byId(b.pid):null; if(!F) return;
   const v=Object.assign({},b,{fecha:fecha||b.fecha,oid}), canc=(b.canc||[]).includes(v.fecha);
-  const dir=P?(P.dir||P.n):(v.lugar||'');
-  const donde=P?(P.id===F.id?esc(P.n):`<button type="button" class="linkbtn" data-evficha="${esc(P.id)}">${esc(P.n)}</button>`)+(P.b?' · '+esc(P.b):''):esc(v.lugar||'');
+  const dir=P?(P.dir||P.n)+(v.loc?', '+v.loc:''):conLoc(v.lugar||'',v);
+  const donde=P?(P.id===F.id?esc(P.n):`<button type="button" class="linkbtn" data-evficha="${esc(P.id)}">${esc(P.n)}</button>`)+(P.b?' · '+esc(P.b):'')+(v.loc&&norm(v.loc)!==norm(P.n)?' · '+esc(v.loc):''):esc(conLoc(v.lugar||'',v));
   const main=v.url?`<a class="cta" href="${esc(v.url)}" target="_blank" rel="noopener noreferrer">Entradas y más información</a>`:'';
   // Los Instagram de todos: quien organiza, el espacio y quienes participan (si pasan de 3, «Ver más»)
   // mismo orden (quien lo publicó, el espacio, quienes participan) pero sin etiquetas: quien lo publica no tiene por qué ser quien lo organiza
@@ -2304,6 +2307,8 @@ const finOk=(ini,fin)=>!fin||fin!==ini;
 // «¿Con peques?»: dos botones, ninguno marcado de entrada; el valor va en el input oculto ('' | 'familia' | 'infantil')
 function peqSet(inp,v){ if(!inp) return; inp.value=v===true?'familia':(v||''); inp.closest('.peqs').querySelectorAll('.peq-b').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.peqv===inp.value))); }
 document.addEventListener('click',e=>{ const b=e.target.closest('.peq-b'); if(!b) return; const inp=b.closest('.peqs').querySelector('input'); peqSet(inp,inp.value===b.dataset.peqv?'':b.dataset.peqv); const r=b.closest('.prow,.agrow'); if(r&&typeof syncRow==='function') syncRow(r); });
+// El pueblo del evento, detrás del sitio (si no es lo mismo)
+const conLoc=(t,v)=>v&&v.loc&&norm(v.loc)!==norm(t||'')?(t?t+' · ':'')+v.loc:(t||'');
 const precioTxt=v=>v.gratis?'Gratis':(v.precio||'');
 const PEQL={familia:'En familia',infantil:'Para peques'}, peqTxt=v=>PEQL[v&&v.peques]||(v&&v.peques?'En familia':'');
 // «Gratis» en la agenda: marcado como gratis o con un precio que dice que la entrada es libre (taquilla inversa, la voluntad, aportación consciente…)
@@ -2318,8 +2323,32 @@ document.addEventListener('change',e=>{ const t=e.target; let g,i;
   if(g&&i&&esPart(t.value)&&!i.value.trim()&&!g._user&&g.getAttribute('aria-pressed')!=='true'){ g.setAttribute('aria-pressed','true'); const r=g.closest('.prow'); if(r&&typeof syncRow==='function') syncRow(r); } });
 // Formulario para añadir un evento (simulación del que tendrá cada proyecto)
 const dlgEvAdd=$('#dlgEvAdd'), EVACTS=['clases','taller','curso','quedada','jam','slam','practica','intercambio','salida','colectivo','funcion','concierto','exposicion','proyeccion','emision','charla','fiesta','mercadillo'];
+// Zona del evento: por defecto la que estás viendo; arriba las de quien organiza (base y sedes), luego todas. Elegir otra zona busca sus espacios
+const curCid=()=>(cityObj(S.city)||{}).id;
+const zonaLab=c=>c.nombre+((c.munis||[]).length>1?' y alrededores':'');
+const ZSP={}, ZSPD={};
+function zonaCid(){ return +$('#eZona').value||curCid(); }
+function zoneSpaces(){ const c=zonaCid(); return c===curCid()?S.cur.items.filter(x=>x.fmt==='espacio'):(ZSPD[c]||[]); }
+function spById(id){ return byId(id)||Object.values(ZSPD).flat().find(x=>x.id===id)||null; }
+function loadZsp(c){ if(c===curCid()||ZSP[c]) return ZSP[c]||Promise.resolve();
+  return ZSP[c]=api(`fichas?select=id,nombre,barrio&aprobada=eq.true&formato=eq.espacio&or=(ciudad_id.eq.${c},otras_ciudades.cs.{${c}})&order=nombre`).then(r=>{ ZSPD[c]=(r||[]).map(f=>({id:f.id,n:f.nombre,fmt:'espacio',b:f.barrio||''})); }).catch(()=>{ ZSPD[c]=[]; delete ZSP[c]; }); }
+function fillZona(sel){ const F=byId($('#eFid').value), mine=(F&&F.cities)||[], cur=curCid(), byIdC=id=>S.cities.find(c=>c.id===id);
+  const top=[...new Set([...mine,cur])].map(byIdC).filter(Boolean), rest=S.cities.filter(c=>!top.includes(c)).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  const o=c=>`<option value="${c.id}">${esc(zonaLab(c))}</option>`;
+  $('#eZona').innerHTML=top.map(o).join('')+(rest.length?`<optgroup label="Otras zonas">${rest.map(o).join('')}</optgroup>`:'');
+  $('#eZona').value=String(sel&&byIdC(+sel)?sel:cur);
+  $('#lLoc').innerHTML=S.cities.flatMap(c=>(c.munis||[]).slice(1).map(m=>`<option value="${esc(m)}" label="${esc(zonaLab(c))}"></option>`)).join('');
+  zonaSync(); }
+function zonaSync(msg){ const c=zonaCid(), Z=S.cities.find(x=>x.id===c), h=$('#eZonaH');
+  const t=msg||(c!==curCid()&&Z?`Saldrá en la agenda de ${zonaLab(Z)}, no en la de ${S.city}.`:''); h.textContent=t; h.hidden=!t;
+  // si el sitio elegido no es de esa zona, se quita
+  const pid=$('#eDonde').value; if(pid&&pid!=='otro'&&(c!==curCid())===!!byId(pid)) dndSet(null,'');
+  loadZsp(c); }
+$('#eZona').addEventListener('change',()=>{ const p=loadZsp(zonaCid()); zonaSync(); if(p&&p.then) p.then(()=>{ if(!$('#eDondeL').hidden) dndList(); }); markDirty(); });
+// Pueblo que ya está en otra zona → la zona cambia sola
+$('#eLoc').addEventListener('change',()=>{ const q=norm($('#eLoc').value); if(!q) return; const Z=S.cities.find(c=>(c.munis||[]).some(m=>norm(m)===q)); if(Z&&Z.id!==zonaCid()){ $('#eZona').value=String(Z.id); const p=loadZsp(Z.id); zonaSync(`${$('#eLoc').value.trim()} está en la zona de ${zonaLab(Z)}: saldrá en su agenda.`); } });
 function fillDonde(){ const F=byId($('#eFid').value); if(!F) return; const sp=S.cur.items.filter(x=>x.fmt==='espacio'&&x.id!==F.id).sort((a,b)=>a.n.localeCompare(b.n,'es'));
-  if(F.fmt==='espacio') dndSet(F.id); else if($('#eDonde').value===$('#eDonde')._own||!$('#eDonde').value) dndSet(null,''); $('#eDonde')._own=F.fmt==='espacio'?F.id:'';
+  if(F.fmt==='espacio'&&(zonaCid()===curCid()||(F.cities||[]).includes(zonaCid()))) dndSet(F.id); else if($('#eDonde').value===$('#eDonde')._own||!$('#eDonde').value) dndSet(null,''); $('#eDonde')._own=F.fmt==='espacio'?F.id:'';
   const a=F.acts.find(x=>EVACTS.includes(x)); if(a) $('#eAct').value=a; syncOtro();
   const fd=discsOf(F); pkInit($('#eDs'),fd.length===1?fd.slice():[]); pkInit($('#eCon'),[]);
   document.querySelectorAll('#pRows .prow').forEach(r=>{ const dp=r.querySelector('.pDs'); if(!pkGet(dp).length) pkInit(dp,fd.length===1?fd.slice():[]); else pkRender(dp); });
@@ -2359,15 +2388,15 @@ function syncClase(){ const c=isClase({act:$('#eAct').value}), r=!!$('#eRep').va
 $('#eAct').addEventListener('change',syncClase);
 function syncOtro(){}
 // Dónde: un espacio de la escena (sale también en su ficha) o cualquier otro sitio escrito a mano
-function dndSet(id,txt){ const P=id?byId(id):null; if(P){ $('#eDonde').value=P.id; $('#eOtro').value=''; if($('#eDondeQ').value!==P.n) $('#eDondeQ').value=P.n; }
+function dndSet(id,txt){ const P=id?spById(id):null; if(P){ $('#eDonde').value=P.id; $('#eOtro').value=''; if($('#eDondeQ').value!==P.n) $('#eDondeQ').value=P.n; }
   else { const t=(txt||'').trim(); $('#eDonde').value=t?'otro':''; $('#eOtro').value=t; if(txt!==undefined&&$('#eDondeQ').value!==txt) $('#eDondeQ').value=txt; }
   const v=$('#eDonde').value; $('#eDondeX').hidden=!$('#eDondeQ').value;
   $('#eDondeH').textContent=v&&v!=='otro'?'Espacio de la escena: el evento saldrá también en su ficha.':v==='otro'?'No es un espacio de la escena: se guarda tal cual lo escribes. Mejor con dirección o un nombre que se encuentre en el mapa.':'';
   pkSugAll(); }
-function dndList(){ const F=byId($('#eFid').value), q=norm($('#eDondeQ').value), sps=S.cur.items.filter(x=>x.fmt==='espacio');
+function dndList(){ const F=byId($('#eFid').value), q=norm($('#eDondeQ').value), sps=zoneSpaces(), enZona=zonaCid()===curCid()||!!(F&&(F.cities||[]).includes(zonaCid()));
   const prev=[...new Set(EVS.filter(v=>v.lugar).map(v=>v.lugar))];
   let h='';
-  if(!q){ const own=F&&F.fmt==='espacio'?F:null; if(own) h+=`<button type="button" data-dnd="${esc(own.id)}">${esc(own.n)}<small>su propio espacio</small></button>`;
+  if(!q){ const own=F&&F.fmt==='espacio'&&enZona?F:null; if(own) h+=`<button type="button" data-dnd="${esc(own.id)}">${esc(own.n)}<small>su propio espacio</small></button>`;
     h+=`<h4>Espacios de la escena</h4>`+sps.filter(x=>!own||x.id!==own.id).sort((a,b)=>a.n.localeCompare(b.n,'es')).map(x=>`<button type="button" data-dnd="${esc(x.id)}">${esc(x.n)}${x.b?`<small>${esc(x.b)}</small>`:''}</button>`).join('');
     if(prev.length) h+=`<h4>Otros sitios usados antes</h4>`+prev.sort((a,b)=>a.localeCompare(b,'es')).map(t=>`<button type="button" data-dndt="${esc(t)}">${esc(t)}</button>`).join(''); }
   else { const m=sps.filter(x=>norm(x.n).includes(q)).sort((a,b)=>(norm(a.n).startsWith(q)?0:1)-(norm(b.n).startsWith(q)?0:1)||a.n.localeCompare(b.n,'es')).slice(0,8), pm=prev.filter(t=>norm(t).includes(q)).slice(0,4);
@@ -2376,7 +2405,7 @@ function dndList(){ const F=byId($('#eFid').value), q=norm($('#eDondeQ').value),
   $('#eDondeL').innerHTML=h; $('#eDondeL').hidden=!h; $('#eDondeQ').setAttribute('aria-expanded',String(!!h)); }
 function dndClose(){ $('#eDondeL').hidden=true; $('#eDondeQ').setAttribute('aria-expanded','false'); }
 $('#eDondeQ').addEventListener('focus',dndList);
-$('#eDondeQ').addEventListener('input',()=>{ const q=norm($('#eDondeQ').value), m=S.cur.items.find(x=>x.fmt==='espacio'&&norm(x.n)===q); if(m) dndSet(m.id); else dndSet(null,$('#eDondeQ').value); dndList(); });
+$('#eDondeQ').addEventListener('input',()=>{ const q=norm($('#eDondeQ').value), m=zoneSpaces().find(x=>norm(x.n)===q); if(m) dndSet(m.id); else dndSet(null,$('#eDondeQ').value); dndList(); });
 $('#eDondeQ').addEventListener('blur',()=>setTimeout(dndClose,150));
 $('#eDondeL').addEventListener('mousedown',e=>e.preventDefault());
 $('#eDondeL').addEventListener('click',e=>{ const b=e.target.closest('[data-dnd],[data-dndt]'); if(!b) return; if(b.dataset.dnd) dndSet(b.dataset.dnd); else dndSet(null,b.dataset.dndt); dndClose(); $('#eDondeQ').blur(); });
@@ -2392,12 +2421,13 @@ function openEvAdd(v){ if(!S.cur||!S.cur.items.length){ toast('Elige una ciudad 
   $('#eIniW').innerHTML=hmHTML(false,'','eIni'); $('#eFinW').innerHTML=hmHTML(true,'','eFin'); ['eTit','eOtro','ePre','eDes','eUrl','eHasta','eNiv'].forEach(i=>$('#'+i).value=''); ['ePru','eFull','eDest'].forEach(i=>$('#'+i).checked=false); peqSet($('#ePeq'),''); $('#eMas').innerHTML=''; ['eGratis','pGratis'].forEach(i=>{ $('#'+i)._user=false; }); ['eGratis','pGratis'].forEach(i=>$('#'+i).setAttribute('aria-pressed','false')); $('#eDonde').value=''; $('#eDonde')._own=''; dndSet(null,''); dndClose(); $('#eRep').value='';
   document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=false); document.querySelector('input[name="eMes"][value="dia"]').checked=true;
   $('#eDia').value=S.vista==='agenda'&&S.rango==='dia'&&S.day&&S.day>=HOY?S.day:HOY; $('#eDia').min=HOY; $('#eErr').hidden=true;
+  fillZona(v?v.ciu:null); $('#eLoc').value=v?v.loc||'':'';
   $('#pRows').innerHTML=''; $('#pPre').value=''; $('#pUrl').value=''; $('#pHasta').value=finCurso(HOY); $('#pHasta').min=HOY; $('#pHasta').max=addD(HOY,366); EDUP=null; $('#eDup').hidden=true; PREV=false;
   fillDonde();
   $('#eTitle').textContent=v?'Editar':'Añadir a la agenda'; $('#eModo').hidden=!!v; $('#eModoH').hidden=!!v;
   if(v){ // el formulario, con lo que ya tiene el evento
     if(!byId(v.fid)) $('#eFid').insertAdjacentHTML('beforeend',`<option value="${esc(v.fid)}">(ficha no visible)</option>`);
-    $('#eFid').value=v.fid; fillDonde(); if(v.pid) dndSet(v.pid); else dndSet(null,v.lugar||'');
+    $('#eFid').value=v.fid; fillZona(v.ciu); fillDonde(); if(v.pid) dndSet(v.pid); else dndSet(null,v.lugar||'');
     $('#eTit').value=v.titulo; $('#eAct').value=v.act; hmSet($('#eIni'),v.hora); hmSet($('#eFin'),v.fin||'');
     if(v.rep){ $('#eRep').value=v.rep.tipo; $('#eDia').value=v.rep.desde; $('#eHasta').value=v.rep.auto?'':v.rep.hasta; document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=(v.rep.dias||[]).includes(+x.value)); if(v.rep.tipo==='mensual') document.querySelector(`input[name="eMes"][value="${v.rep.modo||'dia'}"]`).checked=true; }
     else { $('#eRep').value=''; $('#eDia').value=v.fecha; }
@@ -2454,7 +2484,7 @@ function rowEv(o,base){ const hasta=$('#pHasta').value||finCurso(HOY);
   const F=base.F, cn=splitCon(o.con), sd=splitDs(o.d); if(sd.otra&&!sd.d.length&&!sd.fam.length) return `Elige también en qué familia encaja «${sd.otra}».`; if(!sd.d.length&&!sd.fam.length&&!cn.ids.length&&discsOf(F).length!==1) return 'Marca de qué va (una disciplina, o al menos la familia).';
   const url=normUrl(o.url||$('#pUrl').value); if(url&&!/^https?:\/\/\S+\.\S+/.test(url)) return 'El enlace tiene que empezar por https://';
   const rep=o.sem?{tipo:'semanal',dias:o.dias,modo:'',desde:HOY,hasta,auto:false}:null;
-  const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fid:F.id,pid:base.pid,lugar:base.lugar,fecha:o.sem?HOY:o.dia,hora:o.ini,fin:o.fin||'',titulo:o.tit,act:o.act,precio:o.g?'':(o.pre||(o.pre?'':$('#pPre').value.trim())),gratis:o.g||(!o.pre&&$('#pGratis').getAttribute('aria-pressed')==='true'),peques:o.pq===true?'familia':(o.pq||''),desc:o.des||'',url,demo:false,rep,canc:[]};
+  const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fid:F.id,pid:base.pid,lugar:base.lugar,ciu:base.ciu,loc:base.loc,fecha:o.sem?HOY:o.dia,hora:o.ini,fin:o.fin||'',titulo:o.tit,act:o.act,precio:o.g?'':(o.pre||(o.pre?'':$('#pPre').value.trim())),gratis:o.g||(!o.pre&&$('#pGratis').getAttribute('aria-pressed')==='true'),peques:o.pq===true?'familia':(o.pq||''),desc:o.des||'',url,demo:false,rep,canc:[]};
   v.d=sd.d; v.fam=sd.fam; v.otra=sd.otra; v.con=cn.ids; v.conN=cn.names; if(isClase(v)) v.nivel=o.niv;
   if(rep&&firstOcc(v)>rep.hasta) return 'Con esos días no cae ninguna fecha antes del fin.'; return v; }
 // ¿Se repite?: días de la semana, o qué día de cada mes; «Hasta» opcional
@@ -2471,7 +2501,7 @@ const masGet=()=>[...document.querySelectorAll('#eMas .emas-r')].map(w=>({dia:w.
 $('#eMasAdd').addEventListener('click',()=>{ const w=masRow(); w.querySelector('.xDia').focus(); markDirty(); });
 $('#eMas').addEventListener('click',e=>{ const b=e.target.closest('[data-xdel]'); if(b){ b.closest('.emas-r').remove(); markDirty(); } });
 $('#eRep').addEventListener('change',()=>{ syncRep(); syncClase(); }); $('#eDia').addEventListener('change',()=>{ if(['semanal','quincenal'].includes($('#eRep').value)&&document.querySelectorAll('#eDiasF input:checked').length<=1){ document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=false); } syncRep(); });
-$('#eFid').addEventListener('change',fillDonde); $('#eDonde').addEventListener('change',syncOtro);
+$('#eFid').addEventListener('change',()=>{ fillZona(zonaCid()); fillDonde(); }); $('#eDonde').addEventListener('change',syncOtro);
 $('#eCancel').addEventListener('click',()=>askClose());
 // Escape o el botón «atrás» del móvil: tampoco cierra sin preguntar
 dlgEvAdd.addEventListener('cancel',e=>{ e.preventDefault(); askClose(); });
@@ -2481,7 +2511,7 @@ function askClose(){ if(EDIRTY&&!confirm(EEDIT?'¿Salir sin guardar los cambios?
 const DRK='les-borrador-agenda';
 function markDirty(){ EDIRTY=true; if(EEDIT) return; clearTimeout(DRT); DRT=setTimeout(saveDraft,400); }
 function draftData(){ const g=i=>$('#'+i).value, pr=el=>el.getAttribute('aria-pressed')==='true';
-  return {t:Date.now(),city:S.city,modo:EMODO,fid:g('eFid'),donde:g('eDonde'),otro:g('eOtro'),q:g('eDondeQ'),
+  return {t:Date.now(),city:S.city,modo:EMODO,fid:g('eFid'),zona:g('eZona'),loc:g('eLoc'),donde:g('eDonde'),otro:g('eOtro'),q:g('eDondeQ'),
     s:{tit:g('eTit'),rep:g('eRep'),dia:g('eDia'),ini:g('eIni'),fin:g('eFin'),dias:[...document.querySelectorAll('#eDiasF input:checked')].map(x=>+x.value),mes:(document.querySelector('input[name="eMes"]:checked')||{}).value||'dia',hasta:g('eHasta'),act:g('eAct'),d:pkGet($('#eDs')),con:pkGet($('#eCon')),niv:g('eNiv'),pru:$('#ePru').checked,full:$('#eFull').checked,gratis:pr($('#eGratis')),pre:g('ePre'),peq:$('#ePeq').value,mas:masGet(),dest:$('#eDest').checked,des:g('eDes'),url:g('eUrl')},
     p:{pre:g('pPre'),url:g('pUrl'),gratis:pr($('#pGratis')),hasta:g('pHasta'),rows:[...document.querySelectorAll('#pRows .prow')].map(readRow)}}; }
 function saveDraft(){ if(EEDIT||!dlgEvAdd.open) return; try{ localStorage.setItem(DRK,JSON.stringify(draftData())); }catch(e){} }
@@ -2493,7 +2523,7 @@ function offerDraft(){ const d=getDraft(), box=$('#eDraft'); if(!d){ box.hidden=
   const que=d.modo==='prog'&&n?`${n} ${n===1?'fila':'filas'} de programación`:`«${esc(d.s.tit)}»`;
   box.innerHTML=`<p><b>Tienes algo sin publicar:</b> ${que}${F?' de '+esc(F.n):''}, del ${esc(fechaCorta(new Date(d.t).toISOString().slice(0,10)))}.</p><div class="acts"><button type="button" class="cta" data-drok="1">Seguir con eso</button><button type="button" class="ghost" data-drno="1">Empezar de cero</button></div>`; box.hidden=false; }
 function restoreDraft(d){ const s=d.s, p=d.p;
-  if(byId(d.fid)) $('#eFid').value=d.fid; fillDonde(); if(d.donde&&d.donde!=='otro'&&byId(d.donde)) dndSet(d.donde); else dndSet(null,d.otro||d.q||'');
+  if(byId(d.fid)) $('#eFid').value=d.fid; fillZona(d.zona); $('#eLoc').value=d.loc||''; fillDonde(); if(d.donde&&d.donde!=='otro'&&byId(d.donde)) dndSet(d.donde); else dndSet(null,d.otro||d.q||'');
   $('#eTit').value=s.tit||''; $('#eRep').value=s.rep||''; $('#eDia').value=s.dia||HOY; hmSet($('#eIni'),s.ini||'20:00'); hmSet($('#eFin'),s.fin||'');
   document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=(s.dias||[]).includes(+x.value)); const m=document.querySelector(`input[name="eMes"][value="${s.mes||'dia'}"]`); if(m) m.checked=true;
   $('#eHasta').value=s.hasta||''; if(s.act) $('#eAct').value=s.act; pkInit($('#eDs'),s.d||[]); pkInit($('#eCon'),s.con||[]);
@@ -2516,7 +2546,7 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
     if(hasta&&hasta<=dia) return err('La fecha de fin tiene que ser después de la de inicio.');
     if(hasta&&hasta>addD(dia,366)) return err('Como mucho, un año seguido. Para más, se renueva.');
     rep={tipo,dias:tipo==='mensual'?[]:dias,modo:tipo==='mensual'?document.querySelector('input[name="eMes"]:checked').value:'',desde:dia,hasta:hasta||addD(dia,91),auto:!hasta}; }
-  const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fid:$('#eFid').value,pid:don==='otro'?null:don,lugar:don==='otro'?otro:'',fecha:dia,hora:ini,fin:fin||'',titulo:tit,act:$('#eAct').value,precio:$('#ePre').value.trim(),gratis:$('#eGratis').getAttribute('aria-pressed')==='true',peques:$('#ePeq').value,desc:$('#eDes').value.trim(),url,demo:false,rep,canc:[]};
+  const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fid:$('#eFid').value,pid:don==='otro'?null:don,lugar:don==='otro'?otro:'',ciu:zonaCid(),loc:$('#eLoc').value.trim(),fecha:dia,hora:ini,fin:fin||'',titulo:tit,act:$('#eAct').value,precio:$('#ePre').value.trim(),gratis:$('#eGratis').getAttribute('aria-pressed')==='true',peques:$('#ePeq').value,desc:$('#eDes').value.trim(),url,demo:false,rep,canc:[]};
   const cn=splitCon(con), sd=splitDs(pkGet($('#eDs'))); v.d=sd.d; v.fam=sd.fam; v.otra=sd.otra;
   if(sd.otra&&!sd.d.length&&!sd.fam.length) return err(`Elige también en qué familia encaja «${sd.otra}» (Música, Cuerpo y mente…): así sale al filtrar mientras la añadimos.`);
   if(!sd.d.length&&!sd.fam.length&&!cn.ids.length&&discsOf(byId(v.fid)).length!==1) return err('Marca de qué va (una disciplina, o al menos la familia): si no, no sale al filtrar.'); v.con=cn.ids; v.conN=cn.names;
@@ -2527,11 +2557,12 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
     if(o.dia===dia&&o.ini===ini||mas.some(x=>x.fecha===o.dia&&x.hora===o.ini)) return err('Hay dos fechas iguales (mismo día y hora). Quita una.');
     mas.push(Object.assign({},v,{id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),fecha:o.dia,hora:o.ini,fin:o.fin||'',canc:[]})); }
   // ¿Ya lo ha publicado otro? (mismo sitio, mismo día, hora parecida): en vez de duplicar, se suma
-  if(!rep&&!EEDIT&&EDUP!=='no'){ const m=dupOf(v); if(m){ showDup(m,v); EDUP.mas=mas; return; } }
+  if(!rep&&!EEDIT&&EDUP!=='no'&&v.ciu===curCid()){ const m=dupOf(v); if(m){ showDup(m,v); EDUP.mas=mas; return; } }
   EDUP=null; $('#eGo').disabled=true;
   if(EEDIT){ v.canc=EEDIT.canc||[]; v.completo=isClase(v)&&$('#eFull').checked; }
   (EEDIT?evSaveEdit(EEDIT.id,v):saveNew([v,...mas])).then(()=>{ const was=!!EEDIT; if(!was) clearDraft(); EEDIT=null; EDIRTY=false; dlgEvAdd.close(); S.vista='agenda'; S.vUser=true; S.rango='dia'; S.day=f1; render(); toList();
-    toast(was?'Cambios guardados.':mas.length?`Publicado en ${mas.length+1} fechas.`:rep?'Publicado: '+repTxt(rep,true).replace(/^./,c=>c.toLowerCase())+'.':'Publicado: lo ves en la agenda del '+fechaLarga(dia)+'.'); }).catch(ex=>err('No se pudo guardar: '+ex.message)).finally(()=>{ $('#eGo').disabled=false; }); });
+    const fuera=v.ciu&&v.ciu!==curCid()?(S.cities.find(c=>c.id===v.ciu)||{}).nombre:'';
+    toast(fuera?`Publicado en la agenda de ${fuera}. En vuestra ficha sale en «En otras ciudades».`:was?'Cambios guardados.':mas.length?`Publicado en ${mas.length+1} fechas.`:rep?'Publicado: '+repTxt(rep,true).replace(/^./,c=>c.toLowerCase())+'.':'Publicado: lo ves en la agenda del '+fechaLarga(dia)+'.'); }).catch(ex=>err('No se pudo guardar: '+ex.message)).finally(()=>{ $('#eGo').disabled=false; }); });
 // Duplicados: mismo espacio (o mismo sitio escrito), mismo día y menos de hora y media de diferencia, publicado por otro
 const mins=h=>{ const [a,b]=String(h||'0:0').split(':'); return +a*60+(+b||0); };
 function dupOf(v){ const sitio=x=>x.pid||norm(x.lugar||''); if(!sitio(v)) return null;
@@ -2549,9 +2580,9 @@ async function joinEv(m,fid,d){ if(m.fid===fid||m.pid===fid||(m.con||[]).include
   if(d&&d.length&&!(m.d||[]).length){ const ds=d.map((n,k)=>({evento_id:m.id,disciplina_id:discIdOf(n),orden:k})).filter(x=>x.disciplina_id); if(ds.length) await wr('evento_disciplina',{method:'POST',body:JSON.stringify(ds)}); }
   await reloadEvs(); return true; }
 function submitProg(err){ const F=byId($('#eFid').value), don=$('#eDonde').value, otro=$('#eOtro').value.trim(); if(!don) return err('Escribe o elige dónde es.');
-  const base={F,pid:don==='otro'?null:don,lugar:don==='otro'?otro:''};
+  const base={F,pid:don==='otro'?null:don,lugar:don==='otro'?otro:'',ciu:zonaCid(),loc:$('#eLoc').value.trim()};
   if(PREV){ const n=PREV.length, f1=PREV.map(firstOcc).sort()[0]; $('#eGo').disabled=true;
-    saveNew(PREV).then(()=>{ PREV=false; clearDraft(); EDIRTY=false; dlgEvAdd.close(); S.vista='agenda'; S.vUser=true; S.rango='dia'; S.day=f1; render(); toList(); toast(`Publicadas ${n} ${n===1?'cosa':'cosas'} de ${F.n}.`); }).catch(ex=>err('No se pudo guardar: '+ex.message)).finally(()=>{ $('#eGo').disabled=false; }); return; }
+    const zc0=PREV[0]&&PREV[0].ciu; saveNew(PREV).then(()=>{ PREV=false; clearDraft(); EDIRTY=false; dlgEvAdd.close(); S.vista='agenda'; S.vUser=true; S.rango='dia'; S.day=f1; render(); toList(); { const zc=zc0, fz=zc&&zc!==curCid()?(S.cities.find(c=>c.id===zc)||{}).nombre:''; toast(`Publicadas ${n} ${n===1?'cosa':'cosas'} de ${F.n}${fz?' en la agenda de '+fz:''}.`); } }).catch(ex=>err('No se pudo guardar: '+ex.message)).finally(()=>{ $('#eGo').disabled=false; }); return; }
   const rows=[...document.querySelectorAll('#pRows .prow')]; if(!rows.length) return err('Añade al menos una fila.');
   const out=[], bad=[]; rows.forEach((r,i)=>{ const v=rowEv(readRow(r),base); r.classList.toggle('bad',typeof v==='string'); if(typeof v==='string') bad.push(`Fila ${i+1}: ${v}`); else out.push(v); });
   if(bad.length){ rows.forEach(r=>r.classList.toggle('open',r.classList.contains('bad'))); return err(bad.join(' · ')); }
