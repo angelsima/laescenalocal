@@ -183,6 +183,13 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 .agseg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .agseg button small{font-family:var(--mono);font-size:11px;margin-left:5px}
 .dlg .agseg{align-self:flex-start}
+.rvh{margin:16px 0 6px;font-size:15px}.rvh small{font-weight:400;color:var(--muted)}
+.rvr{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:0 0 6px;background:var(--surface)}
+.rvr.off{opacity:.65}.rvr input[type=checkbox]{margin-top:4px;width:18px;height:18px}
+.rvr .st{font-size:13px;color:var(--muted);line-height:1.4}.rvr .st b{color:var(--ink);font-weight:600}
+.rvr .fu{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;margin-top:3px}.rvr .fu a{font-weight:600}.rvr .fu select{font-size:12px;padding:1px 4px}
+.rvr .ac{display:flex;flex-direction:column;gap:4px;align-items:stretch}.rvr .ac button{font-size:13px;padding:5px 10px;white-space:nowrap}
+@media (max-width:640px){.rvr{grid-template-columns:auto 1fr}.rvr .ac{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}}
 .aggrp.lote{border:1.5px solid var(--acento);border-radius:12px;padding:10px 12px;background:var(--surface)}.lote-acts{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .aggrp{margin:14px 0 6px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .aggrp h3{margin:0;font-family:var(--display);font-size:18px}
@@ -457,6 +464,15 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
     <div class="res3"><label>Ciudad<select id="agRCity"></select></label><label>Para cuándo<select id="agRWhen"><option value="semana">De lunes a jueves</option><option value="finde">De viernes a domingo</option><option value="hoy">Solo hoy</option></select></label><label>Planes por día<select id="agRN"><option value="2">2</option><option value="3">3</option></select></label></div>
     <div id="agROut"></div>
     <div class="actions"><div class="r"><button class="ghost" id="agRMore" type="button">Otras tres</button><button class="cta" id="agRClose" type="button">Cerrar</button></div></div>
+  </form>
+</dialog>
+<dialog id="dlgAgRv">
+  <form class="dlg" id="agRvForm" novalidate>
+    <h2>Revisar programaciones</h2>
+    <p class="hint">Los sitios cuya programación cargas tú (por paquete o a mano). Arriba, a los que se les acaba la agenda y los que ya toca revisar. Marca varios y pulsa «Preparar revisión para Claude»: copia un texto con sus enlaces y lo que ya está cargado; pégalo en un chat con Claude junto con las capturas o el texto de cada programación y te devuelve un solo SQL.</p>
+    <div class="res3" style="grid-template-columns:1fr auto auto;align-items:end"><label>Ciudad<select id="agRvCity"></select></label><button type="button" class="ghost" id="agRvUrg">Marcar los urgentes</button><button type="button" class="cta" id="agRvPrep">Preparar revisión para Claude</button></div>
+    <div id="agRvOut"></div>
+    <div class="actions"><div class="r"><button class="cta" id="agRvClose" type="button">Cerrar</button></div></div>
   </form>
 </dialog>
 <dialog id="dlgAgG">
@@ -1118,7 +1134,7 @@ window.renderAgenda=function(){
   if(cid) rows=rows.filter(v=>String(v.ciudad)===String(cid)||(fichaById(v.fid)&&inCity(fichaById(v.fid),cid)));
   if(q) rows=rows.filter(v=>nrm([v.titulo,fname(v.fid),fname(v.pid),v.lugar,...v.con.map(fname),...(v.conN||[]),...v.d].join(' ')).includes(q));
   const bar=`<div class="agbar"><div class="agseg" role="group" aria-label="Qué eventos">${[['prox','Próximos'],['cad','Caducan pronto'],['pas','Pasados'],['ocu','Ocultos y por revisar'],['npr','Sin precio'],['fue','Fuera de su ciudad'],['sin','Sin ficha'],['nue','Disciplinas nuevas']].map(([k,l])=>`<button type="button" data-agv="${k}" aria-pressed="${AGV===k}">${l}<small>${k==='sin'?new Set(by.sin.flatMap(v=>v.conN.map(nrm))).size:k==='nue'?new Set(by.nue.map(v=>nrm(v.otra))).size:by[k].length}</small></button>`).join('')}</div>
-    <button type="button" class="ghost" data-agres="1">Resumen para WhatsApp</button><button type="button" class="ghost" data-agguia="1">Guía de clases</button><button type="button" class="ghost" data-agimp="1">Importar de la prueba</button><button type="button" class="cta" data-agnew="1">+ Añadir a la agenda</button></div>`;
+    <button type="button" class="ghost" data-agres="1">Resumen para WhatsApp</button><button type="button" class="ghost" data-agguia="1">Guía de clases</button><button type="button" class="ghost" data-agrev="1">Revisar programaciones</button><button type="button" class="ghost" data-agimp="1">Importar de la prueba</button><button type="button" class="cta" data-agnew="1">+ Añadir a la agenda</button></div>`;
   if(AGV==='sin') return renderSin(bar,by.sin,cid);
   if(AGV==='nue') return renderNue(bar,by.nue);
   const help=AGV==='fue'?'<p class="hint" style="margin:0 0 8px">Eventos en una zona que no es ni la base ni una sede de quien los organiza. Si alguien publica a menudo en otra zona, añádesela como sede («También en»). Si el pueblo no está en ninguna zona, plantéate añadirlo a la que toque en «Ciudades».</p>':AGV==='npr'?'<p class="hint" style="margin:0 0 8px">Próximos sin «Gratis» ni precio: no salen con el filtro «Gratis» de la agenda. Si son gratis o de taquilla inversa, entra en Editar y ponlo; si no se sabe, déjalos así.</p>':AGV==='cad'?'<p class="hint" style="margin:0 0 8px">Series que se acaban en los próximos 30 días (o hace menos de dos semanas). Renuévalas si siguen, o déjalas acabar.</p>':'';
@@ -1164,6 +1180,7 @@ $('#list').addEventListener('click',async e=>{ if(TAB!=='agenda') return; const 
   if(t.closest('[data-agnew]')){ openAg(); return; }
   if(t.closest('[data-agres]')){ openRes(); return; }
   if(t.closest('[data-agguia]')){ openGuia(); return; }
+  if(t.closest('[data-agrev]')){ openRev(); return; }
   if(t.closest('[data-agimp]')){ $('#agFile').value=''; $('#agFile').click(); return; }
   const nd=t.closest('[data-agnued]'); if(nd){ const n=nd.closest('[data-agnue]').dataset.agnue, ev=DB.evs.find(v=>v.otra&&nrm(v.otra)===nrm(n)), fam=(ev&&(ev.fam||[])[0])||(ev&&ev.d[0]&&(DB.disc.find(d=>d.nombre===ev.d[0])||{}).familia)||famsOrder()[0];
     window.PENDNUE={n}; TAB='disc'; render();
@@ -1179,7 +1196,10 @@ $('#list').addEventListener('click',async e=>{ if(TAB!=='agenda') return; const 
       toast(`Enlazado con ${fname(fid)} en ${evs.length} ${evs.length===1?'evento':'eventos'}.`); await loadEvs(); render(); }catch(err){ toast('No se pudo: '+err.message); } return; }
   const nf=t.closest('[data-agnf]'); if(nf){ const it=nf.closest('[data-agsin]'), n=it.dataset.agsin; openEd(null); if(/^@/.test(n)) $('#eIg').value=n.slice(1); else $('#eName').value=n; if(it.dataset.agcity) $('#eCity').value=it.dataset.agcity; return; }
   const lp=t.closest('[data-lotepub],[data-lotedel]'); if(lp){ const k=lp.dataset.lotepub||lp.dataset.lotedel, n=DB.evs.filter(v=>v.lote===k&&!v.pub).length, f='eventos?lote=eq.'+encodeURIComponent(k)+'&publicado=eq.false';
-    try{ if(lp.dataset.lotepub){ await rest(f,{method:'PATCH',headers:MIN,body:JSON.stringify({publicado:true})}); toast(n===1?'Publicado.':`Publicados los ${n}.`); }
+    try{ if(lp.dataset.lotepub){ await rest(f,{method:'PATCH',headers:MIN,body:JSON.stringify({publicado:true})}); toast(n===1?'Publicado.':`Publicados los ${n}.`);
+        // quien organiza la mayoría del paquete: se le puede avisar con su enlace
+        const cnt={}; DB.evs.filter(v=>v.lote===k).forEach(v=>{ cnt[v.fid]=(cnt[v.fid]||0)+1; }); const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+        if(top) setTimeout(()=>avisarProyecto(top,cnt[top]),300); }
       else{ if(!confirm(`¿Borrar ${n===1?'este evento':'los '+n+' eventos'} del paquete? No se puede deshacer.`)) return; await rest(f,{method:'DELETE',headers:MIN}); toast('Paquete borrado.'); }
       await loadEvs(); render(); }catch(err){ toast('No se pudo: '+err.message); } return; }
   const it=t.closest('[data-agid]'); if(!it) return; const v=DB.evs.find(x=>x.id===it.dataset.agid); if(!v) return;
@@ -1363,6 +1383,95 @@ $('#agGOut').addEventListener('click',async e=>{
     try{ const t=await rest('rpc/crear_enlace_agenda',{method:'POST',body:JSON.stringify({p_ficha:f.id})}), G=(DB.evs||[]).filter(guiaClase), n=G.filter(v=>v.fid===f.id).length, m=G.filter(v=>v.pid===f.id&&v.fid!==f.id).length;
       await copyText(guiaMsg(f,t,n,m)); ln.textContent='✓ Copiado'; toast('Mensaje con el enlace copiado. Pégalo en la conversación con '+f.nombre+'.'); }
     catch(err){ toast('No se pudo crear el enlace: '+err.message); } finally{ ln.disabled=false; } } });
+
+// ---- Avisar al proyecto: tras cargar sus eventos, mensaje con su ficha y un enlace para que los suba él ----
+async function avisarProyecto(fid,n){ const f=fichaById(fid); if(!f){ toast('No encuentro la ficha.'); return; }
+  if(!confirm(`¿Copiar el mensaje para avisar a ${f.nombre}? Crea su enlace de agenda; si ya tenía uno, deja de valer.`)) return;
+  try{ const t=await rest('rpc/crear_enlace_agenda',{method:'POST',body:JSON.stringify({p_ficha:f.id})}), city=cityName(+f.ciudad_id)||'vuestra ciudad';
+    const m=`¡Hola! Hemos subido ${n===1?'vuestro próximo evento':'vuestros próximos eventos'} a la agenda de La Escena Local, para que la gente de ${city} ${n===1?'lo encuentre':'los encuentre'} junto al resto de la escena: https://laescenalocal.es/?f=${f.id}\n`
+      +`Si veis algo mal o queréis añadir más, podéis hacerlo vosotros con este enlace (sirve para cambiar, quitar o subir eventos nuevos): https://laescenalocal.es/?agenda=${t}\n`
+      +`Y si os es más fácil, etiquetadnos en vuestros carteles (@laescenalocal.es) o mandádnoslos por aquí y los subimos nosotros.`;
+    await copyText(m); toast('Mensaje copiado. Pégalo en la conversación con '+f.nombre+'.'); }
+  catch(err){ toast('No se pudo crear el enlace: '+err.message); } }
+
+// ---- Revisar programaciones: fuentes de cada sitio, cuándo se le acaba la agenda y cuándo toca revisar ----
+const dlgRv=$('#dlgAgRv'); let FU=null, FUERR='', RVSEL=new Set();
+const tipoUrl=u=>/instagram\.com/i.test(u)?'instagram':/entradium\./i.test(u)?'entradium':'web';
+const TIPOL={web:'Web',entradium:'Entradium',instagram:'Instagram',otra:'Otra'};
+const diasEntre=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const fechaC=s=>{ const d=new Date(s+'T12:00:00'); return d.getDate()+' '+MESES[d.getMonth()].slice(0,3); };
+async function fuLoad(){ try{ FU=await rest('fuentes_programacion?select=id,ficha_id,url,tipo,cada_dias,revisado_en,notas&order=id'); FUERR=''; }
+  catch(e){ FU=null; FUERR=/fuentes_programacion/.test(e.message)?'Falta lanzar sql/fuentes-programacion.sql en Supabase: hasta entonces no se pueden guardar fuentes ni revisiones.':'No se pudieron leer las fuentes: '+e.message; } }
+// Un sitio entra si tiene fuente o si tiene eventos cargados por paquete; se ordena por urgencia
+function revRows(cid){ const evs=DB.evs||[], ids=new Set();
+  (FU||[]).forEach(x=>ids.add(x.ficha_id)); evs.filter(v=>v.lote).forEach(v=>ids.add(v.pid||v.fid));
+  // también los sitios con programación metida a mano: dos o más eventos sueltos que no ha subido el propio proyecto
+  const n={}; evs.filter(v=>!v.rep&&!v.lnk).forEach(v=>{ const k=v.pid||v.fid; n[k]=(n[k]||0)+1; }); Object.keys(n).filter(k=>n[k]>=2).forEach(k=>ids.add(k));
+  return [...ids].map(id=>{ const f=fichaById(id); if(!f) return null;
+    const mine=evs.filter(v=>(v.fid===id||v.pid===id)), ciu=f.ciudad_id||(mine[0]||{}).ciudad;
+    if(String(ciu)!==String(cid)) return null;
+    const fut=mine.filter(v=>!v.rep&&v.fecha>=HOY), pubF=fut.filter(v=>v.pub), pend=fut.filter(v=>!v.pub&&v.lote).length;
+    const ult=pubF.reduce((m,v)=>v.fecha>m?v.fecha:m,''), solo=mine.some(v=>v.lnk&&v.fid===id&&((v.ultEn||'').slice(0,10)>=addD(HOY,-90)||v.fecha>=addD(HOY,-60)));
+    const fs=(FU||[]).filter(x=>x.ficha_id===id), prox=fs.length?fs.map(x=>x.revisado_en?addD(x.revisado_en,x.cada_dias):HOY).sort()[0]:HOY;
+    const rev=fs.map(x=>x.revisado_en).filter(Boolean).sort().pop()||'', queda=ult?diasEntre(HOY,ult):-1;
+    const grupo=solo?3:(queda<21?0:(prox<=HOY?1:2));
+    return {id,f,fs,fut:pubF.length,pend,ult,queda,rev,prox,solo,grupo,fut1:pubF.sort((a,b)=>(a.fecha+a.hora).localeCompare(b.fecha+b.hora))}; }).filter(Boolean)
+    .sort((a,b)=>a.grupo-b.grupo||(a.grupo===0?a.queda-b.queda:a.prox.localeCompare(b.prox))||a.f.nombre.localeCompare(b.f.nombre,'es')); }
+const GRUPOS=['Se les acaba la agenda <small>· su último evento cargado es en menos de tres semanas (o no queda ninguno)</small>','Toca revisar <small>· ya ha pasado el tiempo que marcaste</small>','Al día','Publican solos con su enlace <small>· no te toca a ti</small>'];
+function renderRev(){ const cid=$('#agRvCity').value, R=revRows(cid); let h=FUERR?`<p class="hint" style="color:var(--danger,#b00)">${esc(FUERR)}</p>`:'', g=-1;
+  if(!R.length) h+='<p class="hint">En esta ciudad no hay sitios con programación cargada por paquete ni con fuente apuntada. Añade fuentes desde aquí cuando cargues el primero.</p>';
+  R.forEach(r=>{ if(r.grupo!==g){ g=r.grupo; h+=`<h3 class="rvh">${GRUPOS[g]}</h3>`; }
+    const st=[r.ult?`Último evento cargado: <b>${fechaC(r.ult)}</b>${r.queda>=0?` (en ${r.queda} ${r.queda===1?'día':'días'})`:''}`:'<b>No le queda ningún evento cargado</b>',
+      `${r.fut} ${r.fut===1?'próximo':'próximos'}`, r.pend?`${r.pend} por revisar en paquete`:'',
+      r.rev?(r.rev===HOY?'revisado hoy':diasEntre(r.rev,HOY)===1?'revisado ayer':`revisado hace ${diasEntre(r.rev,HOY)} días`):'nunca revisado'].filter(Boolean).join(' · ');
+    const fu=r.fs.map(x=>`<span><a href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.notas||x.url)}">${TIPOL[x.tipo]||'Web'}</a>${x.notas?' <small title="'+esc(x.notas)+'">ⓘ</small>':''} <select data-rvcada="${x.id}" aria-label="Cada cuánto revisar">${[15,30,60,90].map(n=>`<option value="${n}"${n===x.cada_dias?' selected':''}>cada ${n} días</option>`).join('')}</select> <button type="button" class="linkbtn" data-rvdel="${x.id}" title="Quitar esta fuente">×</button></span>`).join('');
+    h+=`<div class="rvr${r.grupo===3?' off':''}"><input type="checkbox" data-rvsel="${esc(r.id)}"${RVSEL.has(r.id)?' checked':''} aria-label="Incluir en la revisión"><div><b>${esc(r.f.nombre)}</b><div class="st">${st}</div><div class="fu">${fu||'<small>Sin fuente apuntada</small>'}</div></div>
+      <div class="ac">${FU?`<button type="button" class="ghost" data-rvadd="${esc(r.id)}">+ Fuente</button>`:''}${FU&&r.fs.length?`<button type="button" class="ghost" data-rvok="${esc(r.id)}">Revisado hoy</button>`:''}${r.fut?`<button type="button" class="ghost" data-rvav="${esc(r.id)}">Avisar</button>`:''}</div></div>`; });
+  $('#agRvOut').innerHTML=h; $('#agRvPrep').textContent=`Preparar revisión para Claude${RVSEL.size?' ('+RVSEL.size+')':''}`; }
+// Texto para pegar en un chat nuevo con Claude: instrucciones fijas + cada sitio con sus enlaces y lo ya cargado
+function revTexto(ids){ const R=revRows($('#agRvCity').value).filter(r=>ids.has(r.id)), mes='rev-'+HOY, slug=s=>nrm(s).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const acts=['concierto','funcion','fiesta','jam','opendeck','slam','quedada','practica','exposicion','proyeccion','charla','taller','curso','clases','mercadillo','salida','intercambio'].join(', ');
+  let t=`REVISIÓN DE PROGRAMACIONES · La Escena Local · ${cityName(+$('#agRvCity').value)} · ${HOY}\n\n`
+   +`Para Claude: abajo van ${R.length} ${R.length===1?'sitio':'sitios'}. Después de cada uno te pego su programación (enlace, texto copiado o capturas); si solo hay enlace, léelo tú.\n`
+   +`Devuélveme UN solo archivo SQL para Supabase (lo lanzo yo en el SQL Editor), con un paquete oculto por sitio:\n`
+   +`- insert en public.eventos: ficha_id y espacio_id = el id del sitio (salvo que el evento sea en otro sitio), titulo, actividad_id (${acts}), fecha, hora (obligatoria; si no aparece, 20:00 y avísame), precio como texto («10 €», «10 € (12 € en taquilla)», o null si es gratis con gratis=true), url, con_nombres text[] con quién actúa, publicado=false, lote='<slug-del-sitio>-${mes}'.\n`
+   +`- disciplinas: insert en public.evento_disciplina (evento_id, disciplina_id, orden) uniendo con public.disciplinas por nombre exacto (si tienes acceso a la base, mira los nombres; si no, déjalas fuera).\n`
+   +`- no metas nada que ya exista en ese sitio ese día a esa hora (where not exists), ni lo que te listo abajo como ya cargado; nada anterior a hoy.\n`
+   +`- que se pueda lanzar dos veces sin duplicar, y termina con un select de comprobación por paquete.\n`
+   +`- al final del mensaje dime qué no estaba claro (horas, precios, si algo es en otro sitio).\n`;
+  R.forEach((r,i)=>{ t+=`\n——— ${i+1}. ${r.f.nombre} ———\nid: ${r.id}\nlote: ${slug(r.f.nombre)}-${mes}\n`
+    +(r.fs.length?r.fs.map(x=>`fuente (${TIPOL[x.tipo]||'web'}): ${x.url}${x.notas?' · '+x.notas:''}`).join('\n'):`fuente: (te la paso yo)${r.f.instagram?' · Instagram: https://www.instagram.com/'+String(r.f.instagram).replace(/^@/,'')+'/':''}`)+'\n'
+    +(r.fut1.length?`ya cargado (${r.fut1.length}):\n`+r.fut1.slice(0,60).map(v=>`  ${v.fecha} ${v.hora} · ${v.titulo}`).join('\n')+(r.fut1.length>60?`\n  … y ${r.fut1.length-60} más hasta el ${r.ult}`:''):'ya cargado: nada a partir de hoy')+'\n'
+    +`programación:\n[pega aquí]\n`; });
+  return t; }
+async function openRev(){ try{ await window.AGX.loadEvs(); }catch(e){} await fuLoad();
+  const ids=new Set(); (FU||[]).forEach(x=>{ const f=fichaById(x.ficha_id); if(f) ids.add(String(f.ciudad_id)); }); (DB.evs||[]).filter(v=>v.lote).forEach(v=>ids.add(String(v.ciudad)));
+  const cs=DB.cities.filter(c=>ids.has(String(c.id))), pre=$('#fcity').value;
+  $('#agRvCity').innerHTML=(cs.length?cs:DB.cities).map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
+  if(pre&&[...$('#agRvCity').options].some(o=>o.value===pre)) $('#agRvCity').value=pre;
+  RVSEL=new Set(); renderRev(); dlgRv.showModal(); }
+$('#agRvCity').addEventListener('change',()=>{ RVSEL=new Set(); renderRev(); });
+$('#agRvClose').addEventListener('click',()=>dlgRv.close());
+$('#agRvUrg').addEventListener('click',()=>{ revRows($('#agRvCity').value).filter(r=>r.grupo<=1).forEach(r=>RVSEL.add(r.id)); renderRev(); });
+$('#agRvPrep').addEventListener('click',async()=>{ if(!RVSEL.size){ toast('Marca antes algún sitio (o «Marcar los urgentes»).'); return; }
+  if(!await copyText(revTexto(RVSEL))) return; toast('Texto copiado. Pégalo en un chat con Claude y añade la programación de cada sitio.');
+  if(FU&&confirm('¿Marcar estos sitios como revisados hoy? (Hazlo si vas a pasarle ya su programación a Claude.)')){
+    const ids=[...RVSEL].filter(id=>FU.some(x=>x.ficha_id===id));
+    try{ if(ids.length) await rest('fuentes_programacion?ficha_id=in.('+ids.join(',')+')',{method:'PATCH',headers:MIN,body:JSON.stringify({revisado_en:HOY})}); await fuLoad(); RVSEL=new Set(); renderRev(); }
+    catch(err){ toast('No se pudo marcar: '+err.message); } } });
+$('#agRvOut').addEventListener('change',async e=>{ const sel=e.target.closest('[data-rvsel]'); if(sel){ sel.checked?RVSEL.add(sel.dataset.rvsel):RVSEL.delete(sel.dataset.rvsel); $('#agRvPrep').textContent=`Preparar revisión para Claude${RVSEL.size?' ('+RVSEL.size+')':''}`; return; }
+  const cd=e.target.closest('[data-rvcada]'); if(cd){ try{ await rest('fuentes_programacion?id=eq.'+cd.dataset.rvcada,{method:'PATCH',headers:MIN,body:JSON.stringify({cada_dias:+cd.value})}); await fuLoad(); renderRev(); }catch(err){ toast('No se pudo guardar: '+err.message); } } });
+$('#agRvOut').addEventListener('click',async e=>{ const b=e.target.closest('[data-rvadd],[data-rvok],[data-rvav],[data-rvdel]'); if(!b) return;
+  if(b.dataset.rvav){ const id=b.dataset.rvav; avisarProyecto(id,(DB.evs||[]).filter(v=>(v.fid===id||v.pid===id)&&!v.rep&&v.fecha>=HOY&&v.pub).length); return; }
+  try{
+    if(b.dataset.rvadd){ const f=fichaById(b.dataset.rvadd), sug=f&&f.instagram&&!(FU||[]).some(x=>x.ficha_id===f.id&&x.tipo==='instagram')?'https://www.instagram.com/'+String(f.instagram).replace(/^@/,'')+'/':'';
+      let u=prompt('Enlace de donde sacas la programación de '+(f?f.nombre:'este sitio')+' (su web, Entradium, Instagram…):',sug); if(!u) return; u=u.trim(); if(!/^https?:\/\//i.test(u)) u='https://'+u;
+      const notas=prompt('Nota para la revisión (opcional, p. ej. «mirar solo sus conciertos»):','')||null;
+      await rest('fuentes_programacion',{method:'POST',headers:MIN,body:JSON.stringify({ficha_id:f.id,url:u,tipo:tipoUrl(u),notas,revisado_en:HOY})}); toast('Fuente añadida.'); }
+    else if(b.dataset.rvok){ await rest('fuentes_programacion?ficha_id=eq.'+b.dataset.rvok,{method:'PATCH',headers:MIN,body:JSON.stringify({revisado_en:HOY})}); toast('Marcado como revisado hoy.'); }
+    else if(b.dataset.rvdel){ if(!confirm('¿Quitar esta fuente?')) return; await rest('fuentes_programacion?id=eq.'+b.dataset.rvdel,{method:'DELETE',headers:MIN}); }
+    await fuLoad(); renderRev(); }
+  catch(err){ toast(/duplicate|unique/i.test(err.message)?'Esa fuente ya está apuntada.':'No se pudo guardar: '+err.message); } });
 
 // ---- importar lo cargado en la prueba (botón «Exportar» de pruebav3) ----
 $('#agFile').addEventListener('change',async()=>{ const f=$('#agFile').files[0]; if(!f) return;
