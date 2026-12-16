@@ -1993,6 +1993,9 @@ async function reloadEvs(){ try{ EVS=await loadEvs(S.city); }catch(e){} }
 // Vacaciones y cierres por ficha (tabla cierres): sus series no salen esos días
 let CIERRES=[];
 async function loadCierres(){ try{ CIERRES=(await api(`cierres?select=id,ficha_id,desde,hasta,motivo&hasta=gte.${addD(HOY,-1)}&order=desde`))||[]; }catch(e){ CIERRES=[]; } }
+// Vacaciones: afectan a las series de quien organiza, del espacio y, si en «Con quién» sale un solo proyecto, también de ese proyecto
+// (una serie que organiza el espacio con un solo colectivo es de ese colectivo; una jam con cinco grupos no se oculta porque uno esté fuera)
+const vacIds=v=>[v.fid,v.pid,...((v.con||[]).length===1?v.con:[])].filter(Boolean);
 const cierreDe=(ids,d)=>CIERRES.find(c=>ids.includes(c.ficha_id)&&d>=c.desde&&d<=c.hasta)||null;
 const cierresDe=(ids,hasta)=>CIERRES.filter(c=>ids.includes(c.ficha_id)&&c.hasta>=HOY&&c.desde<=hasta);
 const rango=c=>c.desde===c.hasta?fechaCorta(c.desde):'del '+fechaCorta(c.desde)+' al '+fechaCorta(c.hasta);
@@ -2151,7 +2154,7 @@ function proxHTML(l0){
 // Cada fecha se puede cancelar sola (v.canc) sin tocar las demás.
 const dnum=s=>+s.slice(8), nthOf=s=>Math.ceil(dnum(s)/7), ORD=['','1.er','2.º','3.er','4.º','5.º'];
 const wkIdx=s=>Math.floor((Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,dnum(s))/864e5+3)/7); // semanas de lunes a domingo
-function occurs(v,d){ const r=v.rep; if(!r) return v.fecha===d; if(d<r.desde||d>r.hasta) return false; if(CIERRES.length&&cierreDe([v.fid,v.pid].filter(Boolean),d)) return false; const w=dow(d);
+function occurs(v,d){ const r=v.rep; if(!r) return v.fecha===d; if(d<r.desde||d>r.hasta) return false; if(CIERRES.length&&cierreDe(vacIds(v),d)) return false; const w=dow(d);
   if(r.tipo==='semanal') return r.dias.includes(w);
   if(r.tipo==='quincenal') return r.dias.includes(w)&&(wkIdx(d)-wkIdx(r.desde))%2===0;
   if(r.tipo==='mensual') return r.modo==='nth'?(w===dow(r.desde)&&nthOf(d)===nthOf(r.desde)):dnum(d)===dnum(r.desde);
@@ -2302,7 +2305,7 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
     <p class="ev-when"><b>${esc(diaTxt(v.fecha))}</b> · ${esc(v.hora)}${v.fin?'–'+esc(v.fin):''}</p>
     ${isClase(v)&&(v.nivel||v.prueba||v.completo)?`<p class="ev-cls">${[v.nivel?NIVEL[v.nivel]:'',v.completo?'<b>Grupo completo</b>':v.prueba?'Se puede probar una clase':''].filter(Boolean).join(' · ')}</p>`:''}
     ${v.rep?`<p class="ev-rep">${esc(repTxt(v.rep,true))}${v.rep.ab&&v.inaug?`<br>Inauguración: ${esc(rel(v.rep.desde)?cap(rel(v.rep.desde)):fechaLarga(v.rep.desde))} a las ${esc(v.inaug)}`:''}</p>`:''}
-    ${v.rep?cierresDe([b.fid,b.pid].filter(Boolean),addD(HOY,120)).map(c=>`<p class="ev-vac">No hay ${isClase(v)?'clase':'sesión'} ${esc(rango(c))}${c.motivo?' ('+esc(c.motivo)+')':''}.</p>`).join(''):''}
+    ${v.rep?cierresDe(vacIds(b),addD(HOY,120)).map(c=>`<p class="ev-vac">No hay ${isClase(v)?'clase':'sesión'} ${esc(rango(c))}${c.motivo?' ('+esc(c.motivo)+')':''}.</p>`).join(''):''}
     <div class="fs-links"><button type="button" class="evsave" data-evsave="${esc(oid)}" aria-pressed="${EVSV.has(id)}">${HEART}${EVSV.has(id)?'Guardado en Tu escena':v.rep?'Guardar '+(isClase(v)?'esta clase':'esta cita')+' en Tu escena':'Guardar en Tu escena'}</button>${main}${dir?`<a class="ghost" href="${esc(mapsUrl(dir,S.city))}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>`:''}</div>
     <p class="ev-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>
     ${igs}
