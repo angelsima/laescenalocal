@@ -625,7 +625,7 @@ async function agendaFrase(f){ const X=window.AGX; if(!X) return ''; try{ await 
   if(!l.length) return ''; const {v,d}=l[0], cuando=v.rep?(v.rep.tipo==='mensual'?'cada mes':'cada semana'):(+d.slice(8))+' de '+X.MESES[+d.slice(5,7)-1];
   return 'Además, ya '+(l.length>1?'salen':'sale')+' en la agenda «'+v.titulo+'» ('+cuando+')'+(l.length>1?' y '+(l.length-1)+' '+(l.length===2?'cosa':'cosas')+' más':'')+'. Si queréis publicar vosotros vuestros eventos, decídmelo y os paso un enlace para hacerlo. '; }
 async function agendaLink(btn,f){
-  if(!confirm('¿Crear un enlace de agenda para '+f.nombre+'? Si ya tenía uno, deja de valer.')) return;
+  if(!confirm('¿Crear un enlace de agenda para '+f.nombre+'? Vale 30 días (los que ya tuviera siguen valiendo).')) return;
   btn.disabled=true;
   try{ const t=await rest('rpc/crear_enlace_agenda',{method:'POST',body:JSON.stringify({p_ficha:f.id})});
     const n=await tieneEvs(f); await copyText(agendaMsg(f,t,n)); btn.textContent='✓ Enlace copiado'; toast('Mensaje con el enlace copiado'+(n?' (dice que ya tiene '+n+' cosas metidas)':' (aún no tiene nada en la agenda)')+'. Pégalo en la conversación con '+f.nombre+'.'); }
@@ -1392,7 +1392,7 @@ $('#agGOut').addEventListener('click',async e=>{
     try{ await rest('fichas?id=eq.'+id,{method:'PATCH',headers:MIN,body:JSON.stringify({clases_confirmadas_en:ok?new Date().toISOString():null})}); await guiaLoad(); renderGuia(); toast(ok?'Confirmado.':'Quitado de la guía.'); }
     catch(err){ (ok||qu).disabled=false; toast('No se pudo guardar: '+err.message); } return; }
   if(ln){ const f=fichaById(ln.dataset.glink); if(!f) return;
-    if(!confirm('¿Crear un enlace de agenda para '+f.nombre+'? Si ya tenía uno, deja de valer.')) return;
+    if(!confirm('¿Crear un enlace de agenda para '+f.nombre+'? Vale 30 días (los que ya tuviera siguen valiendo).')) return;
     ln.disabled=true;
     try{ const t=await rest('rpc/crear_enlace_agenda',{method:'POST',body:JSON.stringify({p_ficha:f.id})}), G=(DB.evs||[]).filter(guiaClase), n=G.filter(v=>v.fid===f.id).length, m=G.filter(v=>v.pid===f.id&&v.fid!==f.id).length;
       await copyText(guiaMsg(f,t,n,m)); ln.textContent='✓ Copiado'; toast('Mensaje con el enlace copiado. Pégalo en la conversación con '+f.nombre+'.'); }
@@ -1400,7 +1400,7 @@ $('#agGOut').addEventListener('click',async e=>{
 
 // ---- Avisar al proyecto: tras cargar sus eventos, mensaje con su ficha y un enlace para que los suba él ----
 async function avisarProyecto(fid,n){ const f=fichaById(fid); if(!f){ toast('No encuentro la ficha.'); return; }
-  if(!confirm(`¿Copiar el mensaje para avisar a ${f.nombre}? Crea su enlace de agenda; si ya tenía uno, deja de valer.`)) return;
+  if(!confirm(`¿Copiar el mensaje para avisar a ${f.nombre}? Crea un enlace de agenda nuevo, que vale 30 días (los que ya tuviera siguen valiendo).`)) return;
   try{ const t=await rest('rpc/crear_enlace_agenda',{method:'POST',body:JSON.stringify({p_ficha:f.id})}), m=agendaMsg(f,t,n);
     await copyText(m); toast('Mensaje copiado. Pégalo en la conversación con '+f.nombre+'.'); }
   catch(err){ toast('No se pudo crear el enlace: '+err.message); } }
