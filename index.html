@@ -2223,16 +2223,17 @@ const FOLD=3;
 function block(key,title,sub,x,fk){ if(!x.length) return '';
   if(fk){ const off=!!AGFOLD[fk]; return `<section class="ag-fr"><h3><button type="button" class="ag-fold" data-agfold="${fk}" aria-expanded="${!off}">${title}<span>${off?x.length+' · plegado':sub}</span><i aria-hidden="true">▾</i></button></h3>${off?'':evList(x,key)}</section>`; }
   return `<section class="ag-fr"><h3>${title}<span>${sub}</span></h3>${evList(x,key)}</section>`; }
-// «Eventos y planes» y «Clases y talleres» se pliegan tocando el título (solo si hay de los dos); se queda así al cambiar de día, hasta recargar
+// Los talleres y cursos sueltos (un día, no cada semana) van con los eventos: son el plan de ese día y entre las clases fijas se perdían.
+// «Eventos y planes» y «Clases fijas» se pliegan tocando el título (solo si hay de los dos); se queda así al cambiar de día, hasta recargar
 const AGFOLD={};
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-agfold]'); if(!b) return; const k=b.dataset.agfold; AGFOLD[k]=!AGFOLD[k]; render();
   const nb=document.querySelector(`[data-agfold="${k}"]`); if(nb) nb.focus({preventScroll:true}); });
 function dayBlocks(d,l0){ const ab=l0.filter(isAb), l=planes(l0), dest=l.filter(e=>isDest(e.ev)), rest=l.filter(e=>!isDest(e.ev));
   let h=dest.length?`<section class="ag-fr ag-dest"><h3>Destacado<span>${dest.length}</span></h3>${evList(dest)}</section>`:'';
   if(S.door) return h+block(d+'all',S.door==='clases'?'Clases y talleres':S.door==='comunidad'?'Para participar':'Para ver y escuchar',`${rest.length} · por hora`,rest)+abBlock(ab);
-  const ev=rest.filter(e=>!isClase(e.ev)), cl=rest.filter(e=>isClase(e.ev));
+  const ev=rest.filter(e=>!isFijo(e.ev)), cl=rest.filter(e=>isFijo(e.ev));
   const both=ev.length&&cl.length;
-  return h+block(d+'ev','Eventos y planes',`${ev.length} · por hora`,ev,both&&'ev')+block(d+'cl','Clases y talleres',`${cl.length} · por hora`,cl,both&&'cl')+abBlock(ab); }
+  return h+block(d+'ev','Eventos y planes',`${ev.length} · por hora`,ev,both&&'ev')+block(d+'cl','Clases fijas',`${cl.length} · por hora`,cl,both&&'cl')+abBlock(ab); }
 // «Abiertas estos días»: exposiciones, mercados largos… plegado al final del día (o abierto si es lo único que hay o si se busca justo eso)
 let AGAB=false;
 const AB_N={exposicion:['exposición','exposiciones'],mercadillo:['mercado','mercados']};
@@ -2244,7 +2245,7 @@ function abBlock(ab,abierto){ if(!ab.length) return ''; const open=abierto||AGAB
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-agab]'); if(!b) return; AGAB=b.getAttribute('aria-expanded')!=='true'; render();
   const nb=document.querySelector('[data-agab]'); if(nb) nb.focus({preventScroll:true}); });
 // Varios días: de cada día, lo destacado y los eventos primero (hasta 5); las clases, contadas
-function weekDay(d,x){ if(!x.length) return ''; const cl=x.filter(e=>isClase(e.ev)&&!isDest(e.ev)), top=S.door==='clases'?cl:x.filter(e=>isDest(e.ev)||!isClase(e.ev));
+function weekDay(d,x){ if(!x.length) return ''; const cl=x.filter(e=>isFijo(e.ev)&&!isDest(e.ev)), top=S.door==='clases'?cl:x.filter(e=>isDest(e.ev)||!isFijo(e.ev));
   const show=(top.length?top:cl).slice(0,5), more=x.length-show.length;
   const res=[]; if(top.length&&S.door!=='clases'&&cl.length) res.push(`${cl.length} ${cl.length===1?'clase':'clases'}`);
   return `<section class="ag-dsec"><h3><button type="button" class="linkbtn" data-day="${d}">${esc(diaTxt(d))}</button><span>${x.length} ${x.length===1?'cosa':'cosas'}${res.length?' · '+res.join(''):''}</span></h3>${evList(show)}${more>0?`<button type="button" class="ag-more" data-day="${d}">Ver el día completo · ${more} más</button>`:''}</section>`; }
