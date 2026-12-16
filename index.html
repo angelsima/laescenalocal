@@ -507,6 +507,7 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
 .fs-links .ghost{display:inline-flex;align-items:center}
 .fs-sec{display:grid;gap:6px}
 .fs-ag{gap:4px}.fs-ag h3:not(:first-child){margin-top:10px}
+.fs-mine{border:1.5px dashed var(--ink);border-radius:12px;padding:12px 14px;gap:8px}.fs-mine p{margin:0;font-size:14px;line-height:1.4}.fs-mine .acts{display:flex;flex-wrap:wrap;gap:8px}
 .fev-l{display:grid;border-top:1px solid var(--line)}
 .fev{display:grid;grid-template-columns:minmax(78px,auto) 46px 1fr;gap:8px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:8px 2px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer;width:100%}
 .fev:hover{background:var(--surface)}
@@ -1309,6 +1310,7 @@ async function boot(){
   if(FIRST) startPick();
   await selectCity(S.city,S.mun);
   if(want&&S.cur&&byId(want)) openFicha(want,false);
+  else if(LNKURL&&LK()&&S.cur&&byId(LNK.fid)) openFicha(LNK.fid);
   if(editData) openEdit(editTok,editData);
   else if(VISTA_CONEXIONES&&new URLSearchParams(location.search).get('mapa')) openMap();
   else if(editErr) editGone();
@@ -1903,19 +1905,21 @@ function fichaHTML(e){
     <div class="fs-foot"><button type="button" class="ghost" id="fsShare">Compartir</button>${ADM||(LK()&&e.id===LNK.fid)?`<button type="button" class="ghost" data-fvac="${esc(e.id)}">Vacaciones</button>`:''}<button type="button" class="report" data-report="${esc(e.id)}" data-rname="${esc(e.n)}">Avisar de un error</button></div>`;
 }
 // Ficha ↔ agenda: lo que organiza este proyecto y, si es un espacio, lo que pasa en él (próximos 30 días)
-function fichaEvs(e){ if(!EVS.length) return '';
-  const mine=EVS.filter(v=>v.fid===e.id||v.pid===e.id||(v.con||[]).includes(e.id)); if(!mine.length) return '';
+function fichaEvs(e){ const suya=LK()&&e.id===LNK.fid;
+  const box=suya?`<div class="fs-sec fs-mine"><p><b>Esta es vuestra ficha.</b> Aquí salen todos vuestros eventos y clases: toca uno para cambiarlo, cancelar una fecha o marcarlo completo.</p><div class="acts"><button type="button" class="cta" data-evadd="1">+ Añadir</button><button type="button" class="ghost" data-lkmine="1">Vuestra agenda</button></div></div>`:'';
+  if(!EVS.length) return box;
+  const mine=EVS.filter(v=>v.fid===e.id||v.pid===e.id||(v.con||[]).includes(e.id)); if(!mine.length) return box;
   const days=[...Array(240)].map((_,i)=>addD(HOY,i)), next=v=>days.find(d=>occurs(v,d)&&!(v.canc||[]).includes(d));   // ficha: lo de los próximos 8 meses (5 a la vista, el resto en «Ver más»)
   const who=v=>{ const F=byId(v.fid), P=v.pid?byId(v.pid):null, cs=(v.con||[]).filter(id=>id!==e.id).map(id=>(byId(id)||{}).n).filter(Boolean).concat(v.conN||[]); return [v.fid!==e.id&&F?'de '+F.n:'', P&&P.id!==e.id?'en '+P.n:!P&&v.lugar?'en '+v.lugar:'', cs.length?'con '+cs.join(', '):''].filter(Boolean).join(' · '); };
   const line=(v,d,cuando)=>`<button type="button" class="fev${v.completo?' full':''}" data-ev="${esc(v.id+'@'+d)}"><span class="fev-w">${esc(cuando)}</span><span class="fev-h">${esc(v.hora)}</span><span class="fev-t">${esc(v.titulo)}${v.nivel&&NIVEL[v.nivel]?` <em>· ${esc(NIVEL[v.nivel].toLowerCase())}</em>`:''}${v.completo?' <em>· grupo completo</em>':''}${who(v)?`<small>${esc(who(v))}</small>`:''}</span></button>`;
   const wd=v=>Math.min(...(v.rep.dias||[dow(v.rep.desde)]).map(x=>(x+6)%7));
   const fijo=mine.filter(v=>v.rep).map(v=>[v,next(v)]).filter(x=>x[1]).sort((a,b)=>wd(a[0])-wd(b[0])||a[0].hora.localeCompare(b[0].hora));
   const sueltos=mine.filter(v=>!v.rep).map(v=>[v,next(v)]).filter(x=>x[1]).sort((a,b)=>(a[1]+a[0].hora).localeCompare(b[1]+b[0].hora));
-  if(!fijo.length&&!sueltos.length) return '';
-  const fold=(arr,f,k)=>arr.slice(0,k).map(f).join('')+(arr.length>k?`<details class="fev-more"><summary>Ver ${arr.length-k} más</summary>${arr.slice(k).map(f).join('')}</details>`:'');
+  if(!fijo.length&&!sueltos.length) return box;
+  const fold=(arr,f,k)=>suya?arr.map(f).join(''):arr.slice(0,k).map(f).join('')+(arr.length>k?`<details class="fev-more"><summary>Ver ${arr.length-k} más</summary>${arr.slice(k).map(f).join('')}</details>`:'');
   const sp=e.fmt==='espacio';
   const vac=cierresDe([e.id],addD(HOY,60)).map(c=>`<p class="ev-vac">${c.desde<=HOY?'De vacaciones':'Vacaciones'} ${esc(rango(c))}${c.motivo?' ('+esc(c.motivo)+')':''}: sin clases ni citas fijas.</p>`).join('');
-  return `<div class="fs-sec fs-ag">${vac}${sueltos.length?`<h3>${sp?'Próximamente aquí':'Próximamente'}</h3><div class="fev-l">${fold(sueltos,([v,d])=>line(v,d,diaCorto(d)),5)}</div>`:''}
+  return box+`<div class="fs-sec fs-ag">${vac}${sueltos.length?`<h3>${sp?'Próximamente aquí':'Próximamente'}</h3><div class="fev-l">${fold(sueltos,([v,d])=>line(v,d,diaCorto(d)),5)}</div>`:''}
     ${fijo.length?`<h3>${sp?'Clases y citas fijas aquí':'Clases y citas fijas'}</h3><div class="fev-l fx">${fold(fijo,([v,d])=>line(v,d,repTxt(v.rep)),6)}</div>`:''}</div>`; }
 // Ficha: lo que no está en la agenda cargada (que es solo la de esta ciudad). Se pide al abrir la ficha, una vez, y no frena nada:
 //   · eventos anteriores (últimos 6 meses, como mucho 5). Los pasados no se borran nunca.
@@ -2012,9 +2016,10 @@ const papel=b=>!b?null:ADM?'admin':!LK()?null:b.fid===LNK.fid?'organiza':b.pid==
 const canEd=b=>['admin','organiza','espacio'].includes(papel(b));
 async function lk(fn,args={}){ const r=await fetch(CFG.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({t:LNK.t,...args})});
   const txt=await r.text(); if(!r.ok){ let m=txt; try{ m=JSON.parse(txt).message||txt; }catch(e){} if(/caducado|ya no vale/.test(m)) lnkOut(true); throw new Error(m||('HTTP '+r.status)); } return txt?JSON.parse(txt):null; }
+let LNKURL=false; // se ha entrado ahora mismo por el enlace (?agenda=): se abre su ficha
 async function lnkInit(){ let t=null, fromUrl=false; try{ const u=new URL(location.href); t=u.searchParams.get('agenda'); if(t){ fromUrl=true; u.searchParams.delete('agenda'); history.replaceState(history.state,'',u); } }catch(e){}
   if(!t){ try{ t=localStorage.getItem(LKK); }catch(e){} } if(!t||S.mode!=='live') return;
-  try{ const i=await api('rpc/enlace_agenda_info',{method:'POST',body:JSON.stringify({t})}); LNK={t,fid:i.id,nombre:i.nombre,ciudad:i.ciudad,caduca:i.caduca,conf:i.clases_confirmadas_en||null}; try{ localStorage.setItem(LKK,t); }catch(e){}
+  try{ const i=await api('rpc/enlace_agenda_info',{method:'POST',body:JSON.stringify({t})}); LNK={t,fid:i.id,nombre:i.nombre,ciudad:i.ciudad,caduca:i.caduca,conf:i.clases_confirmadas_en||null}; LNKURL=fromUrl; try{ localStorage.setItem(LKK,t); }catch(e){}
     if(cityObj(i.ciudad)) S.city=i.ciudad; S.vista='agenda'; S.vUser=true; lnkBar(); }
   catch(e){ try{ localStorage.removeItem(LKK); }catch(x){} if(fromUrl) setTimeout(()=>alert('Este enlace para la agenda ha caducado o ya no vale. Pide uno nuevo a La Escena Local por Instagram.'),300); } }
 function lnkBar(){ const b=$('#lnkBar'); if(!LK()){ b.hidden=true; return; } const hasta=LNK.caduca?fechaLarga(String(LNK.caduca).slice(0,10)):'';
@@ -2047,7 +2052,8 @@ $('#dlgMine').addEventListener('click',e=>{ const d=$('#dlgMine'); if(e.target==
   const ed=e.target.closest('[data-mineed]'); if(ed){ const b=EVS.find(x=>x.id===ed.dataset.mineed); if(b&&canEd(b)){ d.close(); openEvAdd(b); } return; }
   const op=e.target.closest('[data-mineev]'); if(op){ d.close(); openEv(op.dataset.mineev); return; }
   if(e.target.closest('[data-lnkvac]')) d.close(); });
-function lnkOut(gone){ LNK=null; try{ localStorage.removeItem(LKK); }catch(e){} $('#lnkBar').hidden=true; lkFab(); render(); if(gone) toast('El enlace ha caducado o ya no vale: pide uno nuevo.'); }
+let LKGONE=false;
+function lnkOut(gone){ if(gone) LKGONE=true; LNK=null; try{ localStorage.removeItem(LKK); }catch(e){} $('#lnkBar').hidden=true; lkFab(); render(); if(gone) toast('El enlace ha caducado o ya no vale: pide uno nuevo.'); }
 document.addEventListener('click',e=>{ if(e.target.closest('[data-lnkout]')){ if(confirm('¿Salir? Para volver a meter eventos tendrás que abrir otra vez el enlace que te mandamos.')) lnkOut(); return; }
   if(e.target.closest('[data-lkmine]')&&LK()){ openMine(); return; }
   if(e.target.closest('[data-lnkvac]')&&LK()) openVac([LNK.fid]); });
@@ -2061,7 +2067,7 @@ $('#infoForm').addEventListener('submit',async e=>{ e.preventDefault(); if(!INFO
   catch(ex){ err('No se pudo guardar: '+ex.message); } });
 // Modo admin: si en este navegador has entrado en admin.html, puedes añadir y cambiar desde aquí (misma sesión)
 let ADM=null;
-async function admToken(){ if(!ADM) throw new Error('Sin sesión de admin');
+async function admToken(){ if(!ADM) throw new Error(LKGONE?'el enlace ha caducado o ya no vale. Pide uno nuevo a La Escena Local; no cierres esta ventana si no quieres perder lo escrito.':'Sin sesión de admin');
   if(Date.now()>ADM.exp){ const r=await fetch(CFG.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:CFG.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:ADM.refresh})}); const j=await r.json().catch(()=>({}));
     if(!r.ok){ ADM=null; $('#admBar').hidden=true; render(); throw new Error('La sesión de admin ha caducado: vuelve a entrar en admin.'); }
     ADM={access:j.access_token,refresh:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000-30000,email:ADM.email||''}; try{ localStorage.setItem('esc_admin',JSON.stringify(ADM)); }catch(e){} }
