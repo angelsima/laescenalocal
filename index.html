@@ -809,6 +809,8 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 .mk.ds{background:var(--acento);color:var(--acento-ink)}
 .mk.fl{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
 .mk.pr{background:transparent;color:var(--acento);border:1px solid var(--acento)}
+.mk.ul{background:var(--amarillo);color:var(--amarillo-ink)}
+.ag-ab h3 span{font-weight:400}.ag-abl{display:grid;gap:2px;margin-top:6px}
 .ag-fmt{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center}
 .ag-seg{display:inline-flex;flex-wrap:wrap;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:4px}
 .ag-seg button,.ag-ini{border:0;background:transparent;border-radius:999px;padding:7px 14px;font-family:var(--display);font-weight:700;font-size:14px;color:var(--ink);cursor:pointer;display:inline-flex;gap:6px;align-items:baseline}
@@ -1056,15 +1058,17 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
       <input type="hidden" id="eDonde"><input type="hidden" id="eOtro"></div>
     <div id="eSuelto" class="eblk">
     <label for="eTit">Título del evento<input id="eTit" required maxlength="90" placeholder="Jam de impro, Concierto de…"></label>
-    <label for="eRep">¿Se repite?<select id="eRep"><option value="">No, es solo un día</option><option value="semanal">Cada semana</option><option value="quincenal">Cada dos semanas</option><option value="mensual">Una vez al mes</option></select></label>
-    <div class="ev2"><label for="eDia"><span id="eDiaL">Día</span><input id="eDia" type="date" required></label><div class="field">Empieza a las<span class="hm" id="eIniW"></span></div><div class="field"><span>Termina <span class="opt">(opcional)</span></span><span class="hm" id="eFinW"></span></div></div>
+    <label for="eRep">¿Se repite?<select id="eRep"><option value="">No, es solo un día</option><option value="semanal">Cada semana</option><option value="quincenal">Cada dos semanas</option><option value="mensual">Una vez al mes</option><option value="abierto">Abierto varios días seguidos (exposición, mercado…)</option></select></label>
+    <p class="hint" id="eAbH" hidden>Para lo que está abierto una semana o más. No ocupa cada día de la agenda: va junto en «Abiertas estos días», y la inauguración sale como un evento más.</p>
+    <div class="ev2"><label for="eDia"><span id="eDiaL">Día</span><input id="eDia" type="date" required></label><div class="field"><span id="eIniL">Empieza a las</span><span class="hm" id="eIniW"></span></div><div class="field"><span><span id="eFinL">Termina</span> <span class="opt">(opcional)</span></span><span class="hm" id="eFinW"></span></div></div>
     <div id="eMas" class="emas"></div><button type="button" class="linkbtn emas-add" id="eMasAdd">+ Otra fecha (con su hora)</button>
-    <div class="field" id="eDiasF" hidden>Qué días de la semana <span class="hint">marca uno o varios</span>
+    <div class="field" id="eDiasF" hidden><span id="eDiasT">Qué días de la semana</span> <span class="hint">marca uno o varios</span>
       <div class="edias"><label class="dchk"><input type="checkbox" value="1"><span>L</span></label><label class="dchk"><input type="checkbox" value="2"><span>M</span></label><label class="dchk"><input type="checkbox" value="3"><span>X</span></label><label class="dchk"><input type="checkbox" value="4"><span>J</span></label><label class="dchk"><input type="checkbox" value="5"><span>V</span></label><label class="dchk"><input type="checkbox" value="6"><span>S</span></label><label class="dchk"><input type="checkbox" value="0"><span>D</span></label></div></div>
     <div class="field" id="eMesF" hidden>Qué día de cada mes
       <label class="chk"><input type="radio" name="eMes" value="dia" checked> <span id="eMesDia"></span></label>
       <label class="chk"><input type="radio" name="eMes" value="nth"> <span id="eMesNth"></span></label></div>
-    <label for="eHasta" id="eHastaL" hidden>Hasta <span class="hint">opcional, como mucho un año · sin fecha de fin se mantiene 3 meses y te avisamos para renovarlo</span><input id="eHasta" type="date"></label>
+    <label for="eHasta" id="eHastaL" hidden><span id="eHastaT">Hasta</span> <span class="hint" id="eHastaH">opcional, como mucho un año · sin fecha de fin se mantiene 3 meses y te avisamos para renovarlo</span><input id="eHasta" type="date"></label>
+    <div class="field" id="eInaugF" hidden><span>Inauguración <span class="opt">(opcional · el primer día)</span></span><span class="hm" id="eInaugW"></span></div>
     <label for="eAct">Formato<select id="eAct" required></select></label>
     <div class="field">De qué va <span class="hint">lo más concreto posible: es por lo que se va a encontrar al filtrar. Busca cualquier disciplina o una familia entera (Música, Baile…); si la tuya no está, proponla</span><div class="pk" id="eDs" data-pk="d"></div></div>
     <div class="field">Con quién <span class="hint">opcional · quien da el taller, el grupo que toca… Si tiene ficha, búscalo y el evento saldrá también en ella; si no, escribe su nombre o su @instagram</span><div class="pk" id="eCon" data-pk="f"></div></div>
@@ -1461,13 +1465,13 @@ function invite(){
 const PAGE=30, PAGE_FROM=40;
 // Cuántas cosas tiene cada ficha (organiza o acoge) en los próximos 7 días, para la lista de La Escena
 let WKN={};
-function wkCount(){ WKN={}; if(!EVS.length||!S.cur) return; evPool([0,1,2,3,4,5,6].map(i=>addD(HOY,i))).forEach(o=>{ if(o.ev.cancelado) return; WKN[o.fid]=(WKN[o.fid]||0)+1; if(o.pid&&o.pid!==o.fid) WKN[o.pid]=(WKN[o.pid]||0)+1; (o.con||[]).forEach(id=>{ if(id!==o.fid&&id!==o.pid) WKN[id]=(WKN[id]||0)+1; }); }); }
+function wkCount(){ WKN={}; if(!EVS.length||!S.cur) return; const seenAb=new Set(); evPool([0,1,2,3,4,5,6].map(i=>addD(HOY,i))).forEach(o=>{ if(o.ev.cancelado) return; if(isAb(o)){ if(seenAb.has(o.ev.id)) return; seenAb.add(o.ev.id); } WKN[o.fid]=(WKN[o.fid]||0)+1; if(o.pid&&o.pid!==o.fid) WKN[o.pid]=(WKN[o.pid]||0)+1; (o.con||[]).forEach(id=>{ if(id!==o.fid&&id!==o.pid) WKN[id]=(WKN[id]||0)+1; }); }); }
 function render(){
   renderTop(); lkFab();
   document.querySelectorAll('.controls,.resbar').forEach(x=>x.hidden=!!S.off);
   if(S.off){ $('#count').textContent=''; $('#out').innerHTML='<div class="offline"><h3>No se ha podido cargar la escena</h3><p>Puede que no haya conexión a internet o que el servidor no responda ahora mismo.</p><button type="button" class="cta" onclick="location.reload()">Volver a intentarlo</button></div>'; return; }
   if(S.loading||!S.cur){ $('#count').textContent=''; $('#out').innerHTML='<div class="loading">Cargando la escena…</div>'; return; }
-  if(!S.vUser&&S.vFor!==S.city){ S.vFor=S.city; S.vista=evPool([0,1,2,3,4,5,6].map(i=>addD(HOY,i))).length>=AG_MIN?'agenda':'dir'; }
+  if(!S.vUser&&S.vFor!==S.city){ S.vFor=S.city; S.vista=planes(evPool([0,1,2,3,4,5,6].map(i=>addD(HOY,i)))).length>=AG_MIN?'agenda':'dir'; }
   const wk=[S.q,S.open,S.fa,S.door,S.favs,S.gratis,S.kids,S.t].join('|'); if(wk!==S.wk){ S.wk=wk; S.dayOnly=false; S.pd=PD; } // al cambiar qué se busca, vuelve a «todos los días»
   const all=S.vista==='agenda'?monthPool():S.cur.items; POOL=all;
   document.querySelectorAll('[data-vista]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vista===S.vista)));
@@ -1979,7 +1983,7 @@ let POOL=null; const AGX=new Set(); const AG_MIN=10; // con menos de 10 cosas en
 // Los eventos vienen de Supabase (tablas eventos, evento_disciplina, evento_con): solo los de la ciudad y que no han pasado
 let EVS=[];
 function evFromRow(r){ return {ciu:r.ciudad_id||null,loc:r.localidad||'',ult:r.ultimo_cambio_ficha||null,ultEn:r.ultimo_cambio_en||null,id:r.id,fid:r.ficha_id,pid:r.espacio_id||null,lugar:r.lugar||'',fecha:r.fecha,hora:(r.hora||'').slice(0,5),fin:(r.hora_fin||'').slice(0,5),titulo:r.titulo,act:r.actividad_id,
-  rep:r.repite?{tipo:r.repite,dias:r.dias||[],modo:r.modo_mes||'',desde:r.fecha,hasta:r.hasta,auto:!!r.renovable}:null,canc:r.canceladas||[],precio:r.precio||'',gratis:!!r.gratis,peques:(r.publico||[])[0]||(r.peques?'familia':''),desc:r.descripcion||'',url:r.url||'',
+  rep:r.repite?{tipo:r.repite,dias:r.dias||[],modo:r.modo_mes||'',desde:r.fecha,hasta:r.hasta,auto:!!r.renovable,...(r.abierto?{ab:true}:{})}:null,inaug:(r.hora_inaug||'').slice(0,5),canc:r.canceladas||[],precio:r.precio||'',gratis:!!r.gratis,peques:(r.publico||[])[0]||(r.peques?'familia':''),desc:r.descripcion||'',url:r.url||'',
   nivel:r.nivel||'',prueba:!!r.clase_prueba,completo:!!r.completo,dest:!!r.destacado,
   d:(r.evento_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>S.discById[x.disciplina_id]).filter(Boolean),con:(r.evento_con||[]).map(x=>x.ficha_id),conN:r.con_nombres||[],fam:r.familias||[],otra:r.otra_disciplina||''}; }
 async function loadEvs(name){ const c=cityObj(name); if(!c) return [];
@@ -2068,7 +2072,8 @@ async function wr(path,opts={}){ const t=await admToken(); const conNErr=m=>/con
 const discIdOf=n=>(S.disc[n]||{}).id;
 function evToRow(v){ const r=v.rep, cl=isClase(v); return {ficha_id:v.fid,...(v.ciu?{ciudad_id:v.ciu}:{}),localidad:v.loc||null,espacio_id:v.pid||null,lugar:v.pid?null:(v.lugar||null),fecha:r?r.desde:v.fecha,hora:v.hora,hora_fin:v.fin||null,titulo:v.titulo,actividad_id:v.act,
   repite:r?r.tipo:null,dias:r&&r.tipo!=='mensual'?r.dias:null,modo_mes:r&&r.tipo==='mensual'?(r.modo||'dia'):null,hasta:r?r.hasta:null,renovable:!!(r&&r.auto),canceladas:v.canc||[],
-  precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,publico:v.peques?[v.peques===true?'familia':v.peques]:[],descripcion:v.desc||null,url:v.url||null,nivel:cl?(v.nivel||null):null,clase_prueba:cl&&!!v.prueba,completo:cl&&!!v.completo,destacado:!r&&!cl&&!!v.dest,...((v.conN||[]).length||v.hadN?{con_nombres:v.conN||[]}:{}),...((v.fam||[]).length||v.hadF?{familias:v.fam||[]}:{}),...(v.otra||v.hadO?{otra_disciplina:v.otra||null}:{})}; }
+  precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,publico:v.peques?[v.peques===true?'familia':v.peques]:[],descripcion:v.desc||null,url:v.url||null,nivel:cl?(v.nivel||null):null,clase_prueba:cl&&!!v.prueba,completo:cl&&!!v.completo,destacado:!r&&!cl&&!!v.dest,...((v.conN||[]).length||v.hadN?{con_nombres:v.conN||[]}:{}),...((v.fam||[]).length||v.hadF?{familias:v.fam||[]}:{}),...(v.otra||v.hadO?{otra_disciplina:v.otra||null}:{}),
+  ...(r&&r.ab||v.hadAb?{abierto:!!(r&&r.ab),hora_inaug:r&&r.ab&&v.inaug?v.inaug:null}:{})}; }   // solo si es o era «abierto»: así no falla antes de lanzar sql/eventos-abiertos.sql
 // Vacaciones: atajos con fechas calculadas (Semana Santa: de Domingo de Ramos a Lunes de Pascua)
 function pascua(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mes=Math.floor((h+l-7*m+114)/31),dia=((h+l-7*m+114)%31)+1; return y+'-'+pad(mes)+'-'+pad(dia); }
 function vacPre(k){ const y=+HOY.slice(0,4);
@@ -2124,9 +2129,9 @@ const whatOn=()=>!!(S.q||S.open||S.fa||S.door||S.favs||S.gratis||S.kids||S.t);
 const upMode=()=>S.vista==='agenda'&&whatOn()&&!S.dayOnly;
 const isFijo=v=>!!v&&!!v.rep&&isClase(v);
 function monthPool(){ const seen=new Set();
-  return evPool([...Array(PROX)].map((_,i)=>addD(HOY,i))).filter(e=>{ if(!isFijo(e.ev)) return true; if(e.ev.cancelado||seen.has(e.ev.id)) return false; seen.add(e.ev.id); return true; }); }
-function proxHTML(l){
-  const fijo=l.filter(e=>isFijo(e.ev)), rest=l.filter(e=>!isFijo(e.ev)).sort(byT), by=new Map();
+  return evPool([...Array(PROX)].map((_,i)=>addD(HOY,i))).filter(e=>{ if(!isFijo(e.ev)&&!isAb(e)) return true; if(e.ev.cancelado||seen.has(e.ev.id)) return false; seen.add(e.ev.id); return true; }); }
+function proxHTML(l0){
+  const ab=l0.filter(isAb), l=planes(l0), fijo=l.filter(e=>isFijo(e.ev)), rest=l.filter(e=>!isFijo(e.ev)).sort(byT), by=new Map();
   rest.forEach(e=>{ const d=e.ev.fecha; if(!by.has(d)) by.set(d,[]); by.get(d).push(e); });
   const ds=[...by.keys()], show=ds.slice(0,S.pd||PD), more=ds.length-show.length;
   const dias=show.map(d=>{ const x=by.get(d); return `<section class="ag-dsec"><h3><button type="button" class="linkbtn" data-day="${d}">${esc(cap(diaTxt(d)))}</button><span>${x.length} ${x.length===1?'cosa':'cosas'}</span></h3>${evList(x)}</section>`; }).join('');
@@ -2138,7 +2143,8 @@ function proxHTML(l){
   const fixHTML=fijo.length?`<section class="ag-fr ag-fijo" id="agFijo"><h3>Clases y citas fijas<span>${fijo.length} · cada semana</span></h3><div class="ag-fxl">${fx}</div></section>`:'';
   const salto=!clFirst&&fijo.length&&ds.length?` Al final, <button type="button" class="linkbtn ag-tofijo" data-tofijo="1">${fijo.length} ${fijo.length===1?'clase fija':'clases fijas'} de cada semana</button>.`:'';
   const evHTML=ds.length?`<h2 class="ag-title">Próximos días<span>${rest.length} ${rest.length===1?'cosa':'cosas'} en ${ds.length} ${ds.length===1?'día':'días'}</span></h2><p class="ag-hint">Toca un día de la semana para ver solo ese día.${salto}</p>${dias}${more>0?`<button type="button" class="ghost ag-pmore" data-pmore="1">Ver más días · ${more} ${more===1?'día':'días'} más</button>`:''}`:'';
-  return clFirst?fixHTML+evHTML:evHTML+fixHTML; }
+  const abH=abBlock(ab,true);   // al buscar, lo abierto se ve sin plegar
+  return clFirst?fixHTML+evHTML+abH:evHTML+abH+fixHTML; }
 // Cada evento hereda de su ficha lo que hace (disciplinas) para que «¿Qué te apetece?» funcione igual;
 // su formato, si es con peques y dónde es, son los del propio evento
 // Eventos que se repiten: cada semana o cada dos semanas (uno o varios días) o una vez al mes, entre dos fechas.
@@ -2153,14 +2159,24 @@ function occurs(v,d){ const r=v.rep; if(!r) return v.fecha===d; if(d<r.desde||d>
 const listaY=a=>a.length>1?a.slice(0,-1).join(', ')+' y '+a[a.length-1]:(a[0]||'');
 const fechaCorta=s=>dnum(s)+' de '+MESES[+s.slice(5,7)-1];
 function repTxt(r,largo){ if(!r) return ''; const ds=(r.dias||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(x=>DIAS[x]);
+  if(r.ab){ const lm=(r.dias||[]).map(x=>(x+6)%7).sort((a,b)=>a-b), seg=lm.length>=3&&lm[lm.length-1]-lm[0]===lm.length-1;   // días seguidos: «de martes a sábado»
+    return 'Abierto del '+fechaCorta(r.desde)+' al '+fechaCorta(r.hasta)+(ds.length<7?' ('+(seg?'de '+ds[0]+' a '+ds[ds.length-1]:listaY(ds))+')':''); }
   const t=r.tipo==='semanal'?'Cada '+listaY(ds):r.tipo==='quincenal'?cap(listaY(ds))+', cada dos semanas':r.modo==='nth'?'El '+ORD[nthOf(r.desde)]+' '+DIAS[dow(r.desde)]+' de cada mes':'El día '+dnum(r.desde)+' de cada mes';
   return largo?t+', del '+fechaCorta(r.desde)+' al '+fechaCorta(r.hasta)+(r.auto?' (renovable)':''):t; }
 function firstOcc(v){ for(let i=0;i<400;i++){ const d=addD(v.fecha,i); if(occurs(v,d)) return d; if(v.rep&&d>v.rep.hasta) break; } return v.fecha; }
 function evPool(days){ if(!S.cur) return []; const m=new Map(S.cur.items.map(x=>[x.id,x])), out=[];
   EVS.forEach(v=>{ const F=m.get(v.fid); if(!F) return; const P=v.pid?m.get(v.pid):null;
-    days.forEach(d=>{ if(!occurs(v,d)) return; const oc=Object.assign({},v,{fecha:d,oid:v.id+'@'+d,cancelado:(v.canc||[]).includes(d)});
-      out.push(Object.assign({},F,{id:oc.oid,fid:F.id,pid:v.pid||null,ev:oc,acts:[v.act],doors:doorsOf([v.act]),d:evDiscs(v,F),fam:(v.fam||[]).length?v.fam:(v.d&&v.d.length)||v.otra||discsOf(F).length?[]:((F.fam||[]).length===1?F.fam:[]),kids:v.peques?[PEQL[v.peques]?v.peques:'familia']:[],muni:(P&&P.muni)||F.muni,b:(P&&P.b)||F.b,t:v.titulo+' '+(v.desc||'')+' '+(P?P.n:(v.lugar||''))+' '+(v.con||[]).map(id=>(m.get(id)||{}).n||'').join(' ')+' '+(v.conN||[]).join(' ')+' '+(v.otra||''),con:v.con||[],offers:[],feat:false,isNew:false})); }); });
+    const ab=!!(v.rep&&v.rep.ab);
+    days.forEach(d=>{
+      // lo abierto varios días: su inauguración, el primer día, sale como un evento más
+      if(ab&&v.inaug&&d===v.rep.desde) mk(Object.assign({},v,{fecha:d,oid:v.id+'@'+d+'@i',hora:v.inaug,fin:'',titulo:'Inauguración: '+v.titulo,rep:null,inaugura:true,cancelado:(v.canc||[]).includes(d)}));
+      if(!occurs(v,d)) return; mk(Object.assign({},v,{fecha:d,oid:v.id+'@'+d,cancelado:(v.canc||[]).includes(d),...(ab?{ab:true,ult:d>=addD(v.rep.hasta,-6)}:{})})); });
+    function mk(oc){
+      out.push(Object.assign({},F,{id:oc.oid,fid:F.id,pid:v.pid||null,ev:oc,acts:[v.act],doors:doorsOf([v.act]),d:evDiscs(v,F),fam:(v.fam||[]).length?v.fam:(v.d&&v.d.length)||v.otra||discsOf(F).length?[]:((F.fam||[]).length===1?F.fam:[]),kids:v.peques?[PEQL[v.peques]?v.peques:'familia']:[],muni:(P&&P.muni)||F.muni,b:(P&&P.b)||F.b,t:v.titulo+' '+(v.desc||'')+' '+(P?P.n:(v.lugar||''))+' '+(v.con||[]).map(id=>(m.get(id)||{}).n||'').join(' ')+' '+(v.conN||[]).join(' ')+' '+(v.otra||''),con:v.con||[],offers:[],feat:false,isNew:false})); } });
   return out; }
+// Lo abierto varios días (exposiciones, mercados largos) no cuenta como «cosa» de cada día: va aparte, plegado
+const isAb=e=>!!(e&&e.ev&&e.ev.ab);
+const planes=l=>l.filter(e=>!isAb(e));
 function setVista(v){ S.vUser=true; S.vista=v==='agenda'?'agenda':'dir'; if(S.vista==='agenda'){ S.kind='ambos'; S.cede=false; } S.pn=''; render(); }
 // Clases: lo que es de «Aprender» (clases, talleres, cursos). Destacado: solo eventos de un día
 // Lo que hace un evento: lo que marcó al crearlo; si no marcó nada, lo de su ficha solo si es una única disciplina.
@@ -2177,7 +2193,7 @@ function agendaHTML(res){
   let body;
   if(!EVS.length) body=`<div class="invite"><h3>Aún no hay nada en la agenda de ${esc(S.city)}</h3><p>Aquí saldrán los eventos y las clases de los proyectos y espacios de la escena. Mientras tanto, explora quién hace qué en La Escena.</p><p>¿Tenéis ficha y queréis publicar vuestros eventos? <a href="https://www.instagram.com/laescenalocal.es/" target="_blank" rel="noopener">Escribidnos por Instagram</a> y os mandamos vuestro enlace.</p><div class="acts"><button type="button" class="cta" data-vista="dir">Ver La Escena</button>${ADM||LK()?'<button type="button" class="ghost" data-evadd="1">+ Añadir a la agenda</button>':''}</div></div>`;
   else if(upMode()) body=n?proxHTML(res):`<div class="invite"><h3>Nada así en los próximos ${PROX} días</h3><p>Prueba a quitar algún filtro.</p><div class="acts"><button type="button" class="ghost" data-unset="all">Quitar los filtros</button></div></div>`;
-  else { const d=d0, ld=computeRes(evPool([d])).sort(byT), m=ld.length; body=(whatOn()?`<button type="button" class="ghost ag-alld" data-alldays="1">← Ver todos los días</button>`:'')+`<h2 class="ag-title">${esc(diaTxt(d))}<span>${m} ${m===1?'cosa':'cosas'}</span></h2>`+(m?dayBlocks(d,ld):noEv()); }
+  else { const d=d0, ld=computeRes(evPool([d])).sort(byT), m=planes(ld).length; body=(whatOn()?`<button type="button" class="ghost ag-alld" data-alldays="1">← Ver todos los días</button>`:'')+`<h2 class="ag-title">${esc(diaTxt(d))}<span>${m} ${m===1?'cosa':'cosas'}</span></h2>`+(ld.length?dayBlocks(d,ld):noEv()); }
   const aviso=EVS.length?'<p class="ag-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>'+(LK()||ADM?'':'<p class="ag-aviso">¿Tenéis ficha en La Escena y queréis publicar vuestros eventos? <a href="https://www.instagram.com/laescenalocal.es/" target="_blank" rel="noopener">Escribidnos por Instagram</a> y os mandamos vuestro enlace.</p>')+'':'';
   return `<div class="ag">${nav}${body}${aviso}${tools}</div>`; // el aviso, al final: arriba empujaba los eventos fuera de la pantalla
 }
@@ -2186,7 +2202,7 @@ window.addEventListener('scroll',()=>toTopSync(),{passive:true});
 document.addEventListener('click',e=>{ if(e.target.closest('#toTop')){ const w=$('#agWeek'); if(w) w.scrollIntoView({behavior:'smooth',block:'start'}); } });
 // La semana (lunes a domingo, con flechas): va arriba, entre «La Agenda / La Escena» y los filtros
 function weekHTML(){
-  const d0=S.day&&S.day>=HOY?S.day:HOY, lun=addD(d0,-((dow(d0)+6)%7)), days=[...Array(7)].map((_,i)=>addD(lun,i)), cnt=d=>d<HOY?0:computeRes(evPool([d])).length, esta=lun<=HOY;
+  const d0=S.day&&S.day>=HOY?S.day:HOY, lun=addD(d0,-((dow(d0)+6)%7)), days=[...Array(7)].map((_,i)=>addD(lun,i)), cnt=d=>d<HOY?0:planes(computeRes(evPool([d]))).length, esta=lun<=HOY;
   const strip=days.map(d=>{ const past=d<HOY, n=cnt(d), dd=new Date(d+'T12:00:00'), on=d0===d;
     return `<button type="button" class="agd${[0,6].includes(dd.getDay())?' we':''}${d===HOY?' hoy':''}" data-day="${d}" aria-pressed="${on&&!upMode()}"${past?' disabled':''}${n||past?'':' data-empty="1"'} aria-label="${esc(diaTxt(d))}: ${n} eventos"><small>${d===HOY?'hoy':DIA3[dd.getDay()]}</small><b>${dd.getDate()}</b><i>${past?'':n||'–'}</i></button>`; }).join('');
   const m1=MESES[+lun.slice(5,7)-1], m2=MESES[+addD(lun,6).slice(5,7)-1], wk=dnum(lun)+(m1!==m2?' de '+m1:'')+' al '+dnum(addD(lun,6))+' de '+m2;
@@ -2208,12 +2224,22 @@ function block(key,title,sub,x,fk){ if(!x.length) return '';
 const AGFOLD={};
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-agfold]'); if(!b) return; const k=b.dataset.agfold; AGFOLD[k]=!AGFOLD[k]; render();
   const nb=document.querySelector(`[data-agfold="${k}"]`); if(nb) nb.focus({preventScroll:true}); });
-function dayBlocks(d,l){ const dest=l.filter(e=>isDest(e.ev)), rest=l.filter(e=>!isDest(e.ev));
+function dayBlocks(d,l0){ const ab=l0.filter(isAb), l=planes(l0), dest=l.filter(e=>isDest(e.ev)), rest=l.filter(e=>!isDest(e.ev));
   let h=dest.length?`<section class="ag-fr ag-dest"><h3>Destacado<span>${dest.length}</span></h3>${evList(dest)}</section>`:'';
-  if(S.door) return h+block(d+'all',S.door==='clases'?'Clases y talleres':S.door==='comunidad'?'Para participar':'Para ver y escuchar',`${rest.length} · por hora`,rest);
+  if(S.door) return h+block(d+'all',S.door==='clases'?'Clases y talleres':S.door==='comunidad'?'Para participar':'Para ver y escuchar',`${rest.length} · por hora`,rest)+abBlock(ab);
   const ev=rest.filter(e=>!isClase(e.ev)), cl=rest.filter(e=>isClase(e.ev));
   const both=ev.length&&cl.length;
-  return h+block(d+'ev','Eventos y planes',`${ev.length} · por hora`,ev,both&&'ev')+block(d+'cl','Clases y talleres',`${cl.length} · por hora`,cl,both&&'cl'); }
+  return h+block(d+'ev','Eventos y planes',`${ev.length} · por hora`,ev,both&&'ev')+block(d+'cl','Clases y talleres',`${cl.length} · por hora`,cl,both&&'cl')+abBlock(ab); }
+// «Abiertas estos días»: exposiciones, mercados largos… plegado al final del día (o abierto si es lo único que hay o si se busca justo eso)
+let AGAB=false;
+const AB_N={exposicion:['exposición','exposiciones'],mercadillo:['mercado','mercados']};
+function abSum(ab){ const c={}; ab.forEach(e=>{ const k=AB_N[e.ev.act]?e.ev.act:'otro'; c[k]=(c[k]||0)+1; });
+  const t=Object.keys(c).map(k=>{ const n=c[k], w=AB_N[k]||['cosa más','cosas más']; return n+' '+w[n===1?0:1]; });
+  const u=ab.filter(e=>e.ev.ult).length; return listaY(t)+(u?` · ${u===1?'una en sus':u+' en sus'} últimos días`:''); }
+function abBlock(ab,abierto){ if(!ab.length) return ''; const open=abierto||AGAB, l=ab.slice().sort((a,b)=>(b.ev.ult-a.ev.ult)||a.ev.titulo.localeCompare(b.ev.titulo,'es'));
+  return `<section class="ag-fr ag-ab"><h3><button type="button" class="ag-fold" data-agab="1" aria-expanded="${open}">Abiertas estos días<span>${esc(abSum(ab))}</span><i aria-hidden="true">▾</i></button></h3>${open?`<div class="ag-abl">${l.map(evLi).join('')}</div>`:''}</section>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-agab]'); if(!b) return; AGAB=b.getAttribute('aria-expanded')!=='true'; render();
+  const nb=document.querySelector('[data-agab]'); if(nb) nb.focus({preventScroll:true}); });
 // Varios días: de cada día, lo destacado y los eventos primero (hasta 5); las clases, contadas
 function weekDay(d,x){ if(!x.length) return ''; const cl=x.filter(e=>isClase(e.ev)&&!isDest(e.ev)), top=S.door==='clases'?cl:x.filter(e=>isDest(e.ev)||!isClase(e.ev));
   const show=(top.length?top:cl).slice(0,5), more=x.length-show.length;
@@ -2254,7 +2280,7 @@ function evLi(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fm
   const cons=(v.con||[]).map(byId).filter(Boolean), bits=[`<button type="button" class="linkbtn org" data-open-ficha="${esc(F.id)}">${esc(F.n)}</button>`+(cons.length||(v.conN||[]).length?' con '+[...cons.map(c=>`<button type="button" class="linkbtn org" data-open-ficha="${esc(c.id)}">${esc(c.n)}</button>`),...(v.conN||[]).map(nameHTML)].join(', '):''), lugar?'en '+esc(lugar):'', esc(actName(v.act)), v.nivel?esc(NIVEL[v.nivel]||''):'', v.gratis?'<b class="free">Gratis</b>':v.precio?(libre(v)?`<b class="free">${esc(v.precio)}</b>`:esc(v.precio)):'', v.rep?esc(repTxt(v.rep)):'', v.fin?'hasta las '+esc(v.fin):''].filter(Boolean);
   return `<article class="evli${v.cancelado?' canc':''}${fav?' fav':''}${v.completo?' full':''}${isDest(v)?' dest':''}" data-ev="${esc(v.oid)}"${fav?' title="De Tu escena"':''}>
     ${evAvs(F,P,cons)}
-    <div class="evli-m"><h4><span class="evt">${esc(v.hora)}</span><span class="tt">${hl(v.titulo,S.t)}</span>${v.cancelado?'<span class="mk cx">Cancelado</span>':''}${isDest(v)?'<span class="mk ds">Destacado</span>':''}${v.completo?'<span class="mk fl">Grupo completo</span>':''}${v.prueba&&!v.completo?'<span class="mk pr">Clase de prueba</span>':''}${v.peques?`<span class="mk pk">${peqTxt(v)}</span>`:''}${sv?`<span class="mk sv">${HEART}Guardado</span>`:''}</h4>
+    <div class="evli-m"><h4><span class="evt">${esc(v.hora)}</span><span class="tt">${hl(v.titulo,S.t)}</span>${v.cancelado?'<span class="mk cx">Cancelado</span>':''}${isDest(v)?'<span class="mk ds">Destacado</span>':''}${v.completo?'<span class="mk fl">Grupo completo</span>':''}${v.prueba&&!v.completo?'<span class="mk pr">Clase de prueba</span>':''}${v.ult?'<span class="mk ul">Últimos días</span>':''}${v.peques?`<span class="mk pk">${peqTxt(v)}</span>`:''}${sv?`<span class="mk sv">${HEART}Guardado</span>`:''}</h4>
       <p class="evli-s">${bits.join('<i aria-hidden="true"> · </i>')}</p></div></article>`; }
 // Ficha del evento
 const dlgEv=$('#dlgEv');
@@ -2275,7 +2301,7 @@ function openEv(oid){ const [id,fecha]=String(oid).split('@'), b=EVS.find(x=>x.i
     ${canc?'<p class="ev-canc">Cancelado: quien lo organiza ha avisado de que esta fecha no se hace.</p>':''}
     <p class="ev-when"><b>${esc(diaTxt(v.fecha))}</b> · ${esc(v.hora)}${v.fin?'–'+esc(v.fin):''}</p>
     ${isClase(v)&&(v.nivel||v.prueba||v.completo)?`<p class="ev-cls">${[v.nivel?NIVEL[v.nivel]:'',v.completo?'<b>Grupo completo</b>':v.prueba?'Se puede probar una clase':''].filter(Boolean).join(' · ')}</p>`:''}
-    ${v.rep?`<p class="ev-rep">${esc(repTxt(v.rep,true))}</p>`:''}
+    ${v.rep?`<p class="ev-rep">${esc(repTxt(v.rep,true))}${v.rep.ab&&v.inaug?`<br>Inauguración: ${esc(rel(v.rep.desde)?cap(rel(v.rep.desde)):fechaLarga(v.rep.desde))} a las ${esc(v.inaug)}`:''}</p>`:''}
     ${v.rep?cierresDe([b.fid,b.pid].filter(Boolean),addD(HOY,120)).map(c=>`<p class="ev-vac">No hay ${isClase(v)?'clase':'sesión'} ${esc(rango(c))}${c.motivo?' ('+esc(c.motivo)+')':''}.</p>`).join(''):''}
     <div class="fs-links"><button type="button" class="evsave" data-evsave="${esc(oid)}" aria-pressed="${EVSV.has(id)}">${HEART}${EVSV.has(id)?'Guardado en Tu escena':v.rep?'Guardar '+(isClase(v)?'esta clase':'esta cita')+' en Tu escena':'Guardar en Tu escena'}</button>${main}${dir?`<a class="ghost" href="${esc(mapsUrl(dir,S.city))}" target="_blank" rel="noopener noreferrer">Cómo llegar</a>`:''}</div>
     <p class="ev-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>
@@ -2423,7 +2449,7 @@ function pkSugAll(){ document.querySelectorAll('#dlgEvAdd [data-pk="d"]').forEac
 // Si es una clase: nivel, prueba y completo; si se repite, «Hasta» propone el final del curso (30 de junio)
 function finCurso(d){ const y=+d.slice(0,4), j=y+'-06-30'; return d<j?j:(y+1)+'-06-30'; }
 function syncClase(){ const c=isClase({act:$('#eAct').value}), r=!!$('#eRep').value; $('#eClaseF').hidden=!c; $('#eDestL').hidden=c||r; if(c||r) $('#eDest').checked=false;
-  if(c&&r&&!$('#eHasta').value){ const d=$('#eDia').value||HOY, f=finCurso(d); if(f<=addD(d,366)) $('#eHasta').value=f; } }
+  if(c&&r&&$('#eRep').value!=='abierto'&&!$('#eHasta').value){ const d=$('#eDia').value||HOY, f=finCurso(d); if(f<=addD(d,366)) $('#eHasta').value=f; } }
 $('#eAct').addEventListener('change',syncClase);
 function syncOtro(){}
 // Dónde: un espacio de la escena (sale también en su ficha) o cualquier otro sitio escrito a mano
@@ -2457,7 +2483,7 @@ function openEvAdd(v){ if(!S.cur||!S.cur.items.length){ toast('Elige una ciudad 
   if(LK()&&!byId(LNK.fid)){ toast('Vuestra ficha no está en '+S.city+': cambia a vuestra ciudad.'); return; }
   $('#eFid').innerHTML=(LK()?[byId(v?v.fid:LNK.fid)||byId(LNK.fid)]:S.cur.items.slice().sort((a,b)=>a.n.localeCompare(b.n,'es'))).map(x=>`<option value="${esc(x.id)}">${esc(x.n)}</option>`).join(''); $('#eFid').disabled=LK(); $('#eDestL').hidden=LK(); const fijoSitio=LK()&&!!v&&papel(v)==='espacio'; $('#eDondeQ').disabled=fijoSitio;
   $('#eAct').innerHTML=HOWS.filter(([k])=>k!=='espacio').map(([k,l])=>{ const o=Object.entries(S.acts).filter(([id,a])=>a.p===k&&EVACTS.includes(id)); return o.length?`<optgroup label="${esc(l)}">${o.map(([id,a])=>`<option value="${id}">${esc(a.n)}</option>`).join('')}</optgroup>`:''; }).join('');
-  $('#eIniW').innerHTML=hmHTML(false,'','eIni'); $('#eFinW').innerHTML=hmHTML(true,'','eFin'); ['eTit','eOtro','ePre','eDes','eUrl','eHasta','eNiv'].forEach(i=>$('#'+i).value=''); ['ePru','eFull','eDest'].forEach(i=>$('#'+i).checked=false); peqSet($('#ePeq'),''); $('#eMas').innerHTML=''; ['eGratis','pGratis'].forEach(i=>{ $('#'+i)._user=false; }); ['eGratis','pGratis'].forEach(i=>$('#'+i).setAttribute('aria-pressed','false')); $('#eDonde').value=''; $('#eDonde')._own=''; dndSet(null,''); dndClose(); $('#eRep').value='';
+  $('#eIniW').innerHTML=hmHTML(false,'','eIni'); $('#eFinW').innerHTML=hmHTML(true,'','eFin'); $('#eInaugW').innerHTML=hmHTML(true,'','eInaug'); ['eTit','eOtro','ePre','eDes','eUrl','eHasta','eNiv'].forEach(i=>$('#'+i).value=''); ['ePru','eFull','eDest'].forEach(i=>$('#'+i).checked=false); peqSet($('#ePeq'),''); $('#eMas').innerHTML=''; ['eGratis','pGratis'].forEach(i=>{ $('#'+i)._user=false; }); ['eGratis','pGratis'].forEach(i=>$('#'+i).setAttribute('aria-pressed','false')); $('#eDonde').value=''; $('#eDonde')._own=''; dndSet(null,''); dndClose(); $('#eRep').value='';
   document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=false); document.querySelector('input[name="eMes"][value="dia"]').checked=true;
   $('#eDia').value=S.vista==='agenda'&&S.rango==='dia'&&S.day&&S.day>=HOY?S.day:HOY; $('#eDia').min=HOY; $('#eErr').hidden=true;
   fillZona(v?v.ciu:null); $('#eLoc').value=v?v.loc||'':'';
@@ -2468,7 +2494,7 @@ function openEvAdd(v){ if(!S.cur||!S.cur.items.length){ toast('Elige una ciudad 
     if(!byId(v.fid)) $('#eFid').insertAdjacentHTML('beforeend',`<option value="${esc(v.fid)}">(ficha no visible)</option>`);
     $('#eFid').value=v.fid; fillZona(v.ciu); fillDonde(); if(v.pid) dndSet(v.pid); else dndSet(null,v.lugar||'');
     $('#eTit').value=v.titulo; $('#eAct').value=v.act; hmSet($('#eIni'),v.hora); hmSet($('#eFin'),v.fin||'');
-    if(v.rep){ $('#eRep').value=v.rep.tipo; $('#eDia').value=v.rep.desde; $('#eHasta').value=v.rep.auto?'':v.rep.hasta; document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=(v.rep.dias||[]).includes(+x.value)); if(v.rep.tipo==='mensual') document.querySelector(`input[name="eMes"][value="${v.rep.modo||'dia'}"]`).checked=true; }
+    if(v.rep){ $('#eRep').value=v.rep.ab?'abierto':v.rep.tipo; if(v.rep.ab) hmSet($('#eInaug'),v.inaug||''); $('#eDia').value=v.rep.desde; $('#eHasta').value=v.rep.auto?'':v.rep.hasta; document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=(v.rep.dias||[]).includes(+x.value)); if(v.rep.tipo==='mensual') document.querySelector(`input[name="eMes"][value="${v.rep.modo||'dia'}"]`).checked=true; }
     else { $('#eRep').value=''; $('#eDia').value=v.fecha; }
     $('#eDia').min=''; pkInit($('#eDs'),[...(v.d||[]),...(v.fam||[]).map(f=>'f:'+f),...(v.otra?['o:'+v.otra]:[])]); pkInit($('#eCon'),[...(v.con||[]),...(v.conN||[]).map(n=>'n:'+n)]);
     $('#eNiv').value=v.nivel||''; $('#ePru').checked=!!v.prueba; $('#eFull').checked=!!v.completo; $('#eDest').checked=!!v.dest; peqSet($('#ePeq'),v.peques);
@@ -2527,8 +2553,11 @@ function rowEv(o,base){ const hasta=$('#pHasta').value||finCurso(HOY);
   v.d=sd.d; v.fam=sd.fam; v.otra=sd.otra; v.con=cn.ids; v.conN=cn.names; if(isClase(v)) v.nivel=o.niv;
   if(rep&&firstOcc(v)>rep.hasta) return 'Con esos días no cae ninguna fecha antes del fin.'; return v; }
 // ¿Se repite?: días de la semana, o qué día de cada mes; «Hasta» opcional
-function syncRep(){ const t=$('#eRep').value, d=$('#eDia').value||HOY, sem=t==='semanal'||t==='quincenal';
-  $('#eDiasF').hidden=!sem; $('#eMesF').hidden=t!=='mensual'; $('#eHastaL').hidden=!t; $('#eDiaL').textContent=t?'Empieza el':'Día';
+function syncRep(){ const t=$('#eRep').value, d=$('#eDia').value||HOY, ab=t==='abierto', sem=t==='semanal'||t==='quincenal'||ab;
+  $('#eDiasF').hidden=!sem; $('#eMesF').hidden=t!=='mensual'; $('#eHastaL').hidden=!t; $('#eDiaL').textContent=ab?'Abre el':t?'Empieza el':'Día';
+  $('#eAbH').hidden=!ab; $('#eDiasT').textContent=ab?'Qué días abre':'Qué días de la semana'; $('#eInaugF').hidden=!ab; $('#eIniL').textContent=ab?'Abre a las':'Empieza a las'; $('#eFinL').textContent=ab?'Cierra a las':'Termina';
+  $('#eHastaT').textContent=ab?'Último día':'Hasta'; $('#eHastaH').textContent=ab?'obligatorio · como mucho un año':'opcional, como mucho un año · sin fecha de fin se mantiene 3 meses y te avisamos para renovarlo';
+  if(ab&&!document.querySelector('#eDiasF input:checked')) document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=true);   // abierto: de entrada, todos los días
   if(sem&&!document.querySelector('#eDiasF input:checked')){ const x=document.querySelector(`#eDiasF input[value="${dow(d)}"]`); if(x) x.checked=true; }
   $('#eMesDia').textContent='El día '+dnum(d)+' de cada mes'; $('#eMesNth').textContent='El '+ORD[nthOf(d)]+' '+DIAS[dow(d)]+' de cada mes';
   $('#eHasta').min=d; $('#eHasta').max=addD(d,366); syncMas(); }
@@ -2551,7 +2580,7 @@ const DRK='les-borrador-agenda';
 function markDirty(){ EDIRTY=true; if(EEDIT) return; clearTimeout(DRT); DRT=setTimeout(saveDraft,400); }
 function draftData(){ const g=i=>$('#'+i).value, pr=el=>el.getAttribute('aria-pressed')==='true';
   return {t:Date.now(),city:S.city,modo:EMODO,fid:g('eFid'),zona:g('eZona'),loc:g('eLoc'),donde:g('eDonde'),otro:g('eOtro'),q:g('eDondeQ'),
-    s:{tit:g('eTit'),rep:g('eRep'),dia:g('eDia'),ini:g('eIni'),fin:g('eFin'),dias:[...document.querySelectorAll('#eDiasF input:checked')].map(x=>+x.value),mes:(document.querySelector('input[name="eMes"]:checked')||{}).value||'dia',hasta:g('eHasta'),act:g('eAct'),d:pkGet($('#eDs')),con:pkGet($('#eCon')),niv:g('eNiv'),pru:$('#ePru').checked,full:$('#eFull').checked,gratis:pr($('#eGratis')),pre:g('ePre'),peq:$('#ePeq').value,mas:masGet(),dest:$('#eDest').checked,des:g('eDes'),url:g('eUrl')},
+    s:{tit:g('eTit'),rep:g('eRep'),inaug:g('eInaug'),dia:g('eDia'),ini:g('eIni'),fin:g('eFin'),dias:[...document.querySelectorAll('#eDiasF input:checked')].map(x=>+x.value),mes:(document.querySelector('input[name="eMes"]:checked')||{}).value||'dia',hasta:g('eHasta'),act:g('eAct'),d:pkGet($('#eDs')),con:pkGet($('#eCon')),niv:g('eNiv'),pru:$('#ePru').checked,full:$('#eFull').checked,gratis:pr($('#eGratis')),pre:g('ePre'),peq:$('#ePeq').value,mas:masGet(),dest:$('#eDest').checked,des:g('eDes'),url:g('eUrl')},
     p:{pre:g('pPre'),url:g('pUrl'),gratis:pr($('#pGratis')),hasta:g('pHasta'),rows:[...document.querySelectorAll('#pRows .prow')].map(readRow)}}; }
 function saveDraft(){ if(EEDIT||!dlgEvAdd.open) return; try{ localStorage.setItem(DRK,JSON.stringify(draftData())); }catch(e){} }
 // también al cambiar de app o cerrar la pestaña, sin esperar
@@ -2563,7 +2592,7 @@ function offerDraft(){ const d=getDraft(), box=$('#eDraft'); if(!d){ box.hidden=
   box.innerHTML=`<p><b>Tienes algo sin publicar:</b> ${que}${F?' de '+esc(F.n):''}, del ${esc(fechaCorta(new Date(d.t).toISOString().slice(0,10)))}.</p><div class="acts"><button type="button" class="cta" data-drok="1">Seguir con eso</button><button type="button" class="ghost" data-drno="1">Empezar de cero</button></div>`; box.hidden=false; }
 function restoreDraft(d){ const s=d.s, p=d.p;
   if(byId(d.fid)) $('#eFid').value=d.fid; fillZona(d.zona); $('#eLoc').value=d.loc||''; fillDonde(); if(d.donde&&d.donde!=='otro'&&byId(d.donde)) dndSet(d.donde); else dndSet(null,d.otro||d.q||'');
-  $('#eTit').value=s.tit||''; $('#eRep').value=s.rep||''; $('#eDia').value=s.dia||HOY; hmSet($('#eIni'),s.ini||'20:00'); hmSet($('#eFin'),s.fin||'');
+  $('#eTit').value=s.tit||''; $('#eRep').value=s.rep||''; $('#eDia').value=s.dia||HOY; hmSet($('#eIni'),s.ini||'20:00'); hmSet($('#eFin'),s.fin||''); hmSet($('#eInaug'),s.inaug||'');
   document.querySelectorAll('#eDiasF input').forEach(x=>x.checked=(s.dias||[]).includes(+x.value)); const m=document.querySelector(`input[name="eMes"][value="${s.mes||'dia'}"]`); if(m) m.checked=true;
   $('#eHasta').value=s.hasta||''; if(s.act) $('#eAct').value=s.act; pkInit($('#eDs'),s.d||[]); pkInit($('#eCon'),s.con||[]);
   $('#eNiv').value=s.niv||''; $('#ePru').checked=!!s.pru; $('#eFull').checked=!!s.full; $('#eGratis').setAttribute('aria-pressed',String(!!s.gratis)); $('#ePre').value=s.pre||''; peqSet($('#ePeq'),s.peq); $('#eMas').innerHTML=''; (s.mas||[]).forEach(masRow); $('#eDest').checked=!!s.dest; $('#eDes').value=s.des||''; $('#eUrl').value=s.url||'';
@@ -2579,13 +2608,14 @@ $('#evForm').addEventListener('submit',e=>{ e.preventDefault();
   if(!tit) return err('Ponle un título al evento.'); if(!dia||(!EEDIT&&dia<HOY)) return err('Elige un día de hoy en adelante.'); if(!ini) return err('Pon la hora a la que empieza.');
   if(!finOk(ini,fin)) return err('La hora de fin no puede ser la misma que la de inicio.'); if(!don) return err('Escribe o elige dónde es.');
   if(url&&!/^https?:\/\/\S+\.\S+/.test(url)) return err('El enlace tiene que empezar por https://');
-  const tipo=$('#eRep').value, hasta=$('#eHasta').value; let rep=null;
+  const tipo0=$('#eRep').value, ab=tipo0==='abierto', tipo=ab?'semanal':tipo0, hasta=$('#eHasta').value, inaug=ab?$('#eInaug').value:''; let rep=null;
+  if(ab&&!hasta) return err('Pon el último día que está abierto.'); if(ab&&inaug&&inaug===ini) return err('La inauguración no puede ser a la misma hora a la que abre: deja vacía una de las dos.');
   if(tipo){ const dias=[...document.querySelectorAll('#eDiasF input:checked')].map(x=>+x.value);
-    if(tipo!=='mensual'&&!dias.length) return err('Marca qué días de la semana se repite.');
+    if(tipo!=='mensual'&&!dias.length) return err(ab?'Marca qué días abre.':'Marca qué días de la semana se repite.');
     if(hasta&&hasta<=dia) return err('La fecha de fin tiene que ser después de la de inicio.');
     if(hasta&&hasta>addD(dia,366)) return err('Como mucho, un año seguido. Para más, se renueva.');
-    rep={tipo,dias:tipo==='mensual'?[]:dias,modo:tipo==='mensual'?document.querySelector('input[name="eMes"]:checked').value:'',desde:dia,hasta:hasta||addD(dia,91),auto:!hasta}; }
-  const v={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fid:$('#eFid').value,pid:don==='otro'?null:don,lugar:don==='otro'?otro:'',ciu:zonaCid(),loc:$('#eLoc').value.trim(),fecha:dia,hora:ini,fin:fin||'',titulo:tit,act:$('#eAct').value,precio:$('#ePre').value.trim(),gratis:$('#eGratis').getAttribute('aria-pressed')==='true',peques:$('#ePeq').value,desc:$('#eDes').value.trim(),url,demo:false,rep,canc:[]};
+    rep={tipo,dias:tipo==='mensual'?[]:dias,modo:tipo==='mensual'?document.querySelector('input[name="eMes"]:checked').value:'',desde:dia,hasta:hasta||addD(dia,91),auto:!hasta,...(ab?{ab:true}:{})}; }
+  const v={inaug,hadAb:!!(EEDIT&&EEDIT.rep&&EEDIT.rep.ab),id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),fid:$('#eFid').value,pid:don==='otro'?null:don,lugar:don==='otro'?otro:'',ciu:zonaCid(),loc:$('#eLoc').value.trim(),fecha:dia,hora:ini,fin:fin||'',titulo:tit,act:$('#eAct').value,precio:$('#ePre').value.trim(),gratis:$('#eGratis').getAttribute('aria-pressed')==='true',peques:$('#ePeq').value,desc:$('#eDes').value.trim(),url,demo:false,rep,canc:[]};
   const cn=splitCon(con), sd=splitDs(pkGet($('#eDs'))); v.d=sd.d; v.fam=sd.fam; v.otra=sd.otra;
   if(sd.otra&&!sd.d.length&&!sd.fam.length) return err(`Elige también en qué familia encaja «${sd.otra}» (Música, Cuerpo y mente…): así sale al filtrar mientras la añadimos.`);
   if(!sd.d.length&&!sd.fam.length&&!cn.ids.length&&discsOf(byId(v.fid)).length!==1) return err('Marca de qué va (una disciplina, o al menos la familia): si no, no sale al filtrar.'); v.con=cn.ids; v.conN=cn.names;
