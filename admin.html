@@ -608,6 +608,9 @@ function item(f){
     <button class="ghost" type="button" data-edit>Editar</button></article>`;
 }
 // ---------- Enlace para que el proyecto meta sus eventos en la agenda (30 días, todas las veces; uno nuevo anula el anterior) ----------
+// «¿Con peques?»: dos botones, ninguno marcado de entrada; el valor va en el input oculto ('' | 'familia' | 'infantil')
+function peqSet(inp,v){ if(!inp) return; inp.value=v===true?'familia':(v||''); inp.closest('.peqs').querySelectorAll('.peq-b').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.peqv===inp.value))); }
+document.addEventListener('click',e=>{ const b=e.target.closest('.peq-b'); if(!b) return; const inp=b.closest('.peqs').querySelector('input'); peqSet(inp,inp.value===b.dataset.peqv?'':b.dataset.peqv); const r=b.closest('.prow,.agrow'); if(r&&typeof syncRow==='function') syncRow(r); });
 // Mensaje con el enlace de agenda (el mismo de «Avisar al proyecto»). n = cuántos eventos próximos suyos hay ya en la agenda
 const agendaMsg=(f,t,n)=>{ const city=cityName(+f.ciudad_id)||'vuestra ciudad';
   return (n>0
