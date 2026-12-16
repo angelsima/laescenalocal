@@ -404,13 +404,15 @@ dialog::backdrop{background:rgba(23,16,31,.55)}
     </div>
     <div id="agSuelto" class="agblk">
       <label>Título<input id="agTit" maxlength="90" placeholder="Jam de impro, Concierto de…"></label>
-      <label>¿Se repite?<select id="agRep"><option value="">No, es solo un día</option><option value="semanal">Cada semana</option><option value="quincenal">Cada dos semanas</option><option value="mensual">Una vez al mes</option></select></label>
-      <div class="ag3"><label><span id="agDiaL">Día</span><input id="agDia" type="date"></label><div class="field">Empieza a las<span class="hm" id="agIniW"></span></div><div class="field"><span>Termina <span class="opt">(opcional)</span></span><span class="hm" id="agFinW"></span></div></div>
-      <div class="field" id="agDiasF" hidden>Qué días de la semana<div class="agdias" id="agDias"></div></div>
+      <label>¿Se repite?<select id="agRep"><option value="">No, es solo un día</option><option value="semanal">Cada semana</option><option value="quincenal">Cada dos semanas</option><option value="mensual">Una vez al mes</option><option value="abierto">Abierto varios días seguidos (exposición, mercado…)</option></select></label>
+      <p class="hint" id="agAbH" hidden>Para lo que está abierto una semana o más. No ocupa cada día de la agenda: va plegado en «Abiertas estos días», y la inauguración sale como un evento más.</p>
+      <div class="ag3"><label><span id="agDiaL">Día</span><input id="agDia" type="date"></label><div class="field"><span id="agIniL">Empieza a las</span><span class="hm" id="agIniW"></span></div><div class="field"><span><span id="agFinL">Termina</span> <span class="opt">(opcional)</span></span><span class="hm" id="agFinW"></span></div></div>
+      <div class="field" id="agDiasF" hidden><span id="agDiasT">Qué días de la semana</span><div class="agdias" id="agDias"></div></div>
       <div class="field" id="agMesF" hidden>Qué día de cada mes
         <label class="agradio"><input type="radio" name="agMes" value="dia" checked> <span id="agMesDia"></span></label>
         <label class="agradio"><input type="radio" name="agMes" value="nth"> <span id="agMesNth"></span></label></div>
-      <label id="agHastaL" hidden>Hasta <span class="hint">como mucho un año · sin fecha de fin se mantiene 3 meses y sale para renovar</span><input id="agHasta" type="date"></label>
+      <label id="agHastaL" hidden><span id="agHastaT">Hasta</span> <span class="hint" id="agHastaH">como mucho un año · sin fecha de fin se mantiene 3 meses y sale para renovar</span><input id="agHasta" type="date"></label>
+      <div class="field" id="agInaugF" hidden><span>Inauguración <span class="opt">(opcional · el primer día)</span></span><span class="hm" id="agInaugW"></span></div>
       <label>Formato<select id="agAct"></select></label>
       <div class="field">De qué va <span class="hint">lo más concreto posible: es por lo que se encuentra al filtrar. Se puede buscar cualquier disciplina</span><div class="agpk" id="agDs" data-pk="d"></div></div>
       <div class="field">Con quién <span class="hint">opcional · grupos, compañías o proyectos con ficha que participan: el evento sale también en su ficha</span><div class="agpk" id="agCon" data-pk="f"></div></div>
@@ -1091,6 +1093,8 @@ function occurs(v,d){ const r=v.rep; if(!r) return v.fecha===d; if(d<r.desde||d>
   if(r.tipo==='mensual') return r.modo==='nth'?(w===dow(r.desde)&&nthOf(d)===nthOf(r.desde)):dnum(d)===dnum(r.desde);
   return false; }
 function repTxt(r,largo){ if(!r) return ''; const ds=(r.dias||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(x=>DIAS[x]);
+  if(r.ab){ const lm=(r.dias||[]).map(x=>(x+6)%7).sort((a,b)=>a-b), seg=lm.length>=3&&lm[lm.length-1]-lm[0]===lm.length-1;   // días seguidos: «de martes a sábado»
+    return 'Abierto del '+fechaCorta(r.desde)+' al '+fechaCorta(r.hasta)+(ds.length<7?' ('+(seg?'de '+ds[0]+' a '+ds[ds.length-1]:listaY(ds))+')':''); }
   const t=r.tipo==='semanal'?'Cada '+listaY(ds):r.tipo==='quincenal'?cap(listaY(ds))+', cada dos semanas':r.modo==='nth'?'El '+ORD[nthOf(r.desde)]+' '+DIAS[dow(r.desde)]+' de cada mes':'El día '+dnum(r.desde)+' de cada mes';
   return largo?t+', del '+fechaCorta(r.desde)+' al '+fechaCorta(r.hasta)+(r.auto?' (renovable)':''):t; }
 function nextOcc(v,from){ const s=v.rep?(from>v.rep.desde?from:v.rep.desde):v.fecha; for(let i=0;i<400;i++){ const d=addD(s,i); if(v.rep&&d>v.rep.hasta) return null; if(occurs(v,d)) return d; if(!v.rep) return null; } return null; }
@@ -1108,12 +1112,13 @@ let AGV='prox', AGEDIT=null, AGMODO='suelto', AGPREV=false, AGDUP=null, AGF=null
 
 // ---- filas de la base de datos ↔ eventos como en la prueba ----
 function toV(r){ return {ciu:r.ciudad_id||null,loc:r.localidad||'',id:r.id,fid:r.ficha_id,pid:r.espacio_id,lugar:r.lugar||'',fecha:r.fecha,hora:(r.hora||'').slice(0,5),fin:(r.hora_fin||'').slice(0,5),titulo:r.titulo,act:r.actividad_id,
-  rep:r.repite?{tipo:r.repite,dias:r.dias||[],modo:r.modo_mes||'',desde:r.fecha,hasta:r.hasta,auto:!!r.renovable}:null,canc:r.canceladas||[],precio:r.precio||'',gratis:!!r.gratis,peques:(r.publico||[])[0]||(r.peques?'familia':''),desc:r.descripcion||'',url:r.url||'',
+  rep:r.repite?{tipo:r.repite,dias:r.dias||[],modo:r.modo_mes||'',desde:r.fecha,hasta:r.hasta,auto:!!r.renovable,...(r.abierto?{ab:true}:{})}:null,inaug:(r.hora_inaug||'').slice(0,5),canc:r.canceladas||[],precio:r.precio||'',gratis:!!r.gratis,peques:(r.publico||[])[0]||(r.peques?'familia':''),desc:r.descripcion||'',url:r.url||'',
   nivel:r.nivel||'',prueba:!!r.clase_prueba,completo:!!r.completo,dest:!!r.destacado,pub:r.publicado!==false,lote:r.lote||'',lnk:!!r.por_enlace,ult:r.ultimo_cambio_ficha||null,ultEn:r.ultimo_cambio_en||null,ciudad:r.ciudad_id,
   d:(r.evento_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>discName(x.disciplina_id)).filter(Boolean),con:(r.evento_con||[]).map(x=>x.ficha_id),conN:r.con_nombres||[],fam:r.familias||[],otra:r.otra_disciplina||''}; }
 function toRow(v){ const r=v.rep; return {ficha_id:v.fid,ciudad_id:v.ciu||null,localidad:v.loc||null,espacio_id:v.pid||null,lugar:v.pid?null:(v.lugar||null),fecha:r?r.desde:v.fecha,hora:v.hora,hora_fin:v.fin||null,titulo:v.titulo,actividad_id:v.act,
   repite:r?r.tipo:null,dias:r&&r.tipo!=='mensual'?r.dias:null,modo_mes:r&&r.tipo==='mensual'?(r.modo||'dia'):null,hasta:r?r.hasta:null,renovable:!!(r&&r.auto),canceladas:v.canc||[],
-  precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,publico:v.peques?[v.peques===true?'familia':v.peques]:[],descripcion:v.desc||null,url:v.url||null,nivel:isClase(v.act)?(v.nivel||null):null,clase_prueba:isClase(v.act)&&!!v.prueba,completo:isClase(v.act)&&!!v.completo,destacado:!r&&!isClase(v.act)&&!!v.dest,publicado:v.pub!==false,...((v.conN||[]).length||v.hadN?{con_nombres:v.conN||[]}:{}),...((v.fam||[]).length||v.hadF?{familias:v.fam||[]}:{}),...(v.otra||v.hadO?{otra_disciplina:v.otra||null}:{})}; }
+  precio:v.gratis?null:(v.precio||null),gratis:!!v.gratis,peques:!!v.peques,publico:v.peques?[v.peques===true?'familia':v.peques]:[],descripcion:v.desc||null,url:v.url||null,nivel:isClase(v.act)?(v.nivel||null):null,clase_prueba:isClase(v.act)&&!!v.prueba,completo:isClase(v.act)&&!!v.completo,destacado:!r&&!isClase(v.act)&&!!v.dest,publicado:v.pub!==false,...((v.conN||[]).length||v.hadN?{con_nombres:v.conN||[]}:{}),...((v.fam||[]).length||v.hadF?{familias:v.fam||[]}:{}),...(v.otra||v.hadO?{otra_disciplina:v.otra||null}:{}),
+  ...(r&&r.ab||v.hadAb?{abierto:!!(r&&r.ab),hora_inaug:r&&r.ab&&v.inaug?v.inaug:null}:{})}; }   // solo si es o era «abierto»: así no falla antes de lanzar sql/eventos-abiertos.sql
 
 // ---- carga ----
 let LP=null;
@@ -1266,14 +1271,20 @@ const resSitio=v=>fname(v.pid)||v.lugar||fname(v.fid)||'';
 function resScore(v){ let s=0; const libre=v.gratis||RES_LIBRE.test(v.precio||''), cl=isClase(v.act);
   if(['jam','opendeck','slam','quedada','intercambio','practica','salida','colectivo'].includes(v.act)) s+=5;
   if(cl&&v.prueba) s+=4; else if(['taller','curso'].includes(v.act)) s+=2; else if(cl) s-=3;
-  if(libre) s+=3;
+  if(libre) s+=3; if(v.resAb) s+=4;   // inauguración o últimos días de una exposición o un mercado: corre prisa
   if(v.lote) s-=2; if(v.fid&&v.pid&&v.fid!==v.pid) s+=1; if((v.con||[]).length) s+=1;
   if(/tribut|homenaje a|covers|versiones/i.test(v.titulo+' '+(v.desc||''))) s-=3;
   return s; }
 // Las clases y cursos que se repiten no son planes de esta semana: no entran en la lista, solo se cuentan en la línea final
 const resFija=v=>!!v.rep&&isClase(v.act);
 function resFijas(cid,days){ return new Set((DB.evs||[]).filter(v=>v.pub&&resFija(v)&&String(v.ciudad)===String(cid)&&days.some(d=>occurs(v,d)&&!(v.canc||[]).includes(d))).map(v=>v.id)).size; }
-function resOccs(cid,days){ const out=[]; (DB.evs||[]).forEach(v=>{ if(!v.pub||resFija(v)||String(v.ciudad)!==String(cid)) return; days.forEach(d=>{ if(occurs(v,d)&&!(v.canc||[]).includes(d)) out.push({v,d}); }); }); return out; }
+// Lo abierto varios días (exposiciones, mercados) no sale cada día: solo su inauguración y, en su última semana, una vez como «Últimos días»
+function resOccs(cid,days){ const out=[]; (DB.evs||[]).forEach(v=>{ if(!v.pub||resFija(v)||String(v.ciudad)!==String(cid)) return;
+    if(v.rep&&v.rep.ab){ const r=v.rep;
+      if(v.inaug&&days.includes(r.desde)&&!(v.canc||[]).includes(r.desde)) out.push({v:Object.assign({},v,{titulo:'Inauguración: '+v.titulo,hora:v.inaug,fin:'',resAb:1}),d:r.desde});
+      else { const ult=days.filter(d=>d>=addD(r.hasta,-6)&&occurs(v,d)&&!(v.canc||[]).includes(d)).pop(); if(ult) out.push({v:Object.assign({},v,{titulo:'Últimos días: '+v.titulo,resAb:1}),d:ult}); }
+      return; }
+    days.forEach(d=>{ if(occurs(v,d)&&!(v.canc||[]).includes(d)) out.push({v,d}); }); }); return out; }
 function resPick(occ,seed,ban,days,perDia){ let r=seed*9301+49297; const rnd=()=>{ r=(r*9301+49297)%233280; return r/233280; };
   const used=resUsed(), jit={}, score=o=>resScore(o.v)-(used[o.v.id]?6:0)-(ban.has(o.v.id)?4:0)+(jit[o.v.id]??=rnd()*2.5);
   const got=[], evs=new Set(), sitN={}, famN={}, cap1=days.length===1?perDia*2:perDia;
@@ -1569,10 +1580,13 @@ function onFid(){ const F=fichaById($('#agFid').value); if(!F) return; const own
   syncClase(); }
 $('#agFid').addEventListener('change',onFid);
 function syncClase(){ const c=isClase($('#agAct').value), r=!!$('#agRep').value; $('#agClaseF').hidden=!c; $('#agDestL').hidden=c||r; if(c||r) $('#agDest').checked=false;
-  if(c&&r&&!$('#agHasta').value){ const d=$('#agDia').value||HOY, f=finCurso(d); if(f<=addD(d,366)) $('#agHasta').value=f; } }
+  if(c&&r&&$('#agRep').value!=='abierto'&&!$('#agHasta').value){ const d=$('#agDia').value||HOY, f=finCurso(d); if(f<=addD(d,366)) $('#agHasta').value=f; } }
 $('#agAct').addEventListener('change',syncClase);
-function syncRep(){ const t=$('#agRep').value, d=$('#agDia').value||HOY, sem=t==='semanal'||t==='quincenal';
-  $('#agDiasF').hidden=!sem; $('#agMesF').hidden=t!=='mensual'; $('#agHastaL').hidden=!t; $('#agDiaL').textContent=t?'Empieza el':'Día';
+function syncRep(){ const t=$('#agRep').value, d=$('#agDia').value||HOY, ab=t==='abierto', sem=t==='semanal'||t==='quincenal'||ab;
+  $('#agDiasF').hidden=!sem; $('#agMesF').hidden=t!=='mensual'; $('#agHastaL').hidden=!t; $('#agDiaL').textContent=ab?'Abre el':t?'Empieza el':'Día';
+  $('#agAbH').hidden=!ab; $('#agDiasT').textContent=ab?'Qué días abre':'Qué días de la semana'; $('#agInaugF').hidden=!ab; $('#agIniL').textContent=ab?'Abre a las':'Empieza a las'; $('#agFinL').textContent=ab?'Cierra a las':'Termina';
+  $('#agHastaT').textContent=ab?'Último día':'Hasta'; $('#agHastaH').textContent=ab?'obligatorio · como mucho un año':'como mucho un año · sin fecha de fin se mantiene 3 meses y sale para renovar';
+  if(ab&&!document.querySelector('#agDias input:checked')) document.querySelectorAll('#agDias input').forEach(x=>x.checked=true);   // abierto: de entrada, todos los días
   if(sem&&!document.querySelector('#agDias input:checked')){ const x=document.querySelector(`#agDias input[value="${dow(d)}"]`); if(x) x.checked=true; }
   $('#agMesDia').textContent='El día '+dnum(d)+' de cada mes'; $('#agMesNth').textContent='El '+ORD[nthOf(d)]+' '+DIAS[dow(d)]+' de cada mes';
   $('#agHasta').min=d; $('#agHasta').max=addD(d,366); }
@@ -1588,14 +1602,14 @@ function openAg(v){ if(!DB.evs){ toast('Primero hay que ejecutar sql/agenda-even
   $('#agAct').innerHTML=actOpts(); fillFid(v?v.fid:''); $('#agDonde')._own='';
   $('#agZona').innerHTML='<option value="">La del sitio (o la de quien organiza)</option>'+DB.cities.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')).map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join('');
   $('#agZona').value=v&&v.ciu?String(v.ciu):''; $('#agLoc').value=v?v.loc||'':'';
-  $('#agIniW').innerHTML=hmHTML(false,'','agIni'); $('#agFinW').innerHTML=hmHTML(true,'','agFin');
+  $('#agIniW').innerHTML=hmHTML(false,'','agIni'); $('#agFinW').innerHTML=hmHTML(true,'','agFin'); $('#agInaugW').innerHTML=hmHTML(true,'','agInaug');
   ['agTit','agPre','agDes','agUrl','agHasta','agNiv','agPPre','agPUrl'].forEach(i=>$('#'+i).value=''); ['agPru','agFull','agDest'].forEach(i=>$('#'+i).checked=false); peqSet($('#agPeq'),''); $('#agPub').checked=true;
   ['agGratis','agPGratis'].forEach(i=>$('#'+i).setAttribute('aria-pressed','false')); $('#agRep').value=''; document.querySelectorAll('#agDias input').forEach(x=>x.checked=false); document.querySelector('input[name="agMes"][value="dia"]').checked=true;
   $('#agDia').value=HOY; $('#agDia').min=v?'':HOY; $('#agRows').innerHTML=''; $('#agPHasta').value=finCurso(HOY); $('#agPHasta').min=HOY; $('#agPHasta').max=addD(HOY,366);
   $('#agDonde').value=''; dndSet(null,''); dndClose(); pkInit($('#agCon'),[]);
   onFid();
   if(v){ if(v.pid) dndSet(v.pid); else dndSet(null,v.lugar); $('#agTit').value=v.titulo; $('#agAct').value=v.act; hmSet($('#agIni'),v.hora); hmSet($('#agFin'),v.fin);
-    if(v.rep){ $('#agRep').value=v.rep.tipo; $('#agDia').value=v.rep.desde; $('#agHasta').value=v.rep.auto?'':v.rep.hasta; document.querySelectorAll('#agDias input').forEach(x=>x.checked=v.rep.dias.includes(+x.value)); if(v.rep.tipo==='mensual') document.querySelector(`input[name="agMes"][value="${v.rep.modo||'dia'}"]`).checked=true; }
+    if(v.rep){ $('#agRep').value=v.rep.ab?'abierto':v.rep.tipo; if(v.rep.ab) hmSet($('#agInaug'),v.inaug||''); $('#agDia').value=v.rep.desde; $('#agHasta').value=v.rep.auto?'':v.rep.hasta; document.querySelectorAll('#agDias input').forEach(x=>x.checked=v.rep.dias.includes(+x.value)); if(v.rep.tipo==='mensual') document.querySelector(`input[name="agMes"][value="${v.rep.modo||'dia'}"]`).checked=true; }
     else $('#agDia').value=v.fecha;
     pkInit($('#agDs'),[...v.d,...(v.fam||[]).map(f=>'f:'+f),...(v.otra?['o:'+v.otra]:[])]); pkInit($('#agCon'),[...v.con,...(v.conN||[]).map(n=>'n:'+n)]); $('#agNiv').value=v.nivel||''; $('#agPru').checked=v.prueba; $('#agFull').checked=v.completo; $('#agDest').checked=v.dest; peqSet($('#agPeq'),v.peques); $('#agPub').checked=v.pub;
     $('#agGratis').setAttribute('aria-pressed',String(v.gratis)); $('#agPre').value=v.precio; $('#agDes').value=v.desc; $('#agUrl').value=v.url; }
@@ -1699,11 +1713,12 @@ $('#agForm').addEventListener('submit',async e=>{ e.preventDefault(); const err=
   if(!tit) return err('Ponle un título.'); if(!dia||(!AGEDIT&&dia<HOY)) return err('Elige un día de hoy en adelante.'); if(!ini) return err('Pon la hora a la que empieza.');
   if(fin&&fin===ini) return err('La hora de fin no puede ser la misma que la de inicio.'); if(url&&!/^https?:\/\/\S+\.\S+/.test(url)) return err('El enlace tiene que empezar por https://');
   const cn=splitCon(con), sd=splitDs(ds); if(sd.otra&&!sd.d.length&&!sd.fam.length) return err(`Elige también en qué familia encaja «${sd.otra}» (Música, Cuerpo y mente…).`); if(!sd.d.length&&!sd.fam.length&&!cn.ids.length&&discsOf(F).length!==1) return err('Marca de qué va (una disciplina, o al menos la familia): si no, no sale al filtrar.');
-  const tipo=$('#agRep').value, hasta=$('#agHasta').value; let rep=null;
+  const tipo0=$('#agRep').value, ab=tipo0==='abierto', tipo=ab?'semanal':tipo0, hasta=$('#agHasta').value, inaug=ab?$('#agInaug').value:''; let rep=null;
+  if(ab&&!hasta) return err('Pon el último día que está abierto.'); if(ab&&inaug&&inaug===ini) return err('La inauguración no puede ser a la misma hora a la que abre: deja vacía una de las dos.');
   if(tipo){ const dias=[...document.querySelectorAll('#agDias input:checked')].map(x=>+x.value);
-    if(tipo!=='mensual'&&!dias.length) return err('Marca qué días de la semana se repite.'); if(hasta&&hasta<=dia) return err('La fecha de fin tiene que ser después de la de inicio.'); if(hasta&&hasta>addD(dia,366)) return err('Como mucho, un año seguido. Para más, se renueva.');
-    rep={tipo,dias:tipo==='mensual'?[]:dias,modo:tipo==='mensual'?document.querySelector('input[name="agMes"]:checked').value:'',desde:dia,hasta:hasta||addD(dia,91),auto:!hasta}; }
-  const v={fid:F.id,pid:base.pid,lugar:base.lugar,ciu:+$('#agZona').value||null,loc:$('#agLoc').value.trim(),fecha:dia,hora:ini,fin,titulo:tit,act:$('#agAct').value,precio:$('#agPre').value.trim(),gratis:pressed($('#agGratis')),peques:$('#agPeq').value,desc:$('#agDes').value.trim(),url,rep,canc:AGEDIT?AGEDIT.canc:[],d:sd.d,fam:sd.fam,otra:sd.otra,con:cn.ids,conN:cn.names,nivel:$('#agNiv').value,prueba:$('#agPru').checked,completo:$('#agFull').checked,dest:!rep&&$('#agDest').checked,pub:AGEDIT?$('#agPub').checked:true};
+    if(tipo!=='mensual'&&!dias.length) return err(ab?'Marca qué días abre.':'Marca qué días de la semana se repite.'); if(hasta&&hasta<=dia) return err('La fecha de fin tiene que ser después de la de inicio.'); if(hasta&&hasta>addD(dia,366)) return err('Como mucho, un año seguido. Para más, se renueva.');
+    rep={tipo,dias:tipo==='mensual'?[]:dias,modo:tipo==='mensual'?document.querySelector('input[name="agMes"]:checked').value:'',desde:dia,hasta:hasta||addD(dia,91),auto:!hasta,...(ab?{ab:true}:{})}; }
+  const v={inaug,hadAb:!!(AGEDIT&&AGEDIT.rep&&AGEDIT.rep.ab),fid:F.id,pid:base.pid,lugar:base.lugar,ciu:+$('#agZona').value||null,loc:$('#agLoc').value.trim(),fecha:dia,hora:ini,fin,titulo:tit,act:$('#agAct').value,precio:$('#agPre').value.trim(),gratis:pressed($('#agGratis')),peques:$('#agPeq').value,desc:$('#agDes').value.trim(),url,rep,canc:AGEDIT?AGEDIT.canc:[],d:sd.d,fam:sd.fam,otra:sd.otra,con:cn.ids,conN:cn.names,nivel:$('#agNiv').value,prueba:$('#agPru').checked,completo:$('#agFull').checked,dest:!rep&&$('#agDest').checked,pub:AGEDIT?$('#agPub').checked:true};
   if(rep&&!nextOcc(v,dia)) return err('Con esos días no cae ninguna fecha antes del fin. Revisa los días o las fechas.');
   if(!rep&&!AGEDIT&&AGDUP!=='no'){ const m=dupOf(v); if(m){ showDup(m,v); return; } }
   if(AGEDIT){ await updateOne(AGEDIT.id,v); toast('Guardado.'); } else { await insertMany([v]); toast(rep?'Publicado: '+repTxt(rep,true).toLowerCase()+'.':'Publicado para el '+diaCorto(dia).toLowerCase()+'.'); }
