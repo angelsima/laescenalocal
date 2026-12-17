@@ -1287,7 +1287,11 @@ function geoSave(){ try{ const o=JSON.parse(localStorage.getItem('laescena-geo')
 function geoSaved(city){ try{ const c=cityObj(city), o=JSON.parse(localStorage.getItem('laescena-geo')||'{}'); return (c&&o[c.provincia])||''; }catch(e){ return ''; } }
 // Un único desplegable, como antes: «X y alrededores» · Solo <municipio> · Otros municipios · Toda la provincia
 function renderGeo(all){ const sel=$('#munSel'), cnt=geoTop(all), grp=GRP(), ks=Object.keys(cnt), nG=countIf({mun:''}), nP=countIf({mun:'*p'});
-  sel.hidden=!(ks.length>1||S.mun||nP>nG); if(sel.hidden) return; geoSave();
+  // En La Agenda va a la vista, junto a «+ Filtros» (no plegado dentro); en La Escena, donde estaba
+  const home=S.vista==='agenda'?$('#fLine'):$('#fExtra'); if(sel.parentNode!==home){ if(home.id==='fLine') home.insertBefore(sel,$('#fMore')); else home.appendChild(sel); }
+  // Se enseña si la provincia tiene fichas o eventos en más de un municipio (aunque esta semana solo haya planes en uno)
+  const fm=new Set(S.cur.items.filter(x=>!x.fuera).map(munOf));
+  sel.hidden=!(ks.length>1||fm.size>1||S.mun||nP>nG); if(sel.hidden) return; geoSave();
   const ms=GTOP.slice(); if(S.mun&&S.mun[0]!=='*'&&!ms.includes(S.mun)) ms.push(S.mun);
   sel.innerHTML=`<option value="">${esc(grpLab())}</option>`+ms.map(m=>`<option value="${esc(m)}"${S.mun===m?' selected':''}>Solo ${esc(m)} (${countIf({mun:m})})</option>`).join('')
     +(GTOP.length<ks.length?`<option value="*o"${S.mun==='*o'?' selected':''}>Otros municipios (${countIf({mun:'*o'})})</option>`:'')
@@ -1540,7 +1544,7 @@ function render(){
   $('#vistas').hidden=!EVS.length&&!ADM&&!LK()&&S.vista!=='agenda'; // ciudad sin agenda todavía: solo La Escena
   $('#kinds').hidden=S.vista==='agenda';
   // En La Agenda: sin «Únete a la escena» arriba y con los filtros secundarios plegados, para llegar antes a los eventos
-  const agv=S.vista==='agenda', nx=(S.gratis?1:0)+(S.kids?1:0)+(S.favs?1:0)+(S.mun?1:0);
+  const agv=S.vista==='agenda', nx=(S.gratis?1:0)+(S.kids?1:0)+(S.favs?1:0);
   $('#openAdd').hidden=agv; $('#fMore').hidden=!agv; $('#fLine').hidden=!agv;
   { const ng=agv?countIf({gratis:true}):0; $('#gratisBox').innerHTML=agv?`<button type="button" class="kswitch" role="switch" data-gratis="1" aria-checked="${!!S.gratis}"${!ng&&!S.gratis?' disabled':''}><span class="trk" aria-hidden="true"></span>Gratis<small>${ng}</small></button>`:''; } $('#fExtra').hidden=agv&&!S.fx;
   $('#fMore').setAttribute('aria-expanded',String(!!S.fx)); $('#fMore').innerHTML=(S.fx?'− Menos filtros':'+ Filtros')+(nx&&!S.fx?`<b>${nx}</b>`:'');
