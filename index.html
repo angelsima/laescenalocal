@@ -898,6 +898,13 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
 @media (max-width:520px){.tg{grid-template-columns:48px 1fr}.tg-h{font-size:14px;padding-top:12px}.evli{grid-template-columns:30px 1fr;gap:10px;padding:9px 4px 9px 8px}.evli{grid-template-columns:40px 1fr!important}.evli .avatar{width:30px;height:30px;font-size:11px}.evli .avs{width:40px;height:38px}.evli .avs>.avatar:first-child{width:29px;height:29px}.evli .avs .avatar.mini{width:23px;height:23px;font-size:9px}.evli h4{font-size:15px}}
 @media (max-width:520px){.evrow{grid-template-columns:50px auto 1fr;gap:10px;padding:9px 12px 9px 6px}.evrow .avatar{width:34px;height:34px;font-size:12px}.ev2{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.agd{padding:6px 2px 5px;border-radius:10px}.agd b{font-size:18px}.ag-days{gap:4px}.tg-more{padding-left:48px}}
+
+.controls{grid-template-columns:minmax(0,1fr)}
+.ag-jump{flex-wrap:wrap;gap:8px 10px}
+.ag-jump select{flex:1 1 140px;min-width:140px;max-width:240px}
+.fdonde{margin:-4px 0 4px;color:var(--ink)}
+.geo-h{margin:18px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.ag-rest h3 .ag-fold{color:var(--muted)}
 </style>
 <!-- Estadísticas de visitas (GoatCounter: sin cookies de seguimiento, no guarda la IP).
      Solo se envían los parámetros c, f y unete: nunca el enlace de edición (?editar=). Tus visitas como admin no cuentan. -->
@@ -923,7 +930,7 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
       <div class="brand-wrap city-wrap">
         <h1 class="brand"><svg class="logo" viewBox="-2.0 -2.0 484.2 209.1" role="img" aria-label="La Escena Local" focusable="false"><polygon points="0.0,202.9 31.2,52.9 482.2,2.5 451.0,152.5" fill="#FFD36B"/><path style="fill:var(--acento);stroke:var(--acento)" transform="translate(36.0,34.6)" d="M3.504 0.0V-31.68H10.416V0.0ZM4.944 0.0V-5.808H23.808V0.0Z M32.976 0.672Q30.864 0.672 29.232 -0.16799999999999998Q27.6 -1.008 26.688000000000002 -2.592Q25.776 -4.176 25.776 -6.5280000000000005Q25.776 -8.592 26.567999999999998 -9.984Q27.36 -11.376 28.896 -12.24Q30.432000000000002 -13.104000000000001 32.688 -13.68Q34.944 -14.256 37.824 -14.688Q39.36 -14.928 40.344 -15.144Q41.328 -15.36 41.808 -15.864Q42.288 -16.368000000000002 42.288 -17.328Q42.288 -18.672 41.327999999999996 -19.631999999999998Q40.367999999999995 -20.592 38.304 -20.592Q36.912 -20.592 35.736000000000004 -20.112000000000002Q34.56 -19.632 33.72 -18.672Q32.88 -17.712 32.496 -16.224L26.4 -18.096Q26.976 -20.064 28.055999999999997 -21.503999999999998Q29.136 -22.944 30.671999999999997 -23.927999999999997Q32.208 -24.912 34.176 -25.392Q36.144 -25.872 38.448 -25.872Q42.144000000000005 -25.872 44.472 -24.695999999999998Q46.8 -23.52 47.952 -21.048000000000002Q49.104 -18.576 49.104 -14.688V-10.368Q49.104 -8.688 49.176 -6.960000000000001Q49.248000000000005 -5.232 49.368 -3.48Q49.488 -1.728 49.632000000000005 0.0H43.536Q43.344 -1.2 43.176 -2.7600000000000002Q43.007999999999996 -4.32 42.912 -5.904H42.048Q41.376000000000005 -4.08 40.128 -2.592Q38.88 -1.104 37.08 -0.21600000000000003Q35.28 0.672 32.976 0.672ZM35.903999999999996 -4.32Q36.816 -4.32 37.752 -4.656000000000001Q38.688 -4.992 39.576 -5.5920000000000005Q40.464 -6.192 41.208 -7.104Q41.952 -8.016 42.432 -9.168000000000001L42.336 -13.200000000000001L43.44 -12.96Q42.576 -12.336 41.42400000000001 -11.975999999999999Q40.272000000000006 -11.616 39.048 -11.424Q37.824 -11.232000000000001 36.623999999999995 -10.992Q35.424 -10.752 34.488 -10.368Q33.552 -9.984 33.0 -9.336Q32.448 -8.688 32.448 -7.5360000000000005Q32.448 -6.048 33.408 -5.184Q34.368 -4.32 35.903999999999996 -4.32Z" stroke-width="1.6" stroke-linejoin="round"/><path style="fill:var(--amarillo-ink);stroke:var(--amarillo-ink)" transform="translate(38.4,146.5)" d="M8.76 0.0V-79.2H26.16V0.0ZM20.759999999999998 0.0V-14.04H69.84V0.0ZM20.759999999999998 -33.6V-46.44H63.839999999999996V-33.6ZM20.759999999999998 -65.28V-79.2H69.6V-65.28Z M104.03999999999999 1.68Q97.68 1.68 92.52000000000001 0.48Q87.36 -0.72 83.64 -2.9999999999999996Q79.92 -5.279999999999999 77.64 -8.459999999999999Q75.36 -11.639999999999999 74.64 -15.6L87.84 -21.0Q88.32 -18.36 90.47999999999999 -16.08Q92.64 -13.799999999999999 96.30000000000001 -12.419999999999998Q99.96000000000001 -11.04 105.12 -11.04Q110.64 -11.04 113.64 -12.66Q116.64 -14.28 116.64 -17.28Q116.64 -19.56 114.96000000000001 -20.88Q113.28 -22.2 110.03999999999999 -23.159999999999997Q106.8 -24.119999999999997 102.24000000000001 -24.96Q97.8 -26.04 93.18 -27.24Q88.56 -28.439999999999998 84.66 -30.599999999999998Q80.76 -32.76 78.30000000000001 -36.3Q75.84 -39.839999999999996 75.84 -45.36Q75.84 -51.12 78.96000000000001 -55.44Q82.08 -59.76 88.08 -62.22Q94.08 -64.67999999999999 102.72 -64.67999999999999Q110.52000000000001 -64.67999999999999 116.4 -62.58Q122.28 -60.48 126.06 -56.58Q129.84 -52.68 131.16 -47.28L117.12 -42.6Q116.64 -45.48 114.78 -47.64Q112.92 -49.8 109.86 -50.879999999999995Q106.8 -51.96 102.72 -51.96Q97.56 -51.96 94.74000000000001 -50.28Q91.92 -48.6 91.92 -45.839999999999996Q91.92 -43.559999999999995 93.78 -42.12Q95.64 -40.68 99.0 -39.78Q102.36 -38.879999999999995 106.92 -37.92Q111.72 -36.96 116.28 -35.7Q120.84 -34.44 124.5 -32.4Q128.16 -30.36 130.32 -27.0Q132.48 -23.64 132.48 -18.36Q132.48 -12.12 129.12 -7.619999999999999Q125.75999999999999 -3.12 119.39999999999999 -0.7200000000000001Q113.03999999999999 1.68 104.03999999999999 1.68Z M169.68 1.68Q161.51999999999998 1.68 155.39999999999998 -0.7200000000000001Q149.28 -3.12 145.2 -7.4399999999999995Q141.12 -11.76 139.07999999999998 -17.7Q137.04 -23.64 137.04 -30.72Q137.04 -38.16 139.14 -44.339999999999996Q141.24 -50.519999999999996 145.32 -55.08Q149.4 -59.64 155.39999999999998 -62.16Q161.39999999999998 -64.67999999999999 169.07999999999998 -64.67999999999999Q176.76 -64.67999999999999 182.45999999999998 -62.16Q188.16 -59.64 191.7 -55.14Q195.24 -50.64 196.56 -44.519999999999996L180.6 -39.36Q180.24 -43.08 178.62 -45.78Q177.0 -48.48 174.3 -49.86Q171.6 -51.239999999999995 168.24 -51.239999999999995Q164.76 -51.239999999999995 162.24 -49.86Q159.72 -48.48 157.98000000000002 -45.9Q156.24 -43.32 155.34 -39.66Q154.44 -36.0 154.44 -31.439999999999998Q154.44 -24.96 156.18 -20.46Q157.92 -15.959999999999999 161.33999999999997 -13.62Q164.76 -11.28 169.79999999999998 -11.28Q174.6 -11.28 177.48 -13.14Q180.35999999999999 -15.0 181.74 -17.939999999999998Q183.12 -20.88 183.48 -24.0L198.6 -20.64Q198.0 -15.959999999999999 196.01999999999998 -11.879999999999999Q194.04 -7.8 190.44 -4.8Q186.83999999999997 -1.7999999999999998 181.73999999999998 -0.05999999999999994Q176.64 1.68 169.68 1.68Z M234.11999999999998 1.68Q226.32 1.68 220.26 -0.47999999999999987Q214.2 -2.6399999999999997 210.0 -6.719999999999999Q205.79999999999998 -10.799999999999999 203.57999999999998 -16.8Q201.35999999999999 -22.8 201.35999999999999 -30.36Q201.35999999999999 -37.8 203.45999999999998 -44.099999999999994Q205.56 -50.4 209.64 -55.019999999999996Q213.72 -59.64 219.6 -62.16Q225.48 -64.67999999999999 232.92 -64.67999999999999Q240.11999999999998 -64.67999999999999 245.76 -62.339999999999996Q251.39999999999998 -60.0 255.17999999999998 -55.32Q258.96 -50.64 260.7 -43.86Q262.44 -37.08 261.96 -28.32L212.51999999999998 -27.84V-37.32L252.0 -37.68L245.88 -32.879999999999995Q246.71999999999997 -39.24 245.03999999999996 -43.32Q243.35999999999999 -47.4 240.18 -49.31999999999999Q237.0 -51.239999999999995 233.16 -51.239999999999995Q228.6 -51.239999999999995 225.12 -48.839999999999996Q221.64 -46.44 219.71999999999997 -41.81999999999999Q217.79999999999998 -37.199999999999996 217.79999999999998 -30.72Q217.79999999999998 -20.52 222.29999999999998 -15.719999999999999Q226.79999999999998 -10.92 234.11999999999998 -10.92Q237.48 -10.92 239.82 -11.82Q242.15999999999997 -12.719999999999999 243.65999999999997 -14.16Q245.15999999999997 -15.6 246.05999999999997 -17.4Q246.95999999999998 -19.2 247.56 -21.0L262.56 -17.759999999999998Q261.48 -13.32 259.38 -9.780000000000001Q257.28 -6.24 253.79999999999998 -3.66Q250.32 -1.08 245.45999999999998 0.29999999999999993Q240.6 1.68 234.11999999999998 1.68Z M270.96 0.0V-38.16V-63.0H285.11999999999995L284.99999999999994 -44.16H287.4Q288.96 -51.0 291.84 -55.56Q294.71999999999997 -60.12 299.09999999999997 -62.39999999999999Q303.47999999999996 -64.67999999999999 309.47999999999996 -64.67999999999999Q320.4 -64.67999999999999 326.09999999999997 -57.0Q331.79999999999995 -49.32 331.79999999999995 -32.879999999999995V0.0H314.4V-30.959999999999997Q314.4 -41.04 311.46 -45.66Q308.52 -50.28 302.87999999999994 -50.28Q298.08 -50.28 294.84 -47.28Q291.59999999999997 -44.28 289.97999999999996 -39.42Q288.35999999999996 -34.56 288.23999999999995 -28.56V0.0Z M357.84 1.68Q352.55999999999995 1.68 348.47999999999996 -0.42000000000000004Q344.4 -2.52 342.12 -6.4799999999999995Q339.84 -10.44 339.84 -16.32Q339.84 -21.48 341.81999999999994 -24.96Q343.79999999999995 -28.439999999999998 347.64 -30.599999999999998Q351.47999999999996 -32.76 357.12 -34.2Q362.76 -35.64 369.96 -36.72Q373.79999999999995 -37.32 376.26 -37.86Q378.71999999999997 -38.4 379.91999999999996 -39.66Q381.11999999999995 -40.92 381.11999999999995 -43.32Q381.11999999999995 -46.68 378.7199999999999 -49.08Q376.31999999999994 -51.48 371.15999999999997 -51.48Q367.67999999999995 -51.48 364.73999999999995 -50.28Q361.79999999999995 -49.08 359.69999999999993 -46.68Q357.59999999999997 -44.28 356.64 -40.559999999999995L341.4 -45.239999999999995Q342.84 -50.16 345.53999999999996 -53.76Q348.23999999999995 -57.36 352.0799999999999 -59.82Q355.91999999999996 -62.28 360.84 -63.48Q365.76 -64.67999999999999 371.52 -64.67999999999999Q380.76 -64.67999999999999 386.58 -61.739999999999995Q392.4 -58.8 395.28 -52.62Q398.15999999999997 -46.44 398.15999999999997 -36.72V-25.919999999999998Q398.15999999999997 -21.72 398.34 -17.4Q398.52 -13.08 398.81999999999994 -8.7Q399.11999999999995 -4.32 399.47999999999996 0.0H384.23999999999995Q383.76 -3.0 383.34 -6.8999999999999995Q382.91999999999996 -10.799999999999999 382.67999999999995 -14.76H380.52Q378.84 -10.2 375.71999999999997 -6.4799999999999995Q372.59999999999997 -2.76 368.09999999999997 -0.5399999999999999Q363.59999999999997 1.68 357.84 1.68ZM365.15999999999997 -10.799999999999999Q367.43999999999994 -10.799999999999999 369.78 -11.64Q372.11999999999995 -12.48 374.3399999999999 -13.98Q376.55999999999995 -15.479999999999999 378.41999999999996 -17.759999999999998Q380.28 -20.04 381.47999999999996 -22.919999999999998L381.23999999999995 -33.0L383.99999999999994 -32.4Q381.84 -30.84 378.96 -29.939999999999998Q376.08 -29.04 373.02 -28.56Q369.96 -28.08 366.96 -27.479999999999997Q363.96 -26.88 361.62 -25.92Q359.28 -24.96 357.9 -23.34Q356.52 -21.72 356.52 -18.84Q356.52 -15.12 358.91999999999996 -12.959999999999999Q361.32 -10.799999999999999 365.15999999999997 -10.799999999999999Z" stroke-width="3.2" stroke-linejoin="round"/><path style="fill:var(--acento);stroke:var(--acento)" transform="translate(317.9,202.7)" d="M2.3652 0.0V-21.384000000000004H7.030800000000001V0.0ZM3.3372000000000006 0.0V-3.9204000000000008H16.070400000000003V0.0Z M35.2188 0.45360000000000006Q32.886 0.45360000000000006 31.0392 -0.2754000000000001Q29.192400000000003 -1.0044000000000002 27.880200000000002 -2.4138000000000006Q26.568000000000005 -3.823200000000001 25.871400000000005 -5.880600000000001Q25.174800000000005 -7.9380000000000015 25.174800000000005 -10.594800000000001Q25.174800000000005 -14.385600000000002 26.503200000000003 -16.864200000000004Q27.8316 -19.342800000000004 30.148200000000003 -20.590200000000003Q32.464800000000004 -21.837600000000002 35.38080000000001 -21.837600000000002Q37.64880000000001 -21.837600000000002 39.49560000000001 -21.108600000000003Q41.342400000000005 -20.379600000000003 42.6546 -18.970200000000006Q43.966800000000006 -17.560800000000004 44.67960000000001 -15.471000000000004Q45.39240000000001 -13.381200000000002 45.39240000000001 -10.692000000000002Q45.39240000000001 -7.9380000000000015 44.67960000000001 -5.864400000000001Q43.966800000000006 -3.7908000000000004 42.62220000000001 -2.3814Q41.27760000000001 -0.9720000000000002 39.39840000000001 -0.2592000000000001Q37.519200000000005 0.45360000000000006 35.2188 0.45360000000000006ZM35.348400000000005 -3.2724000000000006Q37.0656 -3.2724000000000006 38.232000000000006 -4.114800000000001Q39.39840000000001 -4.957200000000001 40.01400000000001 -6.5448Q40.62960000000001 -8.1324 40.62960000000001 -10.432800000000002Q40.62960000000001 -12.830400000000003 39.99780000000001 -14.515200000000004Q39.36600000000001 -16.200000000000003 38.16720000000001 -17.091Q36.9684 -17.982000000000003 35.251200000000004 -17.982000000000003Q33.5664 -17.982000000000003 32.3838 -17.123400000000004Q31.201200000000004 -16.2648 30.5694 -14.644800000000002Q29.937600000000003 -13.024800000000003 29.937600000000003 -10.627200000000002Q29.937600000000003 -8.877600000000001 30.310200000000002 -7.5006Q30.682800000000004 -6.123600000000001 31.363200000000006 -5.184000000000001Q32.043600000000005 -4.244400000000001 33.048 -3.758400000000001Q34.052400000000006 -3.2724000000000006 35.348400000000005 -3.2724000000000006Z M66.2904 0.45360000000000006Q63.795600000000015 0.45360000000000006 61.835400000000014 -0.24300000000000002Q59.875200000000014 -0.9396000000000001 58.49820000000001 -2.3166Q57.12120000000001 -3.6936000000000004 56.408400000000015 -5.734800000000001Q55.69560000000001 -7.776000000000002 55.69560000000001 -10.465200000000001Q55.69560000000001 -13.186800000000002 56.42460000000001 -15.292800000000002Q57.15360000000001 -17.3988 58.53060000000001 -18.873000000000005Q59.90760000000001 -20.347200000000004 61.786800000000014 -21.092400000000005Q63.66600000000001 -21.837600000000002 65.96640000000001 -21.837600000000002Q67.74840000000002 -21.837600000000002 69.27120000000002 -21.367800000000003Q70.79400000000001 -20.898000000000003 71.89560000000002 -20.023200000000003Q72.99720000000002 -19.148400000000002 73.62900000000002 -17.884800000000002Q74.26080000000002 -16.6212 74.29320000000001 -15.033600000000002L69.98400000000001 -13.899600000000003Q69.98400000000001 -15.260400000000002 69.3846 -16.167600000000004Q68.78520000000002 -17.074800000000003 67.82940000000002 -17.544600000000003Q66.87360000000001 -18.014400000000002 65.80440000000002 -18.014400000000002Q64.86480000000002 -18.014400000000002 63.941400000000016 -17.641800000000003Q63.018000000000015 -17.2692 62.25660000000001 -16.410600000000002Q61.49520000000001 -15.552000000000003 61.02540000000001 -14.158800000000003Q60.55560000000001 -12.765600000000003 60.55560000000001 -10.756800000000002Q60.55560000000001 -8.1324 61.317000000000014 -6.512400000000001Q62.078400000000016 -4.892400000000001 63.40680000000002 -4.131000000000001Q64.73520000000002 -3.3696000000000006 66.38760000000002 -3.3696000000000006Q68.16960000000002 -3.3696000000000006 69.15780000000001 -4.0986Q70.14600000000002 -4.8276 70.58340000000001 -5.9778Q71.02080000000001 -7.128000000000001 71.05320000000002 -8.424000000000001L75.13560000000001 -7.743600000000002Q75.10320000000002 -6.026400000000001 74.61720000000001 -4.5198Q74.1312 -3.0132000000000003 73.09440000000001 -1.8954000000000002Q72.05760000000001 -0.7776000000000001 70.37280000000001 -0.162Q68.68800000000002 0.45360000000000006 66.2904 0.45360000000000006Z M83.85120000000002 0.0 91.17360000000002 -21.384000000000004H97.97760000000002L105.30000000000001 0.0H100.24560000000002L94.83480000000002 -17.690400000000004H94.34880000000001L88.90560000000002 0.0ZM87.96600000000001 -4.212000000000001V-7.387200000000001H101.86560000000001V-4.212000000000001Z M115.37640000000002 0.0V-21.384000000000004H120.04200000000002V0.0ZM116.34840000000001 0.0V-3.9204000000000008H129.0816V0.0Z" stroke-width="1.8" stroke-linejoin="round"/></svg><button type="button" class="bcity" id="cityBtn" aria-haspopup="listbox" aria-expanded="false" aria-label="Cambiar de ciudad"><span id="bcity">Murcia</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></h1>
         <div class="city-panel" id="cityPanel" hidden>
-          <input id="cityQ" type="search" placeholder="Busca tu ciudad" aria-label="Buscar ciudad" autocomplete="off">
+          <input id="cityQ" type="search" placeholder="Busca tu ciudad o pueblo" aria-label="Buscar ciudad o pueblo" autocomplete="off">
           <div class="city-list" id="cityList" role="listbox" aria-label="Ciudades"></div>
         </div>
       </div>
@@ -1141,9 +1148,11 @@ footer{border-top:1px solid var(--line);padding-block:18px 32px;color:var(--mute
     </fieldset>
 
     <fieldset class="step" id="s4"><legend id="s4t">¿Dónde os encuentra la gente?</legend>
-      <label for="fCity"><span id="fCityTxt">¿Dónde sueles estar?</span> <span class="hint" id="cityHint">la zona donde más actúas, das clases o tienes tu espacio</span><select id="fCity"></select></label>
-      <div class="field" id="lOtras" hidden>¿Haces algo con frecuencia en otra zona? <span class="hint">opcional · hasta 2 · al menos una vez al trimestre. Se eligen una sola vez: luego, para cambiarlas, escríbenos.</span>
-        <div class="row"><select id="fOtra1" aria-label="Otra zona"></select><select id="fOtra2" aria-label="Otra zona más"></select></div></div>
+      <label for="fPueblo"><span id="fCityTxt">¿De dónde sois?</span> <span class="hint" id="cityHint">vuestra ciudad o pueblo: donde más actuáis, dais clases o tenéis el espacio</span><input id="fPueblo" list="fPuebloList" maxlength="60" autocomplete="off" placeholder="Ciudad o pueblo"><datalist id="fPuebloList"></datalist></label>
+      <p class="hint fdonde" id="fDonde" hidden></p>
+      <label for="fCity" id="lProv" hidden>¿En qué provincia está? <select id="fCity"></select></label>
+      <div class="field" id="lOtras" hidden>¿Hacéis algo con frecuencia en otra provincia? <span class="hint">opcional · hasta 2 · al menos una vez al trimestre. Se eligen una sola vez: luego, para cambiarlas, escríbenos.</span>
+        <div class="row"><select id="fOtra1" aria-label="Otra provincia"></select><select id="fOtra2" aria-label="Otra provincia más"></select></div></div>
       <div class="field" id="lNets"><span class="hint" id="igHint">Al menos uno: es como os encuentra la gente y como verificamos la ficha.</span>
         <div class="row">
           <label for="fIg">Instagram<input id="fIg" maxlength="31" placeholder="@cuenta"></label>
@@ -1247,7 +1256,83 @@ const cityObj=n=>S.cities.find(c=>c.nombre===n);
 function waLine(){ const c=cityObj(S.city); if(!c||!c.wa||LK()) return ''; return `<p class="agwa"><a href="${esc(c.wa)}" target="_blank" rel="noopener">Recibe los planes de ${esc(c.nombre)} en WhatsApp</a><small>Un canal: solo lees, nadie ve tu número</small></p>`; }
 // Zonas: cada ciudad de la lista agrupa varios municipios; el primero es el principal
 const mainMuni=c=>(c&&c.munis&&c.munis[0])||(c&&c.nombre)||'';
-function munOf(e){ if(e.muni) return e.muni; const c=S.cities.find(x=>x.id===(e.cities||[])[0])||cityObj(S.city); return mainMuni(c); }
+function munOf(e){ if(e.emun) return e.emun; const ids=provIds(), base=(e.cities||[])[0];
+  if(e.muni&&(!base||ids.includes(base))) return e.muni;
+  const c=S.cities.find(x=>x.id===(e.cities||[]).find(id=>ids.includes(id)))||cityObj(S.city); return mainMuni(c); }
+// ---------- Provincias y municipios ----------
+// munis: todos los municipios de la provincia (para el buscador). nuc: muestra de núcleos y pedanías → su municipio
+// (la lista completa saldría del Nomenclátor del INE; aquí solo unos cuantos para probar)
+const GEO={
+ 'Murcia':{munis:['Abanilla','Abarán','Águilas','Albudeite','Alcantarilla','Los Alcázares','Aledo','Alguazas','Alhama de Murcia','Archena','Beniel','Blanca','Bullas','Calasparra','Campos del Río','Caravaca de la Cruz','Cartagena','Cehegín','Ceutí','Cieza','Fortuna','Fuente Álamo de Murcia','Jumilla','Librilla','Lorca','Lorquí','Mazarrón','Molina de Segura','Moratalla','Mula','Murcia','Ojós','Pliego','Puerto Lumbreras','Ricote','San Javier','San Pedro del Pinatar','Santomera','Torre-Pacheco','Las Torres de Cotillas','Totana','Ulea','La Unión','Villanueva del Río Segura','Yecla'],
+  nuc:[['El Palmar','Murcia'],['Espinardo','Murcia'],['La Alberca','Murcia'],['Cabezo de Torres','Murcia'],['Puente Tocinos','Murcia'],['El Puntal','Murcia'],['Churra','Murcia'],['Beniaján','Murcia'],['Algezares','Murcia'],['Santiago el Mayor','Murcia'],['Llano de Brujas','Murcia'],['Monteagudo','Murcia'],['Guadalupe','Murcia'],['La Ñora','Murcia'],['Javalí Nuevo','Murcia'],['Sangonera la Verde','Murcia'],['Sangonera la Seca','Murcia'],['Los Garres','Murcia'],['Torreagüera','Murcia'],['Aljucer','Murcia'],['Era Alta','Murcia'],['El Raal','Murcia'],['Zarandona','Murcia'],['Santo Ángel','Murcia'],['El Esparragal','Murcia'],['Sucina','Murcia'],['Corvera','Murcia'],['Los Dolores','Murcia'],['Los Dolores','Cartagena'],['Cabo de Palos','Cartagena'],['El Algar','Cartagena'],['Santiago de la Ribera','San Javier'],['Puerto de Mazarrón','Mazarrón'],['Bolnuevo','Mazarrón'],['Calabardina','Águilas'],['Roldán','Torre-Pacheco'],['Balsicas','Torre-Pacheco'],['El Llano de Molina','Molina de Segura'],['La Ribera de Molina','Molina de Segura'],['Purias','Lorca'],['La Hoya','Lorca']]},
+ 'Málaga':{munis:['Alameda','Alcaucín','Alfarnate','Alfarnatejo','Algarrobo','Algatocín','Alhaurín de la Torre','Alhaurín el Grande','Almáchar','Almargen','Almogía','Álora','Alozaina','Alpandeire','Antequera','Árchez','Archidona','Ardales','Arenas','Arriate','Atajate','Benadalid','Benahavís','Benalauría','Benalmádena','Benamargosa','Benamocarra','Benaoján','Benarrabá','El Borge','El Burgo','Campillos','Canillas de Aceituno','Canillas de Albaida','Cañete la Real','Carratraca','Cartajima','Cártama','Casabermeja','Casarabonela','Casares','Coín','Colmenar','Comares','Cómpeta','Cortes de la Frontera','Cuevas Bajas','Cuevas del Becerro','Cuevas de San Marcos','Cútar','Estepona','Faraján','Frigiliana','Fuengirola','Fuente de Piedra','Gaucín','Genalguacil','Guaro','Humilladero','Igualeja','Istán','Iznate','Jimera de Líbar','Jubrique','Júzcar','Macharaviaya','Málaga','Manilva','Marbella','Mijas','Moclinejo','Mollina','Monda','Montecorto','Montejaque','Nerja','Ojén','Parauta','Periana','Pizarra','Pujerra','Rincón de la Victoria','Riogordo','Ronda','Salares','Sayalonga','Sedella','Serrato','Sierra de Yeguas','Teba','Tolox','Torremolinos','Torrox','Totalán','Valle de Abdalajís','Vélez-Málaga','Villanueva de Algaidas','Villanueva de la Concepción','Villanueva de Tapia','Villanueva del Rosario','Villanueva del Trabuco','Viñuela','Yunquera'],
+  nuc:[['Torre del Mar','Vélez-Málaga'],['Benajarafe','Vélez-Málaga'],['Almayate','Vélez-Málaga'],['Caleta de Vélez','Vélez-Málaga'],['Chilches','Vélez-Málaga'],['La Cala de Mijas','Mijas'],['Las Lagunas','Mijas'],['Arroyo de la Miel','Benalmádena'],['San Pedro Alcántara','Marbella'],['Nueva Andalucía','Marbella'],['Puerto Banús','Marbella'],['La Cala del Moral','Rincón de la Victoria'],['Torre de Benagalbón','Rincón de la Victoria'],['Churriana','Málaga'],['Campanillas','Málaga'],['Puerto de la Torre','Málaga'],['Los Boliches','Fuengirola'],['Sabinillas','Manilva'],['Estación de Cártama','Cártama'],['Bobadilla','Antequera'],['Maro','Nerja'],['El Morche','Torrox'],['Torrox Costa','Torrox'],['Cancelada','Estepona']]},
+ 'Granada':{munis:['Agrón','Alamedilla','Albolote','Albondón','Albuñán','Albuñol','Albuñuelas','Aldeire','Alfacar','Algarinejo','Alhama de Granada','Alhendín','Alicún de Ortega','Almegíjar','Almuñécar','Alpujarra de la Sierra','Alquife','Arenas del Rey','Armilla','Atarfe','Baza','Beas de Granada','Beas de Guadix','Benalúa','Benalúa de las Villas','Benamaurel','Bérchules','Bubión','Busquístar','Cacín','Cádiar','Cájar','La Calahorra','Calicasas','Campotéjar','Caniles','Cáñar','Capileira','Carataunas','Cástaras','Castilléjar','Castril','Cenes de la Vega','Chauchina','Chimeneas','Churriana de la Vega','Cijuela','Cogollos de Guadix','Cogollos de la Vega','Colomera','Cortes de Baza','Cortes y Graena','Cuevas del Campo','Cúllar','Cúllar Vega','Darro','Dehesas de Guadix','Dehesas Viejas','Deifontes','Diezma','Dílar','Dólar','Domingo Pérez de Granada','Dúdar','Dúrcal','Escúzar','Ferreira','Fonelas','Fornes','Freila','Fuente Vaqueros','Las Gabias','Galera','Gobernador','Gójar','Gor','Gorafe','Granada','Guadahortuna','Guadix','Los Guájares','Gualchos','Güéjar Sierra','Güevéjar','Huélago','Huéneja','Huéscar','Huétor de Santillán','Huétor Tájar','Huétor Vega','Íllora','Ítrabo','Iznalloz','Játar','Jayena','Jérez del Marquesado','Jete','Jun','Juviles','Láchar','Lanjarón','Lanteira','Lecrín','Lentegí','Lobras','Loja','Lugros','Lújar','La Malahá','Maracena','Marchal','Moclín','Molvízar','Monachil','Montefrío','Montejícar','Montillana','Moraleda de Zafayona','Morelábor','Motril','Murtas','Nevada','Nigüelas','Nívar','Ogíjares','Orce','Órgiva','Otívar','Padul','Pampaneira','Pedro Martínez','Peligros','La Peza','El Pinar','Pinos Genil','Pinos Puente','Píñar','Polícar','Polopos','Pórtugos','Puebla de Don Fadrique','Pulianas','Purullena','Quéntar','Rubite','Salar','Salobreña','Santa Cruz del Comercio','Santa Fe','Soportújar','Sorvilán','La Taha','Torre-Cardela','Torrenueva Costa','Torvizcón','Trevélez','Turón','Ugíjar','Valderrubio','El Valle','Valle del Zalabí','Válor','Vegas del Genil','Vélez de Benaudalla','Ventas de Huelma','Villa de Otura','Villamena','Villanueva de las Torres','Villanueva Mesía','Víznar','Zafarraya','Zagra','La Zubia','Zújar'],
+  nuc:[['La Herradura','Almuñécar'],['Purchil','Vegas del Genil'],['Belicena','Vegas del Genil'],['Ambroz','Vegas del Genil'],['Gabia Grande','Las Gabias'],['Gabia Chica','Las Gabias'],['Híjar','Las Gabias'],['Pradollano','Monachil'],['Sierra Nevada','Monachil'],['Calahonda','Motril'],['Carchuna','Motril'],['El Fargue','Granada']]}
+};
+const provCities=p=>S.cities.filter(c=>c.provincia===p);
+const PROV=()=>{ const c=cityObj(S.city); return (c&&c.provincia)||''; };
+const provIds=()=>provCities(PROV()).map(c=>c.id);
+const provRep=p=>provCities(p).slice().sort((a,b)=>((b.est==='abierta')-(a.est==='abierta'))||(b.n-a.n)||a.nombre.localeCompare(b.nombre,'es'))[0];
+// Nombre escrito (municipio, núcleo o pedanía) → municipio de la provincia
+function nucMuni(t,p=PROV()){ const k=norm(t); if(!k) return ''; const g=GEO[p]||{munis:[],nuc:[]};
+  const m=[...(g.munis||[]),...provCities(p).flatMap(c=>c.munis||[])].find(x=>norm(x)===k); if(m) return m;
+  const n=(g.nuc||[]).find(x=>norm(x[0])===k); return n?n[1]:''; }
+// Municipio de un evento: el pueblo que escribió (Torre del Mar → Vélez-Málaga), si no el de su espacio, si no el de quien lo organiza
+function evMun(v,F,P){ return nucMuni(v.loc)||(P?munOf(P):'')||((v.ciu&&provIds().includes(v.ciu)&&v.ciu!==(F.cities||[])[0])?mainMuni(S.cities.find(c=>c.id===v.ciu)):'')||munOf(F); }
+// Zona elegida (S.mun): '' = el grupo por defecto («X y alrededores») · un municipio · '*o' otros municipios · '*p' toda la provincia
+let GTOP=[];
+const GRP=()=>{ const c=cityObj(S.city); return (c&&c.munis&&c.munis.length)?c.munis:[mainMuni(c)]; };
+function zoneOk(e,z=S.mun){ if(z==='*p') return true; const m=munOf(e); if(!z) return GRP().includes(m); if(z==='*o') return !GTOP.includes(m); return m===z; }
+const grpLab=()=>GRP().length>1?(S.city.includes(' y ')?S.city:S.city+' y alrededores'):S.city;
+const zoneLab=()=>S.mun==='*p'?'toda la provincia de '+PROV():S.mun==='*o'?'otros municipios de '+PROV():S.mun||grpLab();
+function geoTop(all){ const cnt={}; all.forEach(e=>{ const m=munOf(e); cnt[m]=(cnt[m]||0)+1; }); const ms=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||a.localeCompare(b,'es')); GTOP=ms.length<=7?ms:ms.slice(0,6); return cnt; }
+function geoSave(){ try{ const o=JSON.parse(localStorage.getItem('laescena-geo')||'{}'); o[PROV()]=S.mun||''; localStorage.setItem('laescena-geo',JSON.stringify(o)); }catch(e){} }
+function geoSaved(city){ try{ const c=cityObj(city), o=JSON.parse(localStorage.getItem('laescena-geo')||'{}'); return (c&&o[c.provincia])||''; }catch(e){ return ''; } }
+// Un único desplegable: «X y alrededores» · Solo… (los municipios, sangrados) · Otros municipios · Toda la provincia
+// En La Escena va junto a «+ Filtros»; en La Agenda, junto a «Ir a otro mes» (lo pinta weekHTML con GEOSEL)
+let GEOSEL='';
+function renderGeo(all){ const sel=$('#munSel'), cnt=geoTop(all), ks=Object.keys(cnt), nG=countIf({mun:''}), nP=countIf({mun:'*p'});
+  if(sel.parentNode!==$('#fLine')) $('#fLine').insertBefore(sel,$('#fMore'));
+  const fm=new Set(S.cur.items.filter(x=>!x.fuera).map(munOf)); GEOSEL='';
+  if(!(ks.length>1||fm.size>1||S.mun||nP>nG)){ sel.hidden=true; return; } geoSave();
+  const ms=GTOP.slice(); if(S.mun&&S.mun[0]!=='*'&&!ms.includes(S.mun)) ms.push(S.mun);
+  const o=`<option value="">${esc(grpLab())}</option>`
+    +(ms.length?`<optgroup label="Solo…">${ms.map(m=>`<option value="${esc(m)}"${S.mun===m?' selected':''}>${esc(m)} (${countIf({mun:m})})</option>`).join('')}</optgroup>`:'')
+    +(GTOP.length<ks.length?`<option value="*o"${S.mun==='*o'?' selected':''}>Otros municipios (${countIf({mun:'*o'})})</option>`:'')
+    +`<option value="*p"${S.mun==='*p'?' selected':''}>Toda la provincia (${nP})</option>`;
+  if(S.vista==='agenda'){ sel.hidden=true; GEOSEL=`<select data-zona="1" aria-label="Dónde">${o}</select>`; }
+  else { sel.hidden=false; sel.innerHTML=o; } }
+document.addEventListener('change',e=>{ if(e.target.matches&&e.target.matches('select[data-zona]')){ S.mun=e.target.value; render(); } });
+// «Otros municipios»: agrupados por municipio, con su nombre de encabezado
+function rowsGeo(l){ if(S.mun!=='*o') return l.map(frow).join(''); let last='', h=''; l.forEach(e=>{ const m=munOf(e); if(m!==last){ last=m; h+=`<h3 class="geo-h">${esc(m)}</h3>`; } h+=frow(e); }); return h; }
+// Agenda: lo de ese día fuera de la zona, plegado en una línea
+const AGREST=new Set(); let SHOWMUN=false;
+function restHTML(d){ if(S.mun==='*p'||S.favs) return ''; const bak=S.mun; S.mun='*p'; const l=planes(computeRes(evPool([d]))).filter(e=>!zoneOk(e,bak)); S.mun=bak; if(!l.length) return '';
+  const k='rest@'+d, open=AGREST.has(k), ms=[...new Set(l.map(e=>munOf(e)))], sum=ms.length>3?ms.slice(0,3).join(', ')+'…':listaY(ms);
+  SHOWMUN=true; const body=open?evList(l.slice().sort(byT)):''; SHOWMUN=false;
+  return `<section class="ag-fr ag-rest"><h3><button type="button" class="ag-fold" data-agrest="${esc(k)}" aria-expanded="${open}">+${l.length} en el resto de la provincia<span>${esc(sum)}</span><i aria-hidden="true">▾</i></button></h3>${body}</section>`; }
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-agrest]'); if(b){ const k=b.dataset.agrest; AGREST.has(k)?AGREST.delete(k):AGREST.add(k); render(); return; }
+});
+// ---------- Únete a la escena: «¿De dónde sois?» por ciudad o pueblo ----------
+// Se escribe el pueblo; la web saca la provincia (la ficha va a su ciudad principal) y guarda el municipio si no es el principal
+let FMUNI='';
+const provList=()=>[...new Set(S.cities.map(c=>c.provincia).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+function fPuebloFill(){ const set=new Set(); Object.values(GEO).forEach(g=>g.munis.forEach(m=>set.add(m))); S.cities.forEach(c=>{ set.add(c.nombre); (c.munis||[]).forEach(m=>set.add(m)); }); provList().forEach(p=>set.add(p));
+  $('#fPuebloList').innerHTML=[...set].sort((a,b)=>a.localeCompare(b,'es')).map(m=>`<option value="${esc(m)}">`).join('')+Object.values(GEO).flatMap(g=>g.nuc).map(([n,m])=>`<option value="${esc(n)} (${esc(m)})">`).join('');
+  $('#fCity').innerHTML='<option value="">Elige…</option>'+provList().map(p=>`<option value="${esc(provRep(p).nombre)}">${esc(p)}</option>`).join(''); }
+function whereOf(t){ const m0=t.match(/^(.*) \(([^)]*)\)$/), name=m0?m0[2]:t, k=norm(name); if(!k) return null;
+  for(const p of provList()){ const m=nucMuni(name,p); if(m) return {p,m}; }
+  const c=S.cities.find(x=>norm(x.nombre)===k); if(c) return {p:c.provincia,m:mainMuni(c)};
+  const p=provList().find(x=>norm(x)===k); return p?{p,m:''}:null; }
+function fResolve(){ const t=$('#fPueblo').value.trim(), w=whereOf(t), lp=$('#lProv'), d=$('#fDonde');
+  if(!t){ FMUNI=''; lp.hidden=true; d.hidden=true; $('#fCity').value=''; }
+  else if(w){ const rep=provRep(w.p), shown=(t.match(/^(.*) \(/)||[0,t])[1]; $('#fCity').value=rep.nombre; FMUNI=w.m&&w.m!==mainMuni(rep)?w.m:''; lp.hidden=true;
+    d.textContent=(w.m?(norm(shown)!==norm(w.m)?shown+' · '+w.m:w.m)+' · ':'')+'provincia de '+w.p; d.hidden=false; }
+  else { FMUNI=t.slice(0,60); if(lp.hidden) $('#fCity').value=''; lp.hidden=false; d.hidden=true; }
+  syncOtras(); }
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{ if(e.target.id==='fPueblo') fResolve(); }));
+
 // sin_abrir (no sale en la lista) · construccion («abriendo»: sale con el aviso) · abierta (lanzamiento oficial).
 // Manda el estado que pone el admin. Solo si la columna aún no existe (e===undefined) se muestran las ciudades con fichas.
 const estOf=(e,n)=>e===undefined?(n>0?'construccion':'sin_abrir'):(e==='abierta'?'abierta':e==='construccion'?'construccion':'sin_abrir');
@@ -1323,26 +1408,31 @@ function showOffline(){ S.off=true; S.loading=false; S.cur=null; render(); }
 function finalize(items){
   return {items};
 }
+const mapFicha=(f,c)=>(({id:f.id,img:f.imagen||'',n:f.nombre,fmt:f.formato,d:(f.ficha_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)||a.disciplina_id-b.disciplina_id).map(x=>S.discById[x.disciplina_id]).filter(Boolean),acts:(f.ficha_actividad||[]).map(x=>x.actividad_id),doors:f.puertas||[],b:f.barrio||f.municipio||'',t:f.descripcion||'',ig:f.instagram,feat:!!(f.destacado_hasta&&f.destacado_hasta>=today),kind:f.tipo_espacio||'',offers:f.ofrece||[],muni:f.municipio||'',fb:f.facebook||'',web:f.web||'',dir:f.direccion||'',hor:f.horario||'',info:f.mas_info||'',fam:f.familias||[],local:!!f.local,sede:f.sede_id||null,cities:[f.ciudad_id||c.id,...(f.otras_ciudades||[])],kids:f.publico||[]}));
+// Eventos en la provincia de proyectos de otra provincia: se cargan sus fichas para poder enseñar el evento (no salen en La Escena)
+async function loadFuera(){ if(!S.cur) return; const ids=[...new Set(EVS.flatMap(v=>[v.fid,v.pid,...(v.con||[])]).filter(Boolean))].filter(id=>!S.cur.items.some(x=>x.id===id)); if(!ids.length) return;
+  try{ const c=cityObj(S.city), rows=await api(FQ.replace('{EXTRA}','facebook,web,direccion,horario,mas_info,familias,local,sede_id,ciudad_id,otras_ciudades,publico,').replace('{CITY}','id=in.('+ids.join(',')+')')); (rows||[]).forEach(f=>S.cur.items.push(Object.assign(mapFicha(f,c),{fuera:true}))); }catch(e){} }
+const FQ=`fichas?select=id,nombre,formato,puertas,tipo_espacio,ofrece,municipio,barrio,descripcion,instagram,destacado_hasta,imagen,{EXTRA}ficha_disciplina(disciplina_id,orden),ficha_actividad(actividad_id)&{CITY}&aprobada=eq.true&order=nombre`;
 async function loadCity(name){
   if(S.cache[name]) return S.cache[name];
   let items=[];
   {
     const c=cityObj(name);
-    if(c&&c.n>0){
-      const q=`fichas?select=id,nombre,formato,puertas,tipo_espacio,ofrece,municipio,barrio,descripcion,instagram,destacado_hasta,imagen,{EXTRA}ficha_disciplina(disciplina_id,orden),ficha_actividad(actividad_id)&{CITY}&aprobada=eq.true&order=nombre`;
+    if(c){
+      const q=FQ;
       // De más a menos campos, por si alguna actualización de la base de datos aún no se ha aplicado
       // (la primera incluye las fichas que tienen esta ciudad como «También en»)
-      const solo=`ciudad_id=eq.${c.id}`, varias=`or=(ciudad_id.eq.${c.id},otras_ciudades.cs.{${c.id}})`;
+      const ids=provCities(c.provincia).map(x=>x.id).join(','), solo=`ciudad_id=in.(${ids})`, varias=`or=(ciudad_id.in.(${ids}),otras_ciudades.ov.{${ids}})`;
       let rows=null; for(const [x,w] of [['facebook,web,direccion,horario,mas_info,familias,local,sede_id,ciudad_id,otras_ciudades,publico,',varias],['facebook,web,direccion,horario,mas_info,familias,local,sede_id,ciudad_id,otras_ciudades,',varias],['facebook,web,direccion,horario,mas_info,familias,local,sede_id,',solo],['facebook,web,direccion,horario,mas_info,familias,',solo],['facebook,web,direccion,horario,mas_info,',solo],['',solo]]){ try{ rows=await api(q.replace('{EXTRA}',x).replace('{CITY}',w)); break; }catch(e){ if(!x) throw e; } }
-      items=rows.map(f=>({id:f.id,img:f.imagen||'',n:f.nombre,fmt:f.formato,d:(f.ficha_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)||a.disciplina_id-b.disciplina_id).map(x=>S.discById[x.disciplina_id]).filter(Boolean),acts:(f.ficha_actividad||[]).map(x=>x.actividad_id),doors:f.puertas||[],b:f.barrio||f.municipio||'',t:f.descripcion||'',ig:f.instagram,feat:!!(f.destacado_hasta&&f.destacado_hasta>=today),kind:f.tipo_espacio||'',offers:f.ofrece||[],muni:f.municipio||'',fb:f.facebook||'',web:f.web||'',dir:f.direccion||'',hor:f.horario||'',info:f.mas_info||'',fam:f.familias||[],local:!!f.local,sede:f.sede_id||null,cities:[f.ciudad_id||c.id,...(f.otras_ciudades||[])],kids:f.publico||[]}));
+      items=rows.map(f=>mapFicha(f,c));
     }
   }
   const data=finalize(items); S.cache[name]=data; return data;
 }
 async function selectCity(name,mun=''){
-  S.city=name; S.mun=mun; save(); S.loading=true; render();
+  S.city=name; S.mun=mun||geoSaved(name); GEOMSG=''; save(); S.loading=true; render();
   try{ S.cur=await loadCity(name); S.off=false; }catch(e){ S.cur=null; S.off=true; }
-  try{ EVS=S.cur?await loadEvs(name):[]; }catch(e){ EVS=[]; } await loadCierres(); // si aún no existen las tablas de la agenda, se queda vacía y abre en La Escena
+  try{ EVS=S.cur?await loadEvs(name):[]; }catch(e){ EVS=[]; } await loadFuera(); await loadCierres(); // si aún no existen las tablas de la agenda, se queda vacía y abre en La Escena
   S.loading=false; render();
 }
 
@@ -1392,7 +1482,7 @@ function hl(text,q){ const nq=norm(q); if(!nq||nq.length<2) return esc(text); co
 const chev='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 function renderTop(){
   $('#notice').hidden=true;
-  $('#bcity').textContent=PICK?'Elige tu ciudad':S.city; document.title='La Escena Local · '+S.city;
+  $('#bcity').textContent=PICK?'Elige tu provincia':(PROV()||S.city); document.title='La Escena Local · '+(PROV()||S.city);
 
   // (pestañas y formatos se pintan en render(), con sus contadores)
   const pt=pillNow();
@@ -1402,14 +1492,14 @@ function renderTop(){
 }
 function renderCityList(){
   const q=$('#cityQ').value.trim(), nq=norm(q);
-  const viaMun=c=>nq&&!norm(c.nombre).includes(nq)?(c.munis||[]).find(m=>norm(m).includes(nq))||'':'';
-  const match=c=>!nq||norm(c.nombre).includes(nq)||norm(c.provincia||'').includes(nq)||!!viaMun(c);
-  // Solo ciudades abiertas o abriéndose (y la actual, por si se llegó a ella por un enlace)
-  const list=S.cities.filter(c=>(c.est!=='sin_abrir'||c.nombre===S.city)&&match(c));
-  const opt=c=>{ const vm=viaMun(c); return `<button type="button" role="option" class="city-opt${c.nombre===S.city&&!PICK?' cur':''}" data-city="${esc(c.nombre)}"${vm?` data-mun="${esc(vm)}"`:''}><span>${esc(c.nombre)}</span><small>${vm?'incluye '+esc(vm):c.est==='abierta'?(c.n+(c.n===1?' ficha':' fichas')):'abriendo'}</small></button>`; };
+  const provs=[...new Set(S.cities.map(c=>c.provincia).filter(Boolean))];
+  const info=p=>{ const l=provCities(p); return {p,rep:provRep(p),est:l.some(c=>c.est==='abierta')?'abierta':l.some(c=>c.est==='construccion')?'construccion':'sin_abrir',n:l.reduce((s,c)=>s+c.n,0)}; };
+  const viaMun=p=>{ if(!nq||norm(p).includes(nq)) return ''; const g=GEO[p]||{munis:[],nuc:[]}; return [...(g.munis||[]),...provCities(p).flatMap(c=>c.munis||[]),...(g.nuc||[]).map(x=>x[0])].find(m=>norm(m).startsWith(nq))||''; };
+  const list=provs.map(info).filter(x=>(x.est!=='sin_abrir'||x.p===PROV())&&(!nq||norm(x.p).includes(nq)||!!viaMun(x.p))).sort((a,b)=>a.p.localeCompare(b.p,'es'));
+  const opt=x=>{ const vm=viaMun(x.p), mm=vm?nucMuni(vm,x.p):''; return `<button type="button" role="option" class="city-opt${x.p===PROV()&&!PICK?' cur':''}" data-city="${esc(x.rep.nombre)}"${mm?` data-mun="${esc(mm)}"`:''}><span>${esc(x.p)}</span><small>${vm?(norm(vm)===norm(mm)?'incluye '+esc(vm):esc(vm)+' · '+esc(mm)):x.est==='abierta'?(x.n+(x.n===1?' ficha':' fichas')):'abriendo'}</small></button>`; };
   const msg=nq&&!list.length?`<div class="grp">${esc(q)} todavía no está en la lista</div>`:'';
   $('#cityList').innerHTML=msg+list.map(opt).join('')
-    +`<button type="button" class="city-opt city-new" data-propose-city="${esc(q)}"><span>${nq&&!list.length?'Recomienda un proyecto de '+esc(q):'¿No está tu ciudad? Recomienda un proyecto'}</span><small>→</small></button>`;
+    +`<button type="button" class="city-opt city-new" data-propose-city="${esc(q)}"><span>${nq&&!list.length?'Recomienda un proyecto de '+esc(q):'¿No está tu provincia? Recomienda un proyecto'}</span><small>→</small></button>`;
 }
 // Proyecto ↔ su sede (un espacio con ficha propia)
 function relHTML(e){
@@ -1475,14 +1565,14 @@ function render(){
   if(S.loading||!S.cur){ $('#count').textContent=''; $('#out').innerHTML='<div class="loading">Cargando la escena…</div>'; return; }
   if(!S.vUser&&S.vFor!==S.city){ S.vFor=S.city; S.vista=planes(evPool([0,1,2,3,4,5,6].map(i=>addD(HOY,i)))).length>=AG_MIN?'agenda':'dir'; }
   const wk=[S.q,S.open,S.fa,S.door,S.favs,S.gratis,S.kids,S.t].join('|'); if(wk!==S.wk){ S.wk=wk; S.dayOnly=false; S.pd=PD; } // al cambiar qué se busca, vuelve a «todos los días»
-  const all=S.vista==='agenda'?monthPool():S.cur.items; POOL=all;
+  const all=S.vista==='agenda'?monthPool():S.cur.items.filter(x=>!x.fuera); POOL=all;
   document.querySelectorAll('[data-vista]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vista===S.vista)));
   $('#vistas').hidden=!EVS.length&&!ADM&&!LK()&&S.vista!=='agenda'; // ciudad sin agenda todavía: solo La Escena
   $('#kinds').hidden=S.vista==='agenda';
   // En La Agenda: sin «Únete a la escena» arriba y con los filtros secundarios plegados, para llegar antes a los eventos
-  const agv=S.vista==='agenda', nx=(S.gratis?1:0)+(S.kids?1:0)+(S.favs?1:0)+(S.mun?1:0);
-  $('#openAdd').hidden=agv; $('#fMore').hidden=!agv; $('#fLine').hidden=!agv;
-  { const ng=agv?countIf({gratis:true}):0; $('#gratisBox').innerHTML=agv?`<button type="button" class="kswitch" role="switch" data-gratis="1" aria-checked="${!!S.gratis}"${!ng&&!S.gratis?' disabled':''}><span class="trk" aria-hidden="true"></span>Gratis<small>${ng}</small></button>`:''; } $('#fExtra').hidden=agv&&!S.fx;
+  const agv=S.vista==='agenda', nx=(S.gratis?1:0)+(S.kids?1:0)+(S.favs?1:0)+(!agv&&S.kind!=='ambos'?1:0);
+  $('#openAdd').hidden=agv; $('#fMore').hidden=false; $('#fLine').hidden=false;
+  { const ng=agv?countIf({gratis:true}):0; $('#gratisBox').innerHTML=agv?`<button type="button" class="kswitch" role="switch" data-gratis="1" aria-checked="${!!S.gratis}"${!ng&&!S.gratis?' disabled':''}><span class="trk" aria-hidden="true"></span>Gratis<small>${ng}</small></button>`:''; } $('#fExtra').hidden=!S.fx;
   $('#fMore').setAttribute('aria-expanded',String(!!S.fx)); $('#fMore').innerHTML=(S.fx?'− Menos filtros':'+ Filtros')+(nx&&!S.fx?`<b>${nx}</b>`:'');
   const fk=[S.city,S.kind,S.door,S.fa,S.cede,S.mun,S.kids,S.gratis,S.open,S.q,S.t].join('|'); if(fk!==S.fk){ S.fk=fk; S.lim=PAGE; } // al cambiar de filtro, vuelve a la primera tanda
   if(S.thumbFor!==S.city){ makeThumb(); S.thumbFor=S.city; }
@@ -1493,9 +1583,9 @@ function render(){
   const target=resolve(S.q), door=DOORS.find(d=>d[0]===S.door);
   const nn=res.length, noun=S.vista==='agenda'?(nn===1?'evento ':'eventos '):S.kind==='e'?(nn===1?'espacio ':'espacios '):S.kind==='p'?(nn===1?'proyecto ':'proyectos '):'';
 
-  const act=[]; if(S.kind!=='ambos') act.push(['kind',S.kind==='e'?'Solo espacios':'Solo proyectos']); if(door) act.push(['door',(DOORVERB[door[0]]||[door[1]])[0]]); if(S.fa) act.push(['fa',actName(S.fa)]); if(S.cede) act.push(['cede','Se alquilan o ceden']); if(S.mun) act.push(['mun','En '+S.mun]); if(S.kids) act.push(['kids',PEQL[S.kids]||'Con peques']); if(S.gratis&&S.vista==='agenda') act.push(['gratis','Gratis']); if(S.favs) act.push(['favs','Tu escena']); if(S.open) act.push(['fam',S.open]);
+  const act=[]; if(S.kind!=='ambos') act.push(['kind',S.kind==='e'?'Solo espacios':'Solo proyectos']); if(door) act.push(['door',(DOORVERB[door[0]]||[door[1]])[0]]); if(S.fa) act.push(['fa',actName(S.fa)]); if(S.cede) act.push(['cede','Se alquilan o ceden']); if(S.mun) act.push(['mun','En '+zoneLab()]); if(S.kids) act.push(['kids',PEQL[S.kids]||'Con peques']); if(S.gratis&&S.vista==='agenda') act.push(['gratis','Gratis']); if(S.favs) act.push(['favs','Tu escena']); if(S.open) act.push(['fam',S.open]);
   if(S.q) act.push(['cat',target?pathOf(target):S.q]); if(S.t) act.push(['t','«'+S.t+'»']);
-  $('#count').innerHTML=act.length?`<strong>${nn}</strong> ${noun}en ${esc(S.mun||S.city)}`:(nn&&S.vista!=='agenda'?`<strong>${nn}</strong> ${nn===1?'proyecto o espacio':'proyectos y espacios'} en ${esc(S.city)}`:''); $('.rsum').hidden=!nn&&!act.length;
+  $('#count').innerHTML=act.length?`<strong>${nn}</strong> ${noun}en ${esc(zoneLab())}`:(nn&&S.vista!=='agenda'?`<strong>${nn}</strong> ${nn===1?'proyecto o espacio':'proyectos y espacios'} en ${esc(zoneLab())}`:''); $('.rsum').hidden=!nn&&!act.length;
   $('#active').innerHTML=act.map(([k,l])=>`<button type="button" data-unset="${k}" aria-label="Quitar el filtro ${esc(l)}">${esc(l)}</button>`).join('')+(act.length>1?'<button type="button" class="all" data-unset="all">Borrar todo</button>':'');
   // En el mapa también se ve qué está filtrando, y se puede quitar desde ahí
   const ma=$('#mapActive'); ma.hidden=!act.length;
@@ -1513,8 +1603,9 @@ function render(){
     S.dym=null; if(S.t){ const o=sugs(S.t).find(x=>(x.k==='q'||x.k==='fam'||x.k==='t')&&x.n&&norm(x.label)!==norm(S.t)); if(o) S.dym=o; }
     const alt=(S.dym?`<button type="button" class="ghost" data-dym="1">¿Buscabas «${esc(S.dym.label)}»? Hay ${S.dym.n}</button>`:'')+act.map(([k,l])=>{ const n=countIf(UNSET[k]||{}); return n?`<button type="button" class="ghost" data-unset="${k}">Sin «${esc(l.replace(/[«»]/g,''))}» hay ${n}</button>`:''; }).filter(Boolean).join('');
     $('#out').innerHTML=`<div class="invite"><h3>Aún no hay nada así en ${esc(S.city)}</h3><p>${alt?(S.dym?'Prueba esto:':'Prueba a quitar un filtro:'):'Si conoces a alguien que lo haga, o un sitio donde pase, propónlo.'}</p>${alt?`<div class="nores-alt">${alt}</div><p>Y si conoces a alguien que lo haga, o un sitio donde pase, propónlo.</p>`:''}<div class="acts"><button type="button" class="cta" data-open="ficha">¡Únete a la escena local!</button><button type="button" class="ghost" data-reset="1">Ver todo ${esc(S.city)}</button></div></div>`; return; }
+  if(S.mun==='*o'){ const mc={}; res.forEach(e=>{ const m=munOf(e); mc[m]=(mc[m]||0)+1; }); res.sort((a,b)=>{ const x=munOf(a), y=munOf(b); return x===y?0:(mc[y]-mc[x])||x.localeCompare(y,'es'); }); }
   const lim=nn>PAGE_FROM?Math.min(S.lim||PAGE,nn):nn, rest=nn-lim;
-  $('#out').innerHTML=buildNote()+`<div class="rows">${res.slice(0,lim).map(frow).join('')}</div>`+(rest>0?`<div class="pager"><span>Mostrando ${lim} de ${nn}</span><button type="button" class="ghost" data-vermas="${lim}">Ver ${Math.min(PAGE,rest)} más</button></div>`:'')+joinEnd(); // filas compactas; al pulsar, la ficha completa
+  $('#out').innerHTML=buildNote()+`<div class="rows">${rowsGeo(res.slice(0,lim))}</div>`+(rest>0?`<div class="pager"><span>Mostrando ${lim} de ${nn}</span><button type="button" class="ghost" data-vermas="${lim}">Ver ${Math.min(PAGE,rest)} más</button></div>`:'')+joinEnd(); // filas compactas; al pulsar, la ficha completa
 }
 // Orden sin ranking: cada visita baraja las fichas con una semilla propia, estable mientras dura la visita
 // (no cambia al filtrar ni al volver atrás). Nadie sale siempre arriba por su nombre ni por su antigüedad.
@@ -1524,7 +1615,7 @@ const RNK={}; const rnk=id=>{ if(RNK[id]!==undefined) return RNK[id]; let h=2166
 // Resultados con el estado actual (se reutiliza para los contadores)
 function computeRes(all){
   const exact=S.q?all.filter(e=>norm(e.n)===norm(S.q)):[];
-  const famOk=e=>!S.open||famsOf(e).includes(S.open), munOk=e=>!S.mun||munOf(e)===S.mun, kidOk=e=>!S.kids||(PEQL[S.kids]?(e.kids||[]).includes(S.kids):(e.kids||[]).length>0), gratOk=e=>!S.gratis||S.vista!=='agenda'||libre(e.ev), favOk=e=>!S.favs||FAV.has(e.fid||e.id)||(!!e.pid&&FAV.has(e.pid))||(!!e.ev&&EVSV.has(e.ev.id))||(e.con||[]).some(id=>FAV.has(id)), tg=resolve(S.q);
+  const famOk=e=>!S.open||famsOf(e).includes(S.open), munOk=e=>zoneOk(e), kidOk=e=>!S.kids||(PEQL[S.kids]?(e.kids||[]).includes(S.kids):(e.kids||[]).length>0), gratOk=e=>!S.gratis||S.vista!=='agenda'||libre(e.ev), favOk=e=>!S.favs||FAV.has(e.fid||e.id)||(!!e.pid&&FAV.has(e.pid))||(!!e.ev&&EVSV.has(e.ev.id))||(e.con||[]).some(id=>FAV.has(id)), tg=resolve(S.q);
   return (exact.length?exact:all.filter(e=>doorOk(e)&&famOk(e)&&munOk(e)&&kidOk(e)&&gratOk(e)&&favOk(e)&&matches(e,S.q)&&textOk(e))).sort((a,b)=>(genHit(a,tg)-genHit(b,tg))||(!!b.isNew-!!a.isNew)||(b.feat-a.feat)||(rnk(a.id)-rnk(b.id)));
 }
 // Cuántas fichas saldrían cambiando solo una parte del estado
@@ -1553,20 +1644,13 @@ function renderFQ(all,n){
   // Con peques: interruptor, siempre en su sitio
   $('#kidsBox').innerHTML=['familia','infantil'].map(k=>{ const n=countIf({kids:k}), on=S.kids===k; return `<button type="button" class="kswitch" role="switch" data-kids="${k}" aria-checked="${on}"${!n&&!on?' disabled':''}><span class="trk" aria-hidden="true"></span>${PEQL[k]}<small>${n}</small></button>`; }).join('');
   const nf=countIf({favs:true}); $('#favBox').innerHTML=`<button type="button" class="favsw" data-favs="1" aria-pressed="${!!S.favs}">${HEART}Tu escena<small>${nf}</small></button>`;
-  // Dónde: solo si la zona tiene fichas de más de un municipio
-  const main=mainMuni(cityObj(S.city)), cnt={}; all.forEach(e=>{ const m=munOf(e); cnt[m]=(cnt[m]||0)+1; });
-  const ms=Object.keys(cnt).sort((a,b)=>(b===main)-(a===main)||cnt[b]-cnt[a]||a.localeCompare(b,'es')), sel=$('#munSel');
-  sel.hidden=!(ms.length>1||S.mun);
-  if(!sel.hidden) sel.innerHTML=`<option value="">${S.city.includes(' y ')?'Todo '+esc(S.city):esc(S.city)+' y alrededores'}</option>`+ms.map(m=>`<option value="${esc(m)}"${S.mun===m?' selected':''}>Solo ${esc(m)} (${countIf({mun:m})})</option>`).join('');
+  renderGeo(all);
 }
 function renderDoors(all,cur){
   const ds=DOORS.filter(d=>DOORVERB[d[0]]);
   $('#doors').innerHTML=ds.map(([k])=>{ const n=countIf({door:k}), on=S.door===k, v=DOORVERB[k]; return `<button type="button" class="pill" data-door="${k}" aria-pressed="${on}"${!n&&!on?' disabled':''}><span>${v[0]}<em>${v[1]}</em></span><small>${n}</small></button>`; }).join('')
     +(S.kind==='e'?(()=>{ const n=countIf({cede:true}); return `<button type="button" class="pill" data-cede="1" aria-pressed="${!!S.cede}"${!n&&!S.cede?' disabled':''}><span>Se alquilan o ceden<em>Salas y locales para otros proyectos</em></span><small>${n}</small></button>`; })():'');
-  const main=mainMuni(cityObj(S.city)), cnt={}; all.forEach(e=>{ const m=munOf(e); cnt[m]=(cnt[m]||0)+1; });
-  const ms=Object.keys(cnt).sort((a,b)=>(b===main)-(a===main)||cnt[b]-cnt[a]||a.localeCompare(b,'es'));
-  if(ms.length>1||S.mun) $('#doors').innerHTML+=`<h3 class="more-h">Dónde</h3>`+ms.map(m=>{ const n=countIf({mun:m}), on=S.mun===m; return `<button type="button" class="pill" data-mun="${esc(m)}" aria-pressed="${on}"${!n&&!on?' disabled':''}><span>${esc(m)}</span><small>${n}</small></button>`; }).join('');
-  const k=(S.door?1:0)+(S.cede?1:0)+(S.mun?1:0); $('#moreN').textContent=k?String(k):''; $('#moreBtn').classList.toggle('on',!!k);
+  const k=(S.door?1:0)+(S.cede?1:0); $('#moreN').textContent=k?String(k):''; $('#moreBtn').classList.toggle('on',!!k);
 }
 function syncMore(n){}
 // Una ciudad nunca se cierra: «abriendo» solo avisa de que aún faltan proyectos (sin contador)
@@ -1991,7 +2075,7 @@ function evFromRow(r){ return {ciu:r.ciudad_id||null,loc:r.localidad||'',ultF:r.
   nivel:r.nivel||'',prueba:!!r.clase_prueba,completo:!!r.completo,dest:!!r.destacado,
   d:(r.evento_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>S.discById[x.disciplina_id]).filter(Boolean),con:(r.evento_con||[]).map(x=>x.ficha_id),conN:r.con_nombres||[],fam:r.familias||[],otra:r.otra_disciplina||''}; }
 async function loadEvs(name){ const c=cityObj(name); if(!c) return [];
-  const rows=await api(`eventos?select=*,evento_disciplina(disciplina_id,orden),evento_con(ficha_id)&ciudad_id=eq.${c.id}&or=(fecha.gte.${addD(HOY,-1)},hasta.gte.${HOY})&order=fecha&limit=5000`);
+  const rows=await api(`eventos?select=*,evento_disciplina(disciplina_id,orden),evento_con(ficha_id)&ciudad_id=in.(${provCities(c.provincia).map(x=>x.id).join(',')})&or=(fecha.gte.${addD(HOY,-1)},hasta.gte.${HOY})&order=fecha&limit=5000`);
   return (rows||[]).map(evFromRow); }
 async function reloadEvs(){ try{ EVS=await loadEvs(S.city); }catch(e){} }
 // Vacaciones y cierres por ficha (tabla cierres): sus series no salen esos días
@@ -2175,13 +2259,13 @@ function repTxt(r,largo){ if(!r) return ''; const ds=(r.dias||[]).slice().sort((
 function firstOcc(v){ for(let i=0;i<400;i++){ const d=addD(v.fecha,i); if(occurs(v,d)) return d; if(v.rep&&d>v.rep.hasta) break; } return v.fecha; }
 function evPool(days){ if(!S.cur) return []; const m=new Map(S.cur.items.map(x=>[x.id,x])), out=[];
   EVS.forEach(v=>{ const F=m.get(v.fid); if(!F) return; const P=v.pid?m.get(v.pid):null;
-    const ab=!!(v.rep&&v.rep.ab);
+    const ab=!!(v.rep&&v.rep.ab), em=evMun(v,F,P);
     days.forEach(d=>{
       // lo abierto varios días: su inauguración, el primer día, sale como un evento más
       if(ab&&v.inaug&&d===v.rep.desde) mk(Object.assign({},v,{fecha:d,oid:v.id+'@'+d+'@i',hora:v.inaug,fin:'',titulo:'Inauguración: '+v.titulo,rep:null,inaugura:true,cancelado:(v.canc||[]).includes(d)}));
       if(!occurs(v,d)) return; mk(Object.assign({},v,{fecha:d,oid:v.id+'@'+d,cancelado:(v.canc||[]).includes(d),...(ab?{ab:true,ult:d>=addD(v.rep.hasta,-6)}:{})})); });
     function mk(oc){
-      out.push(Object.assign({},F,{id:oc.oid,fid:F.id,pid:v.pid||null,ev:oc,acts:[v.act],doors:doorsOf([v.act]),d:evDiscs(v,F),fam:(v.fam||[]).length?v.fam:(v.d&&v.d.length)||v.otra||discsOf(F).length?[]:((F.fam||[]).length===1?F.fam:[]),kids:v.peques?[PEQL[v.peques]?v.peques:'familia']:[],muni:(P&&P.muni)||F.muni,b:(P&&P.b)||F.b,t:v.titulo+' '+(v.desc||'')+' '+(P?P.n:(v.lugar||''))+' '+(v.con||[]).map(id=>(m.get(id)||{}).n||'').join(' ')+' '+(v.conN||[]).join(' ')+' '+(v.otra||''),con:v.con||[],offers:[],feat:false,isNew:false})); } });
+      out.push(Object.assign({},F,{id:oc.oid,fid:F.id,pid:v.pid||null,ev:oc,acts:[v.act],doors:doorsOf([v.act]),d:evDiscs(v,F),fam:(v.fam||[]).length?v.fam:(v.d&&v.d.length)||v.otra||discsOf(F).length?[]:((F.fam||[]).length===1?F.fam:[]),kids:v.peques?[PEQL[v.peques]?v.peques:'familia']:[],muni:(P&&P.muni)||F.muni,emun:em,b:(P&&P.b)||F.b,t:v.titulo+' '+(v.desc||'')+' '+(P?P.n:(v.lugar||''))+' '+(v.con||[]).map(id=>(m.get(id)||{}).n||'').join(' ')+' '+(v.conN||[]).join(' ')+' '+(v.otra||''),con:v.con||[],offers:[],feat:false,isNew:false})); } });
   return out; }
 // Lo abierto varios días (exposiciones, mercados largos) no cuenta como «cosa» de cada día: va aparte, plegado
 const isAb=e=>!!(e&&e.ev&&e.ev.ab);
@@ -2202,7 +2286,7 @@ function agendaHTML(res){
   let body;
   if(!EVS.length) body=`<div class="invite"><h3>Aún no hay nada en la agenda de ${esc(S.city)}</h3><p>Aquí saldrán los eventos y las clases de los proyectos y espacios de la escena. Mientras tanto, explora quién hace qué en La Escena.</p><p>¿Tenéis ficha y queréis publicar vuestros eventos? <a href="https://www.instagram.com/laescenalocal.es/" target="_blank" rel="noopener">Escribidnos por Instagram</a> y os mandamos vuestro enlace.</p><div class="acts"><button type="button" class="cta" data-vista="dir">Ver La Escena</button>${ADM||LK()?'<button type="button" class="ghost" data-evadd="1">+ Añadir a la agenda</button>':''}</div></div>`;
   else if(upMode()) body=n?proxHTML(res):`<div class="invite"><h3>Nada así en los próximos ${PROX} días</h3><p>Prueba a quitar algún filtro.</p><div class="acts"><button type="button" class="ghost" data-unset="all">Quitar los filtros</button></div></div>`;
-  else { const d=d0, ld=computeRes(evPool([d])).sort(byT), m=planes(ld).length; body=(whatOn()?`<button type="button" class="ghost ag-alld" data-alldays="1">← Ver todos los días</button>`:'')+`<h2 class="ag-title">${esc(diaTxt(d))}<span>${m} ${m===1?'cosa':'cosas'}</span></h2>`+(ld.length?dayBlocks(d,ld):noEv()); }
+  else { const d=d0, ld=computeRes(evPool([d])).sort(byT), m=planes(ld).length; body=(whatOn()?`<button type="button" class="ghost ag-alld" data-alldays="1">← Ver todos los días</button>`:'')+`<h2 class="ag-title">${esc(diaTxt(d))}<span>${m} ${m===1?'cosa':'cosas'}</span></h2>`+(ld.length?dayBlocks(d,ld):(restHTML(d)&&!whatOn()?`<p class="ag-hint">Nada en ${esc(zoneLab())} este día.</p>`:noEv()))+restHTML(d); }
   const aviso=EVS.length?'<p class="ag-aviso">Los eventos los publican los propios proyectos y espacios. Antes de ir, confirma en sus Instagram que sigue en pie: puede haber cambios o cancelaciones de última hora.</p>'+(LK()||ADM?'':'<p class="ag-aviso">¿Tenéis ficha en La Escena y queréis publicar vuestros eventos? <a href="https://www.instagram.com/laescenalocal.es/" target="_blank" rel="noopener">Escribidnos por Instagram</a> y os mandamos vuestro enlace.</p>')+'':'';
   return `<div class="ag">${nav}${body}${aviso}${tools}</div>`; // el aviso, al final: arriba empujaba los eventos fuera de la pantalla
 }
@@ -2214,9 +2298,9 @@ function weekHTML(){
   const d0=S.day&&S.day>=HOY?S.day:HOY, lun=addD(d0,-((dow(d0)+6)%7)), days=[...Array(7)].map((_,i)=>addD(lun,i)), cnt=d=>d<HOY?0:planes(computeRes(evPool([d]))).length, esta=lun<=HOY;
   const strip=days.map(d=>{ const past=d<HOY, n=cnt(d), dd=new Date(d+'T12:00:00'), on=d0===d;
     return `<button type="button" class="agd${[0,6].includes(dd.getDay())?' we':''}${d===HOY?' hoy':''}" data-day="${d}" aria-pressed="${on&&!upMode()}"${past?' disabled':''}${n||past?'':' data-empty="1"'} aria-label="${esc(diaTxt(d))}: ${n} eventos"><small>${d===HOY?'hoy':DIA3[dd.getDay()]}</small><b>${dd.getDate()}</b><i>${past?'':n||'–'}</i></button>`; }).join('');
-  const m1=MESES[+lun.slice(5,7)-1], m2=MESES[+addD(lun,6).slice(5,7)-1], wk=dnum(lun)+(m1!==m2?' de '+m1:'')+' al '+dnum(addD(lun,6))+' de '+m2;
-  return `<div class="ag-wk"><button type="button" class="ag-arr" data-agwk="-1" aria-label="Semana anterior"${esta?' disabled':''}>‹</button><span>Semana del ${esc(wk)}</span><button type="button" class="ag-arr" data-agwk="1" aria-label="Semana siguiente">›</button></div><div class="ag-days" role="group" aria-label="Días">${strip}</div>
-    <div class="ag-jump">${esta?'':'<button type="button" class="linkbtn" data-aghoy="1">Volver a hoy</button>'}<select data-agmes="1" aria-label="Ir a otro mes"><option value="">Ir a otro mes…</option>${[...Array(12)].map((_,i)=>{ const dt=new Date(+HOY.slice(0,4),+HOY.slice(5,7)-1+i,1), v=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-01'; return `<option value="${v}">${cap(MESES[dt.getMonth()])} ${dt.getFullYear()}</option>`; }).join('')}</select></div>`; }
+  const m1=MESES[+lun.slice(5,7)-1], m2=MESES[+addD(lun,6).slice(5,7)-1], wk=dnum(lun)+(m1!==m2?' de '+m1:'')+' – '+dnum(addD(lun,6))+' de '+m2;
+  return `<div class="ag-wk"><button type="button" class="ag-arr" data-agwk="-1" aria-label="Semana anterior"${esta?' disabled':''}>‹</button><span>${esc(wk)}</span><button type="button" class="ag-arr" data-agwk="1" aria-label="Semana siguiente">›</button></div><div class="ag-days" role="group" aria-label="Días">${strip}</div>
+    <div class="ag-jump">${esta?'':'<button type="button" class="linkbtn" data-aghoy="1">Volver a hoy</button>'}<select data-agmes="1" aria-label="Ir a otro mes"><option value="">Ir a otro mes…</option>${[...Array(12)].map((_,i)=>{ const dt=new Date(+HOY.slice(0,4),+HOY.slice(5,7)-1+i,1), v=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-01'; return `<option value="${v}">${cap(MESES[dt.getMonth()])} ${dt.getFullYear()}</option>`; }).join('')}</select>${GEOSEL}</div>`; }
 // Atajos: las categorías con más cosas en estos días (con el resto de filtros puestos)
 function shortcuts(){ if(!POOL||!POOL.length) return ''; const bak=[S.q,S.open]; S.q=''; S.open=null; const base=computeRes(POOL); [S.q,S.open]=bak;
   const c={}; base.forEach(e=>{ const seen=new Set(); upOf(e).forEach(d=>{ const k=catOf(d); if(!seen.has(k)){ seen.add(k); c[k]=(c[k]||0)+1; } }); });
@@ -2254,7 +2338,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-agab]'); 
 function weekDay(d,x){ if(!x.length) return ''; const cl=x.filter(e=>isFijo(e.ev)&&!isDest(e.ev)), top=S.door==='clases'?cl:x.filter(e=>isDest(e.ev)||!isFijo(e.ev));
   const show=(top.length?top:cl).slice(0,5), more=x.length-show.length;
   const res=[]; if(top.length&&S.door!=='clases'&&cl.length) res.push(`${cl.length} ${cl.length===1?'clase':'clases'}`);
-  return `<section class="ag-dsec"><h3><button type="button" class="linkbtn" data-day="${d}">${esc(diaTxt(d))}</button><span>${x.length} ${x.length===1?'cosa':'cosas'}${res.length?' · '+res.join(''):''}</span></h3>${evList(show)}${more>0?`<button type="button" class="ag-more" data-day="${d}">Ver el día completo · ${more} más</button>`:''}</section>`; }
+  return `<section class="ag-dsec"><h3><button type="button" class="linkbtn" data-day="${d}">${esc(diaTxt(d))}</button><span>${x.length} ${x.length===1?'cosa':'cosas'}${res.length?' · '+res.join(''):''}</span></h3>${evList(show)}${more>0?`<button type="button" class="ag-more" data-day="${d}">Ver el día completo · ${more} más</button>`:''}${restHTML(d)}</section>`; }
 // Sin resultados: el día más cercano que sí tiene, y qué filtro quitar
 function noEv(){ if(S.favs&&!S.cur.items.some(e=>FAV.has(e.id))&&!EVSV.size) return `<div class="invite"><h3>Aún no tienes nada en Tu escena</h3><p>Guarda con el corazón los proyectos y espacios que te gusten, o un evento o una clase concretos, y aquí verás solo eso.</p><div class="acts"><button type="button" class="cta" data-unset="favs">Ver todos los eventos</button></div></div>`;
   const alt=[]; { const d0=S.day&&S.day>=HOY?S.day:HOY; for(let i=1;i<=21&&alt.length<2;i++){ const d=addD(d0,i), k=computeRes(evPool([d])).length; if(k) alt.push(`<button type="button" class="ghost" data-day="${d}">${esc(cap(rel(d)||fechaLarga(d)))}: hay ${k}</button>`); } }
@@ -2286,7 +2370,7 @@ function evAvs(F,P,cons){ const proj=cons[0]||(F.fmt!=='espacio'?F:null), esp=P|
   const av=(x,c)=>`<span class="avatar${x.fmt==='espacio'?' sp':''}${c}" aria-hidden="true">${esc(initials(x.n))}${x.img?`<img src="${esc(imgUrl(x.img))}" alt="" loading="lazy" onerror="this.remove()">`:''}</span>`;
   return proj&&esp&&proj.id!==esp.id?`<span class="avs">${av(esp,'')}${av(proj,' mini')}</span>`:av(proj||esp||F,''); }
 function evLi(e){ const v=e.ev, F=byId(v.fid), P=v.pid?byId(v.pid):null, sp=F.fmt==='espacio';
-  const lugar=conLoc(P?(P.id===F.id?'':P.n):(v.lugar||''),v), sv=EVSV.has(v.id), fav=sv||FAV.has(F.id)||!!(P&&FAV.has(P.id))||(v.con||[]).some(id=>FAV.has(id));
+  let lugar=conLoc(P?(P.id===F.id?'':P.n):(v.lugar||''),v); if((SHOWMUN||S.mun==='*o'||S.mun==='*p')&&!v.loc){ const mu=munOf(e); if(mu&&!norm(lugar).includes(norm(mu))) lugar=lugar?lugar+', '+mu:mu; } const sv=EVSV.has(v.id), fav=sv||FAV.has(F.id)||!!(P&&FAV.has(P.id))||(v.con||[]).some(id=>FAV.has(id));
   const cons=(v.con||[]).map(byId).filter(Boolean), bits=[`<button type="button" class="linkbtn org" data-open-ficha="${esc(F.id)}">${esc(F.n)}</button>`+(cons.length||(v.conN||[]).length?' con '+[...cons.map(c=>`<button type="button" class="linkbtn org" data-open-ficha="${esc(c.id)}">${esc(c.n)}</button>`),...(v.conN||[]).map(nameHTML)].join(', '):''), lugar?'en '+esc(lugar):'', esc(actName(v.act)), v.nivel?esc(NIVEL[v.nivel]||''):'', v.gratis?'<b class="free">Gratis</b>':v.precio?(libre(v)?`<b class="free">${esc(v.precio)}</b>`:esc(v.precio)):'', v.rep?esc(repTxt(v.rep)):'', v.fin?'hasta las '+esc(v.fin):''].filter(Boolean);
   return `<article class="evli${v.cancelado?' canc':''}${fav?' fav':''}${v.completo?' full':''}${isDest(v)?' dest':''}" data-ev="${esc(v.oid)}"${fav?' title="De Tu escena"':''}>
     ${evAvs(F,P,cons)}
@@ -2703,7 +2787,7 @@ function startPick(){
   const btn=$('#cityBtn'), panel=$('#cityPanel'), box=$('#cityPick');
   pickHome={btnNext:btn.nextSibling, btnParent:btn.parentNode, panelParent:panel.parentNode};
   PICK=true; box.append(btn,panel); box.hidden=false; $('#pickBg').hidden=false; document.documentElement.classList.add('picking');
-  $('#bcity').textContent='Elige tu ciudad'; btn.setAttribute('aria-expanded','true');
+  $('#bcity').textContent='Elige tu provincia'; btn.setAttribute('aria-expanded','true');
   $('#cityQ').value=''; renderCityList(); panel.hidden=false;
   try{ if(matchMedia('(pointer:fine)').matches) $('#cityQ').focus(); }catch(e){}
 }
@@ -2711,7 +2795,7 @@ function endPick(){
   if(!PICK) return; PICK=false;
   const btn=$('#cityBtn'), panel=$('#cityPanel'), bg=$('#pickBg'), from=btn.getBoundingClientRect();
   pickHome.btnParent.insertBefore(btn,pickHome.btnNext); pickHome.panelParent.append(panel);
-  $('#cityPick').hidden=true; document.documentElement.classList.remove('picking'); $('#bcity').textContent=S.city;
+  $('#cityPick').hidden=true; document.documentElement.classList.remove('picking'); $('#bcity').textContent=PROV()||S.city;
   let calm=false; try{ calm=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
   if(calm||!btn.animate){ bg.hidden=true; return; }
   bg.animate([{opacity:1},{opacity:0}],{duration:380,easing:'ease-out'}).onfinish=()=>{ bg.hidden=true; };
@@ -2719,7 +2803,7 @@ function endPick(){
     const dx=(from.left+from.width/2)-(to.left+to.width/2), dy=(from.top+from.height/2)-(to.top+to.height/2), k=from.height/to.height;
     btn.animate([{transform:`translate(${dx}px,${dy}px) scale(${k})`},{transform:'none'}],{duration:520,easing:'cubic-bezier(.2,.8,.2,1)'}); });
 }
-$('#cityList').addEventListener('click',e=>{ const b=e.target.closest('[data-propose-city]'); if(!b) return; e.stopPropagation(); const q=norm(b.dataset.proposeCity||''); closeCity(); openAdd('sugerencia'); const c=q&&S.cities.find(x=>norm(x.nombre)===q||norm(x.nombre).startsWith(q)); $('#fCity').value=c?c.nombre:''; });
+$('#cityList').addEventListener('click',e=>{ const b=e.target.closest('[data-propose-city]'); if(!b) return; e.stopPropagation(); const q=norm(b.dataset.proposeCity||''); closeCity(); openAdd('sugerencia'); $('#fPueblo').value=b.dataset.proposeCity||''; fResolve(); });
 $('#cityBtn').addEventListener('click',e=>{ e.stopPropagation(); if(PICK){ $('#cityQ').focus(); return; } closeDisc(); const p=$('#cityPanel'); p.hidden=!p.hidden; $('#cityBtn').setAttribute('aria-expanded',String(!p.hidden)); if(!p.hidden){ $('#cityQ').value=''; renderCityList(); $('#cityQ').focus(); } });
 $('#cityQ').addEventListener('input',renderCityList);
 function closeDisc(){}
@@ -2911,7 +2995,7 @@ let rsz; window.addEventListener('resize',()=>{ clearTimeout(rsz); rsz=setTimeou
 const dlg=$('#dlg');
 function fillForm(){
   $('#fFams').innerHTML=FAMS.map(f=>`<button type="button" data-ffam="${esc(f)}" aria-pressed="false">${esc(f)}</button>`).join('');
-  $('#fCity').innerHTML='<option value="">Elige…</option>'+S.cities.map(c=>`<option>${esc(c.nombre)}</option>`).join('');
+  fPuebloFill();
   $('#fActs').innerHTML=DOORS.map(([p,l])=>{ const as=Object.entries(S.acts).filter(([id,a])=>a.p===p); return as.length?`<details class="fgrp" data-door="${p}"><summary>${esc(l)}<span class="n"></span></summary><div class="checks">${as.map(([id,a])=>`<label><input type="checkbox" value="${esc(id)}" id="act-${esc(id)}">${esc(a.n)}</label>`).join('')}</div></details>`:''; }).join('');
   // Cada disciplina se abre en sus categorías; al marcar una con subcategorías, aparecen debajo para concretar
   let k=0;
@@ -2926,7 +3010,7 @@ function syncForm(){
   $('#igHint').textContent=amb?'Si el proyecto tiene Instagram, ponlo: nos ayuda a encontrarlo.':'Al menos uno: es como os encuentra la gente y como verificamos la ficha.';
   $('#s1t').textContent=amb?'¿Qué proyecto recomiendas?':'¿Quiénes sois?'; $('#s5t').textContent=amb?'Cuéntanos':'¿Cómo os presentáis?';
   $('#dlgLead').textContent=amb?'¿Conoces un proyecto o un espacio que tiene que estar en la escena? Dínoslo y le escribimos nosotros. No hace falta que lo conozcas a fondo.':'Es gratis. Revisamos cada ficha a mano y te escribimos para confirmarla.';
-  $('#s4t').textContent=amb?'¿Dónde está?':'¿Dónde os encuentra la gente?'; $('#fCityTxt').textContent=amb?'Ciudad':'¿Dónde sueles estar?'; $('#cityHint').hidden=amb;
+  $('#s4t').textContent=amb?'¿Dónde está?':'¿Dónde os encuentra la gente?'; $('#fCityTxt').textContent=amb?'¿De dónde es?':'¿De dónde sois?'; $('#cityHint').hidden=amb;
   $('#nameHint').hidden=!amb; $('#fName').maxLength=amb?200:80; $('#fName').placeholder=amb?'Ej. La Fresca, Club de Lectura Murcia':'';
   $('#lContactTxt').textContent=amb?'Tu contacto':'Contacto para verificar'; $('#contactHint').textContent=amb?'opcional · solo si quieres que te avisemos; no se publica':'opcional, no se publica';
   $('#lDescTxt').textContent=amb?'¿A qué se dedican?':'Cuéntalo en una frase';
@@ -2963,7 +3047,7 @@ $('#fDisc').addEventListener('change',e=>{ const i=e.target; if(!i.matches('inpu
   if(i.checked&&orderedDiscs().length>MAXTAGS){ i.checked=false; toast('Hasta '+MAXTAGS+' etiquetas en total: quédate con las que mejor te definen.'); }
   if(subs){ subs.hidden=!i.checked; if(!i.checked) subs.querySelectorAll('input').forEach(x=>x.checked=false); }
   setTimeout(()=>{ grpCount(); syncOrder(); syncSum(); }); });
-function openAdd(type){ $('#addForm').reset(); clearFoto(); discOrder=[]; document.querySelectorAll('#fDisc .tsubs,#fDisc .fbody').forEach(x=>x.hidden=true); document.querySelectorAll('#fDisc .fgrp').forEach(g=>g.classList.remove('open','all')); document.querySelectorAll('#fDisc .fexp').forEach(b=>b.setAttribute('aria-expanded','false')); $('#fType').value=type==='sugerencia'||type==='embajador'?'sugerencia':'ficha'; $('#fCity').value=S.city; $('#fErr').textContent=''; syncForm(); if(dlg.showModal) dlg.showModal(); else dlg.setAttribute('open',''); $('#fName').focus(); }
+function openAdd(type){ $('#addForm').reset(); FMUNI=''; $('#lProv').hidden=true; $('#fDonde').hidden=true; clearFoto(); discOrder=[]; document.querySelectorAll('#fDisc .tsubs,#fDisc .fbody').forEach(x=>x.hidden=true); document.querySelectorAll('#fDisc .fgrp').forEach(g=>g.classList.remove('open','all')); document.querySelectorAll('#fDisc .fexp').forEach(b=>b.setAttribute('aria-expanded','false')); $('#fType').value=type==='sugerencia'||type==='embajador'?'sugerencia':'ficha'; $('#fCity').value=S.city; $('#fErr').textContent=''; syncForm(); if(dlg.showModal) dlg.showModal(); else dlg.setAttribute('open',''); $('#fName').focus(); }
 $('#openAdd').addEventListener('click',()=>openAdd('ficha'));
 $('#cancelAdd').addEventListener('click',()=>dlg.close());
 // Foto: se recorta a un cuadrado de 600 px y se comprime en el navegador antes de subirla
@@ -3028,8 +3112,8 @@ function editGone(){ try{ const u=new URL(location.href); u.searchParams.delete(
   const t=$('#toast'); toast('Este enlace para editar ya se usó o ha caducado. Escríbenos por Instagram y te mandamos otro.'); clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,9000); }
 function editUi(){ const on=!!EDIT;
   ['#s1','.vsw','#rules'].forEach(q=>{ const el=$(q); if(el) el.hidden=on||(q==='#rules'&&$('#fType').value==='sugerencia'); });
-  [['#fCity','label'],['#fContact','label']].forEach(([q])=>{ const l=$(q).closest('label'); if(l) l.hidden=on; });
-  $('#lFb').hidden=!on;
+  [['#fCity','label'],['#fPueblo','label'],['#fContact','label']].forEach(([q])=>{ const l=$(q).closest('label'); if(l) l.hidden=on; });
+  $('#lFb').hidden=!on; if(on) $('#fDonde').hidden=true;
   $('#sendAdd').textContent=on?'Guardar cambios':'Enviar para revisión';
   if(!on) return;
   $('#dlgTitle').textContent='Edita vuestra ficha';
@@ -3041,7 +3125,7 @@ function editUi(){ const on=!!EDIT;
 function syncOtras(){ const box=$('#lOtras'); if(!box) return; const amb=$('#fType').value==='sugerencia';
   const show=!amb&&(!EDIT||(!!EDIT.sedes&&!EDIT.sedes.fijadas)); box.hidden=!show; if(!show) return;
   const base=EDIT?EDIT.sedes.ciudad_id:(cityObj($('#fCity').value)||{}).id;
-  ['#fOtra1','#fOtra2'].forEach(q=>{ const s=$(q), v=s.value; s.innerHTML='<option value="">—</option>'+S.cities.filter(c=>c.id!==base).map(c=>`<option value="${c.id}">${esc(c.nombre)}</option>`).join(''); s.value=v; }); }
+  ['#fOtra1','#fOtra2'].forEach(q=>{ const s=$(q), v=s.value; s.innerHTML='<option value="">—</option>'+provList().filter(p=>p!==((S.cities.find(c=>c.id===base)||{}).provincia)).map(p=>`<option value="${provRep(p).id}">${esc(p)}</option>`).join(''); s.value=v; }); }
 function otrasSel(base){ return [...new Set([$('#fOtra1').value,$('#fOtra2').value].filter(Boolean).map(Number))].filter(id=>id!==base); }
 $('#fCity').addEventListener('change',syncOtras);
 async function enviarFicha(body){ try{ return await api('rpc/enviar_ficha_v2',{method:'POST',body:JSON.stringify(body)}); }
@@ -3111,7 +3195,8 @@ $('#addForm').addEventListener('submit',async ev=>{
   const isEsp=$('#fFormat').value==='espacio';
   if(!amb&&!discs.length&&!fams.length) return err($('#fFormat').value==='espacio'?'Marca al menos una disciplina entera o una categoría de lo que acoge el espacio.':'Marca al menos una categoría o una disciplina entera.');
   if(amb&&!ig&&!$('#fDesc').value.trim()) return err('Cuéntanos a qué se dedica o pon su Instagram: así podemos encontrarlo.');
-  if(!$('#fCity').value){ $('#fCity').focus(); return err(amb?'Elige la ciudad.':'Elige dónde sueles estar: la zona donde más actúas, das clases o tienes tu espacio.'); }
+  fResolve(); if(!$('#fPueblo').value.trim()){ $('#fPueblo').focus(); return err(amb?'Escribe su ciudad o pueblo.':'Escribid vuestra ciudad o pueblo: donde más actuáis, dais clases o tenéis el espacio.'); }
+  if(!$('#fCity').value){ $('#fCity').focus(); return err('No tenemos «'+$('#fPueblo').value.trim()+'» en la lista: dinos en qué provincia está.'); }
   if(Date.now()-lastSend<30000) return err('Acabas de enviar una propuesta. Espera unos segundos para la siguiente.');
   const row={tipo:amb?'sugerencia':'ficha',ciudad:$('#fCity').value,nombre:n,instagram:ig||null,
     formato:amb?null:$('#fFormat').value, puertas:amb?null:doors.join(','), actividades:amb?null:acts.join(','), disciplinas:amb?null:(discs.join('|')||null),
@@ -3122,8 +3207,8 @@ $('#addForm').addEventListener('submit',async ev=>{
   let sinFoto=false;
   if(!amb&&foto){ try{ row.imagen=await uploadFoto(); }catch(e){ sinFoto=true; } }
   try{
-    if(amb) await api('propuestas',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)});
-    else await enviarFicha({p:{otras_ciudades:otrasSel((cityObj(row.ciudad)||{}).id),ciudad:row.ciudad,nombre:n,instagram:ig,formato:row.formato,disciplinas:discs,actividades:acts,puertas:doors,
+    if(amb) await api('propuestas',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(Object.assign({},row,FMUNI?{ciudad:row.ciudad+' · '+FMUNI}:{}))});
+    else await enviarFicha({p:{otras_ciudades:otrasSel((cityObj(row.ciudad)||{}).id),ciudad:row.ciudad,municipio:FMUNI||null,nombre:n,instagram:ig,formato:row.formato,disciplinas:discs,actividades:acts,puertas:doors,
       descripcion:row.descripcion,contacto:row.contacto,imagen:row.imagen||null,web:site||null,familias:fams,publico:pubSel()}});
     finish(amb?'Gracias por la recomendación. La revisamos y escribimos al proyecto.':'Recibido'+(sinFoto?' (la foto no se pudo subir; nos la puedes mandar por Instagram)':'')+'. Lo revisamos a mano y te escribimos para confirmarlo.'); }
   catch(e){ err(/Demasiad|cola/.test(String(e&&e.message))?'Ahora mismo hay muchos envíos. Prueba en un rato o escríbenos por Instagram.':'No se pudo enviar. Revisa la conexión y prueba otra vez.'); }
