@@ -2107,7 +2107,7 @@ async function lnkInit(){ let t=null, fromUrl=false; try{ const u=new URL(locati
     if(cityObj(i.ciudad)) S.city=i.ciudad; S.vista='agenda'; S.vUser=true; lnkBar(); }
   catch(e){ try{ localStorage.removeItem(LKK); }catch(x){} if(fromUrl) setTimeout(()=>alert('Este enlace para la agenda ha caducado o ya no vale. Pide uno nuevo a La Escena Local por Instagram.'),300); } }
 function lnkBar(){ const b=$('#lnkBar'); if(!LK()){ b.hidden=true; return; } const hasta=LNK.caduca?fechaLarga(String(LNK.caduca).slice(0,10)):'';
-  b.innerHTML=`<p>Agenda de <b>${esc(LNK.nombre)}</b>. Lo que publiques sale al momento y solo puedes cambiar lo vuestro.${hasta?` El enlace vale hasta el ${esc(hasta)}.`:''}${guiaOk()?'':` <b>¿Dais clases?</b> Confirmadlas en «Vuestra agenda» para salir en la guía de clases de ${esc(GUIA.periodo)}.`}</p><div class="acts"><button type="button" class="cta" data-lkmine="1">Vuestra agenda</button><button type="button" data-evadd="1">+ Añadir</button><button type="button" data-lnkvac="1">Vacaciones</button><button type="button" data-lnkout="1">Salir</button></div>`; b.hidden=false; }
+  b.innerHTML=`<p>Agenda de <b>${esc(LNK.nombre)}</b>. Lo que publiques sale al momento y solo puedes cambiar lo vuestro. El enlace se renueva cada vez que entráis.${guiaOk()?'':` <b>¿Dais clases?</b> Confirmadlas en «Vuestra agenda» para salir en la guía de clases de ${esc(GUIA.periodo)}.`}</p><div class="acts"><button type="button" class="cta" data-lkmine="1">Vuestra agenda</button><button type="button" data-evadd="1">+ Añadir</button><button type="button" data-lnkvac="1">Vacaciones</button><button type="button" data-lnkout="1">Salir</button></div>`; b.hidden=false; }
 // «Vuestra agenda»: con el enlace de agenda, un botón siempre a mano (abajo a la izquierda) que abre todo lo vuestro, para editar, y para crear algo nuevo
 function mineList(){ if(!LK()) return []; return EVS.filter(v=>papel(v)); }
 function lkFab(){ const b=$('#lkFab'); if(!b) return; if(!LK()||!S.cur){ b.hidden=true; return; } const n=mineList().length; b.innerHTML=`Vuestra agenda<small>${n}</small>`; b.hidden=false; }
@@ -2125,7 +2125,7 @@ function openMine(){ if(!LK()) return; const L=mineList(), days=[...Array(120)].
     ${!su.length&&!fi.length?'<p class="mine-empty">Todavía no tenéis nada en la agenda. Empezad con uno de los dos botones de arriba.</p>':''}
     ${su.length?`<h3>Próximos eventos · ${su.length}</h3>${su.map(([v,d])=>row(v,d,diaCorto(d))).join('')}`:''}
     ${fi.length?`<h3>Clases y citas fijas · ${fi.length}</h3>${fi.map(([v,d])=>row(v,d,repTxt(v.rep)+(v.rep.hasta?', hasta el '+fechaCorta(v.rep.hasta):''))).join('')}`:''}
-    <div class="mine-foot"><button type="button" class="linkbtn" data-lnkvac="1">Vacaciones</button>${hasta?`<span>El enlace vale hasta el ${esc(hasta)}.</span>`:''}</div>`;
+    <div class="mine-foot"><button type="button" class="linkbtn" data-lnkvac="1">Vacaciones</button><span>El enlace se renueva cada vez que entráis: solo caduca si pasáis 6 meses sin usarlo.</span></div>`;
   const d=$('#dlgMine'); if(!d.open) d.showModal(); }
 $('#lkFab').addEventListener('click',openMine); $('#mineX').addEventListener('click',()=>$('#dlgMine').close());
 $('#dlgMine').addEventListener('click',e=>{ const d=$('#dlgMine'); if(e.target===d){ d.close(); return; }
