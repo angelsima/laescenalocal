@@ -756,7 +756,7 @@ function renderCities(){
     <select data-cest aria-label="Estado de ${esc(c.nombre)}"${HAS_ESTADO?'':' disabled'}>${Object.keys(EST_L).map(k=>`<option value="${k}"${(c.estado||'sin_abrir')===k?' selected':''}>${EST_L[k]}</option>`).join('')}</select></article>`; }).join('');
 }
 function msgSugerencia(p){
-  return `Hola, somos La Escena Local (laescenalocal.es), un directorio de los proyectos y espacios de la escena cultural de ${p.ciudad}. Alguien nos ha sugerido tu proyecto «${p.nombre}» y nos gustaría hacerle una ficha, gratis y sin compromiso. ¿Te parece bien? Si prefieres que no aparezca, dínoslo y no lo publicamos.`;
+  return `Hola, somos La Escena Local (laescenalocal.es), un directorio de los proyectos y espacios de la escena cultural de ${String(p.ciudad||'').split(' · ')[0]}. Alguien nos ha sugerido tu proyecto «${p.nombre}» y nos gustaría hacerle una ficha, gratis y sin compromiso. ¿Te parece bien? Si prefieres que no aparezca, dínoslo y no lo publicamos.`;
 }
 function renderInbox(){
   const out=[];
@@ -913,11 +913,12 @@ function openEd(f,prefill){
 function openFromProp(p){
   const names=String(p.disciplinas||'').split('|').map(s=>s.trim()).filter(Boolean);
   const ids=names.map(n=>(DB.disc.find(d=>norm(d.nombre)===norm(n))||{}).id).filter(Boolean);
-  const c=DB.cities.find(x=>norm(x.nombre)===norm(p.ciudad));
+  // Desde «Únete» la ciudad puede venir con el pueblo: «Murcia · San Pedro del Pinatar»
+  const [pc,pm]=String(p.ciudad||'').split(' · '), c=DB.cities.find(x=>norm(x.nombre)===norm(pc));
   const acts=String(p.actividades||'').split(',').map(s=>s.trim()).filter(a=>DB.acts.some(x=>x.id===a));
   openEd(null,{pid:p.id});
   $('#eName').value=p.nombre||''; $('#eIg').value=p.instagram||''; if(c) $('#eCity').value=String(c.id); $('#eFormat').value=p.formato||'persona';
-  $('#eBarrio').value=p.barrio||''; $('#eDesc').value=p.descripcion||''; $('#eKind').value=p.tipo_espacio||''; $('#eOffers').value=p.ofrece||''; $('#eResp').value=p.contacto||'';
+  $('#eBarrio').value=p.barrio||''; $('#eMuni').value=pm||''; $('#eDesc').value=p.descripcion||''; $('#eKind').value=p.tipo_espacio||''; $('#eOffers').value=p.ofrece||''; $('#eResp').value=p.contacto||'';
   $('#eNotas').value=names.length>ids.length?'Disciplinas sin reconocer: '+names.filter(n=>!DB.disc.some(d=>norm(d.nombre)===norm(n))).join(', '):'';
   ED.discs=ids; ED.acts=new Set(acts); if(p.imagen) ED.oldImg=p.imagen; setPhoto(); syncFmt(); count(); renderActs(); renderDiscs();
 }
