@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Qué es · La Escena Local</title>
-<meta name="description" content="Qué es La Escena Local, quién puede aparecer, cómo se revisan las fichas y qué puedes esperar de la web.">
+<meta name="description" content="Qué es La Escena Local: la agenda y la escena de tu ciudad, quién puede aparecer, cómo funciona y qué puedes esperar.">
 <link rel="canonical" href="https://laescenalocal.es/acerca.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="La Escena Local">
 <meta property="og:title" content="Qué es La Escena Local">
-<meta property="og:description" content="Descubre lo que pasa en tu ciudad, sin algoritmos: quién hace qué y dónde.">
+<meta property="og:description" content="Lo que pasa en tu ciudad, sin algoritmos: qué hay esta semana, quién lo hace y dónde.">
 <meta property="og:image" content="https://laescenalocal.es/img/og.png">
 <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -72,6 +72,15 @@ a{color:inherit;text-decoration-color:var(--amarillo);text-decoration-thickness:
 .ghost{display:inline-block;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:11px 18px;font-weight:500;text-decoration:none}
 .cta:hover,.ghost:hover{transform:translateY(-1px)}
 .note{font-size:14px;color:var(--muted)}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+@media (max-width:620px){.duo{grid-template-columns:1fr}}
+.duo>div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px 8px}
+.duo h3{margin:0 0 6px}
+.duo p{margin:0 0 8px;font-size:15.5px}
+.duo ul{padding-left:18px;margin:0 0 6px}
+.duo li{font-size:15px;margin-bottom:6px}
+.kick{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
+.case p{font-size:15.5px}
 footer{border-top:1px solid var(--line);margin-top:48px;padding-top:16px;font-size:13px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
 </style>
 <!-- Estadísticas de visitas (GoatCounter: sin cookies de seguimiento, no guarda la IP).
@@ -89,101 +98,94 @@ footer{border-top:1px solid var(--line);margin-top:48px;padding-top:16px;font-si
 <body>
 <main class="wrap">
 <a class="home" href="./" aria-label="Volver a La Escena Local"><img class="lt" src="img/logo-light.svg" alt="La Escena Local"><img class="dk" src="img/logo-dark.svg" alt=""></a>
-<a class="back" href="./">← Volver a la escena</a>
+<a class="back" href="./">← Volver a la web</a>
 
 <h1>Encuentra tu gente. Que tu gente te encuentre.</h1>
-<p class="lead">En tu ciudad pasan cosas que te encantarían y casi nunca te llegan. Lo que ves en las redes lo decide un algoritmo que te enseña más de lo que ya mirabas, y la escena pequeña queda fuera de todas las burbujas. <b>La Escena Local reúne la escena pequeña de cada ciudad</b> (los proyectos, grupos y espacios que abren algo al público) para que explores lo que hay y decidas tú.</p>
-<p>Quién da clases de swing, dónde hay una jam, qué colectivo monta noches de drum and bass, qué sala cede su espacio a una compañía de impro.</p>
-<p>Empezamos por Murcia, pero la web está pensada para toda España. Las ciudades van entrando poco a poco, y mientras una ciudad se llena la marcamos como <b>abriendo</b>: ya puedes ver sus proyectos, pero aún faltan muchos. Una ciudad nunca se cierra: puede recibir fichas nuevas siempre. Cuando tiene suficiente escena para ser útil, la damos por <b>abierta</b>, que es su lanzamiento oficial.</p>
-<p>Mientras abrimos una ciudad, las primeras fichas las creamos nosotros a partir de lo que nos recomienda la gente. Después, cada proyecto hace la suya, siempre gratis.</p>
+<p class="lead">En tu ciudad pasan cosas que te encantarían y casi nunca te llegan: lo que ves en las redes lo decide un algoritmo. <b>La Escena Local junta lo que pasa en tu ciudad</b>, con lo pequeño en primer plano, para que explores y decidas tú.</p>
 
 <ul class="toc" aria-label="En esta página">
-<li><a href="#por-que-existe">Por qué existe</a></li>
+<li><a href="#dos">La Agenda y La Escena</a></li>
 <li><a href="#para-que">Para qué sirve</a></li>
 <li><a href="#quien">Quién puede estar</a></li>
-<li><a href="#dudosos">Casos dudosos</a></li>
-<li><a href="#fichas">Cómo se hace una ficha</a></li>
+<li><a href="#como">Cómo funciona</a></li>
 <li><a href="#esperar">Qué puedes esperar</a></li>
 <li><a href="#ayudar">Cómo ayudar</a></li>
 </ul>
 
-<h2 id="por-que-existe">Por qué existe</h2>
-<p>En Instagram tienes que saber qué buscar para encontrarlo. Aquí puedes explorar y descubrir lo que pasa en tu ciudad, o ir directo a lo que quieres: no esperas a que algo te caiga del cielo. Los filtros no te los imponemos: son una herramienta que manejas tú. Buscas por lo que quieres hacer, por lo que te gusta o por el nombre de un sitio, y los quitas cuando quieras. Nada sube por tener más seguidores, y cuando encuentras algo escribes directamente al proyecto.</p>
-<p>Eso sí, una persona revisa cada ficha a mano con un criterio público, el que verás más abajo: que sea de tu ciudad, que sea pequeño y que haya hecho algo abierto al público en el último año.</p>
+<h2 id="dos">Dos maneras de mirar tu ciudad</h2>
+<div class="duo">
+<div><p class="kick">La Agenda</p><h3>Qué hay hoy y esta semana</h3><p>Conciertos, funciones, jams, quedadas, talleres, mercadillos… y las clases fijas con su horario, para comparar.</p></div>
+<div><p class="kick">La Escena</p><h3>Quién hace qué y dónde</h3><p>Los proyectos, grupos y espacios de la ciudad, cada uno con su ficha, su agenda y su contacto directo.</p></div>
+</div>
+<p>Buscas por lo que te apetece (impro, swing, cerámica…), por lo que quieres hacer (aprender, participar, ver, comprar) o por un nombre. Los filtros los manejas tú, y nada sube por tener más seguidores.</p>
 
 <h2 id="para-que">Para qué sirve</h2>
-<h3>Si quieres descubrir</h3>
-<p>En tu ciudad están pasando cosas que te encantarían, pero no te salen. Aquí las tienes juntas: dónde aprender, participar, ver o comprar algo hecho a mano, más allá de lo que ya sale en las agendas oficiales y en las búsquedas de Instagram. Puedes buscar por lo que te interesa (impro, cerámica, juegos de mesa, huerto), por lo que quieres hacer (aprender, participar, ver, comprar) o por el nombre de un proyecto o un sitio.</p>
-<h3>Si haces algo</h3>
-<p>Deja de pelearte con el algoritmo para que te muestre: aquí quien te busca te encuentra, sin pagar publicidad. Aparecer es gratis. Tu ficha enlaza a tu Instagram, tu web o donde estés, y te sitúa junto a quienes hacen cosas parecidas, que muchas veces son tu mejor público.</p>
+<div class="duo">
+<div><h3>Si buscas plan</h3><ul>
+<li>Lo pequeño y lo conocido, juntos en un sitio.</li>
+<li>Dónde aprender y dónde participar, no solo qué ver.</li>
+<li>Planes con peques, gratis o cerca de ti.</li>
+<li>Guarda lo que te gusta en <b>Tu escena</b>, sin registrarte.</li>
+</ul></div>
+<div><h3>Si haces algo</h3><ul>
+<li>Aparecer es gratis.</li>
+<li>Quien te busca te encuentra, sin pelearte con el algoritmo.</li>
+<li>Publicas tus eventos tú mismo y salen al momento en tu ficha.</li>
+<li>Si das clases, confírmalas y sales en la guía de clases de cada semestre.</li>
+</ul></div>
+</div>
 
 <h2 id="quien">Quién puede estar</h2>
-<div class="rule">Entra quien forma parte de la escena de la ciudad: proyectos, grupos y espacios que han hecho algo abierto al público aquí en el último año. Un concierto, una clase, una exposición, un mercadillo, una función o una sala abierta a otros.<small>Y damos prioridad a lo que cuesta encontrar. El sentido de la web es dar visibilidad a quien no la tiene fácil.</small></div>
+<div class="rule">Quien forma parte de la escena de la ciudad: ha hecho algo abierto al público aquí en el último año.<small>Lo pequeño va en primer plano, porque es lo que cuesta encontrar.</small></div>
 <div class="two">
 <div class="box si"><h3><i aria-hidden="true">✓</i>Sí</h3><ul>
-<li>Clases, talleres y cursos que se repiten.</li>
-<li>Quedadas, jams, prácticas abiertas, clubes y grupos.</li>
+<li>Clases, talleres, quedadas, jams y prácticas abiertas.</li>
 <li>Colectivos que montan funciones, noches, ciclos o mercadillos.</li>
-<li>Salas y locales con programación propia, o que ceden su espacio a otros proyectos.</li>
-<li>Centros sociales, huertos comunitarios, asociaciones de barrio.</li>
-<li>Grupos de música, solistas y DJs de la ciudad que tocan en directo.</li>
-<li>Artistas y artesanos que exponen o venden en persona: mercadillos, ferias, talleres abiertos.</li>
-<li>Deporte de barrio y aire libre, abierto: pachangas, skate, combate histórico, clubes de montaña.</li>
+<li>Salas, centros sociales y espacios con programación o que ceden su espacio.</li>
+<li>Grupos de música, solistas y DJs de la ciudad que tocan aquí.</li>
+<li>Artistas y artesanos que exponen, venden en persona o dan talleres.</li>
+<li>Deporte de barrio y aire libre, abierto.</li>
 </ul></div>
 <div class="box no"><h3><i aria-hidden="true">×</i>De momento, no</h3><ul>
-<li>Quien no ha hecho nada abierto al público en la ciudad en el último año.</li>
+<li>Quien no ha hecho nada abierto aquí en el último año.</li>
 <li>Gimnasios, fitness y ligas de pago.</li>
 <li>Consultas y terapias individuales.</li>
 <li>Ocio comercial y empresas como tales.</li>
 <li>Lo que solo existe en internet.</li>
 </ul></div>
 </div>
+<div class="case"><h3>¿En varias ciudades?</h3><p>Una sola ficha, que sale en cada ciudad donde tiene actividad habitual. Un espacio con dos locales tiene una ficha por local.</p></div>
+<div class="case"><h3>¿Un festival?</h3><p>La ficha es del colectivo que lo organiza, y el festival sale en su agenda.</p></div>
+<div class="case"><h3>¿Un grupo que ya no toca?</h3><p>Tras un año sin actividad, su ficha se oculta (no se borra) hasta que vuelva.</p></div>
+<p class="note">¿Dudas con un caso? Propónlo igualmente y lo hablamos.</p>
 
-<h2 id="dudosos">Casos dudosos</h2>
-<p>Hay propuestas que no encajan del todo en el sí o en el no. Así las resolvemos:</p>
-<div class="case"><h3>Instituciones, museos y fundaciones</h3>
-<p>Su programación general (exposiciones, ciclos, conciertos) ya se encuentra en otras agendas, así que un museo que solo enseña su colección no entra. Entran por lo que abren a la escena: una sala con convocatoria para artistas de la ciudad, espacios que ceden a colectivos, un coro abierto, un taller gratuito que se repite, un club de lectura. La pregunta es si un proyecto pequeño de aquí puede entrar a hacer algo. Lo que cuenta es eso, no lo grandes que sean ni su forma jurídica: un museo que lleva una asociación de vecinos o una federación pequeña de un juego tradicional también son escena local.</p></div>
-<div class="case"><h3>Proyectos en varias ciudades</h3>
-<p>Si un proyecto tiene actividad habitual en más de una ciudad, aparece en todas con la misma ficha. Una actuación suelta no basta. Un espacio con locales en dos ciudades tiene una ficha por local, porque cada uno tiene su dirección y su programación.</p></div>
-<div class="case"><h3>Festivales</h3>
-<p>Los pequeños festivales que organizan colectivos de la ciudad encajan muy bien, porque crean comunidad. La ficha es del colectivo que lo organiza, que tiene vida todo el año, y el festival aparece como una de las cosas que hace. Los festivales comerciales o de marca quedan fuera.</p></div>
-<div class="case"><h3>Grupos de música, solistas y DJs</h3>
-<p>Entran si son de la ciudad y tocan en directo aquí: con temas propios o versiones, en salas, bares, plazas o fiestas. Como los grupos cambian y desaparecen más rápido que otros proyectos, revisamos sus fichas una vez al año. Si llevan doce meses sin actividad, la ficha se oculta (no se borra) hasta que vuelvan a tocar. Y si ves que un grupo ya no existe, avísanos desde su ficha.</p></div>
-<div class="case"><h3>Artistas y artesanos</h3>
-<p>No hace falta tener taller abierto ni puesto fijo. Basta con haber expuesto, vendido en persona o dado algún taller en la ciudad en el último año: el acuarelista que va a un mercadillo y el que expone en un bar forman parte de la misma escena. Si solo vendes por internet, de momento no entras.</p></div>
-<div class="case"><h3>Salas y bares con música</h3>
-<p>No hace falta que estén todas. Entran las que tienen una programación propia con identidad (una jam fija, un ciclo, una noche de la casa) o las que abren su espacio a proyectos de la escena. Una forma rápida de verlo: si ese sitio desapareciera, ¿cambiaría la escena de la ciudad?</p></div>
-<p class="note">Si tienes dudas sobre un caso, propónlo igualmente y lo hablamos. Estos criterios irán mejorando con lo que nos vayáis contando.</p>
-
-<h2 id="fichas">Cómo se hace una ficha</h2>
+<h2 id="como">Cómo funciona</h2>
 <ol class="steps">
-<li><b>La propone el propio proyecto o alguien que lo conoce.</b> Desde el botón «Únete a la escena», con lo que hace, dónde y cómo contactar.</li>
-<li><b>Una persona la revisa a mano.</b> Comprobamos que encaja en los criterios y que los datos tienen sentido. No se publica nada de forma automática.</li>
-<li><b>Intentamos confirmarla con el proyecto.</b> Les escribimos para que la revisen y cambien lo que quieran.</li>
-<li><b>Quien aparece manda sobre su ficha.</b> Puede pedir cambios o retirarla cuando quiera, escribiendo a <a href="mailto:info.laescenalocal@gmail.com">info.laescenalocal@gmail.com</a>. Y cualquiera puede avisar de un error desde la propia ficha.</li>
+<li><b>Cada ficha la revisa una persona.</b> La propone el proyecto o alguien que lo conoce. Nada se publica solo.</li>
+<li><b>Los eventos los publica la propia escena.</b> Cada proyecto tiene su enlace para subir, cambiar o quitar sus eventos. Las programaciones públicas de las salas las cargamos nosotros.</li>
+<li><b>Quien aparece manda sobre su ficha.</b> Puede cambiarla o retirarla cuando quiera, y cualquiera puede avisar de un error desde la propia ficha.</li>
+<li><b>Las ciudades van abriendo.</b> Mientras una ciudad está <b>abriendo</b>, ya puedes ver lo que hay, pero falta. Cuando está <b>abierta</b>, es su lanzamiento oficial. Empezamos por Murcia, pensando en toda España.</li>
 </ol>
 
 <h2 id="esperar">Qué puedes esperar (y qué no)</h2>
 <div class="expect">
-<div><b>Es gratis aparecer</b><p>Para la escena pequeña, siempre. Si algún día hay fichas destacadas para sostener el proyecto, estarán señaladas como tales y nunca ocultarán al resto.</p></div>
-<div><b>No está todo</b><p>La web crece con lo que la gente propone. Si echas algo en falta, es justo lo que necesitamos que nos cuentes.</p></div>
-<div><b>No es una agenda</b><p>Te dice quién hace qué y dónde, no qué pasa este sábado. Para fechas y horarios, sigue el enlace de cada ficha.</p></div>
-<div><b>Algún dato puede quedarse viejo</b><p>Los proyectos cambian de sala, de día o desaparecen. Si ves algo mal, avisa desde la ficha y lo corregimos.</p></div>
-<div><b>Sin cuentas, sin rastreo</b><p>No hace falta registrarse, no hay cookies de seguimiento ni publicidad, y no vendemos datos. Los detalles están en la <a href="privacidad.html">política de privacidad</a>.</p></div>
+<div><b>Es gratis aparecer</b><p>Para la escena pequeña, siempre. Si algún día hay destacados, irán señalados y nunca ocultarán al resto.</p></div>
+<div><b>No está todo</b><p>La web crece con lo que la gente cuenta. Si echas algo en falta, avísanos.</p></div>
+<div><b>Confirma antes de ir</b><p>Los planes cambian o se cancelan a última hora. Mira el Instagram del proyecto antes de salir de casa.</p></div>
+<div><b>Sin cuentas, sin rastreo</b><p>No hace falta registrarse: Tu escena se guarda en tu propio móvil. Sin cookies de seguimiento ni publicidad, y no vendemos datos. Más en la <a href="privacidad.html">política de privacidad</a>.</p></div>
 </div>
 <p>La Escena Local es un proyecto independiente: sin empresa ni institución detrás, hecho a mano y ciudad a ciudad.</p>
 
 <h2 id="ayudar">Cómo ayudar</h2>
 <ul>
-<li><b>Propón una ficha</b>, tuya o de alguien que conozcas.</li>
-<li><b>Recomiéndanos un proyecto</b> o un espacio que tenga que estar en la escena. Nos basta el nombre y a qué se dedica; nosotros le escribimos.</li>
-<li><b>Avisa de errores</b> desde cualquier ficha.</li>
+<li><b>Recibe los planes por WhatsApp:</b> el canal de tu ciudad, dos mensajes a la semana.</li>
+<li><b>Propón una ficha</b>, tuya o de alguien que conozcas, o <b>recomiéndanos</b> un proyecto: nos basta el nombre.</li>
 <li><b>Compártela</b> con quien esté buscando su gente.</li>
 </ul>
-<div class="ctas"><a class="cta" href="./?unete=ficha">Proponer una ficha</a><a class="ghost" href="./?unete=sugerencia">Recomendar un proyecto</a></div>
-<p class="note">¿Algo más? Escríbenos a <a href="mailto:info.laescenalocal@gmail.com">info.laescenalocal@gmail.com</a>.</p>
+<div class="ctas"><a class="cta" href="whatsapp.html">Planes por WhatsApp</a><a class="ghost" href="./?unete=ficha">Proponer una ficha</a><a class="ghost" href="./?unete=sugerencia">Recomendar un proyecto</a></div>
+<p class="note">¿Haces algo y quieres publicar tus eventos? Escríbenos por <a href="https://www.instagram.com/laescenalocal.es/">Instagram</a> o a <a href="mailto:info.laescenalocal@gmail.com">info.laescenalocal@gmail.com</a> y te mandamos tu enlace.</p>
 
-<footer><a href="./">La Escena Local</a><a href="privacidad.html">Política de privacidad</a><a href="aviso-legal.html">Aviso legal</a><span>Actualizado el 21 de octubre de 2026</span></footer>
+<footer><a href="./">La Escena Local</a><a href="privacidad.html">Política de privacidad</a><a href="aviso-legal.html">Aviso legal</a><span>Actualizado el 17 de diciembre de 2026</span></footer>
 </main>
 </body>
 </html>
