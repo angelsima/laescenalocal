@@ -1986,7 +1986,7 @@ dlgF.addEventListener('click',async e=>{
 let POOL=null; const AGX=new Set(); const AG_MIN=10; // con menos de 10 cosas en la semana, la web abre en «La Escena»
 // Los eventos vienen de Supabase (tablas eventos, evento_disciplina, evento_con): solo los de la ciudad y que no han pasado
 let EVS=[];
-function evFromRow(r){ return {ciu:r.ciudad_id||null,loc:r.localidad||'',ult:r.ultimo_cambio_ficha||null,ultEn:r.ultimo_cambio_en||null,id:r.id,fid:r.ficha_id,pid:r.espacio_id||null,lugar:r.lugar||'',fecha:r.fecha,hora:(r.hora||'').slice(0,5),fin:(r.hora_fin||'').slice(0,5),titulo:r.titulo,act:r.actividad_id,
+function evFromRow(r){ return {ciu:r.ciudad_id||null,loc:r.localidad||'',ultF:r.ultimo_cambio_ficha||null,ultEn:r.ultimo_cambio_en||null,id:r.id,fid:r.ficha_id,pid:r.espacio_id||null,lugar:r.lugar||'',fecha:r.fecha,hora:(r.hora||'').slice(0,5),fin:(r.hora_fin||'').slice(0,5),titulo:r.titulo,act:r.actividad_id,
   rep:r.repite?{tipo:r.repite,dias:r.dias||[],modo:r.modo_mes||'',desde:r.fecha,hasta:r.hasta,auto:!!r.renovable,...(r.abierto?{ab:true}:{})}:null,inaug:(r.hora_inaug||'').slice(0,5),canc:r.canceladas||[],precio:r.precio||'',gratis:!!r.gratis,peques:(r.publico||[])[0]||(r.peques?'familia':''),desc:r.descripcion||'',url:r.url||'',
   nivel:r.nivel||'',prueba:!!r.clase_prueba,completo:!!r.completo,dest:!!r.destacado,
   d:(r.evento_disciplina||[]).slice().sort((a,b)=>(a.orden||0)-(b.orden||0)).map(x=>S.discById[x.disciplina_id]).filter(Boolean),con:(r.evento_con||[]).map(x=>x.ficha_id),conN:r.con_nombres||[],fam:r.familias||[],otra:r.otra_disciplina||''}; }
@@ -2009,7 +2009,7 @@ let LNK=null; const LKK='les-enlace-agenda';
 const GUIA={periodo:'enero a junio de 2027',desde:'2026-12-01'};
 const guiaOk=()=>!!(LNK&&LNK.conf&&String(LNK.conf).slice(0,10)>=GUIA.desde);
 const LK=()=>!!LNK&&!ADM;
-const ultTxt=v=>{ if(!v.ult||!v.ultEn) return ''; const F=byId(v.ult), d=new Date(v.ultEn); return `<small class="ult">Último cambio con enlace: ${esc(F?F.n:'otra ficha')} · ${d.getDate()}/${d.getMonth()+1}</small>`; };
+const ultTxt=v=>{ if(!v.ultF||!v.ultEn) return ''; const F=byId(v.ultF), d=new Date(v.ultEn); return `<small class="ult">Último cambio con enlace: ${esc(F?F.n:'otra ficha')} · ${d.getDate()}/${d.getMonth()+1}</small>`; };
 const isPart=v=>!!v&&(S.acts[v.act]||{}).p==='comunidad'; // jams, prácticas, quedadas, slams…: solo quien publica añade a quien participa
 // Papel de la ficha del enlace en un evento: organiza (todo), espacio (todo menos borrar o llevárselo), con (cancelar, completo, enlace y descripción)
 const papel=b=>!b?null:ADM?'admin':!LK()?null:b.fid===LNK.fid?'organiza':b.pid===LNK.fid?'espacio':(b.con||[]).includes(LNK.fid)?'con':null;
